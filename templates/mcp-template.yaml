@@ -1,0 +1,16 @@
+# Copy this template into the appropriate registry only after the integration is connected.
+schema_version: 1
+items:
+  - id: "example-service"
+    name: "Example Service"
+    type: "owner-managed-mcp-site"
+    status: "connected"
+    capabilities:
+      - "Describe a capability without exposing private implementation details"
+    verification:
+      status: "available"
+      last_checked: null
+      evidence: "State what was actually checked."
+      limitations: []
+    secrets_stored_here: false
+    notes: "Never add credentials, private endpoints, account identifiers, or personal data."
