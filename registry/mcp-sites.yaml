@@ -1,0 +1,38 @@
+schema_version: 1
+updated_at: "2026-12-08"
+secrets_stored_here: false
+
+items:
+  - id: "12306-assistant"
+    name: "12306助手"
+    type: "owner-managed-mcp-site"
+    status: "deployed"
+    deployment_surface: "private ChatGPT MCP Site"
+    capabilities:
+      - "Railway information and journey query workflows"
+      - "Amap integration for POI search and geocoding"
+    verification:
+      status: "partially-verified"
+      last_checked: "2026-12-08"
+      evidence: "Amap connection configuration and representative POI/geocoding calls were reported as successful."
+      limitations:
+        - "Optional services must be tracked separately until their credentials and real calls are verified."
+    secrets_stored_here: false
+    notes: "This public registry intentionally omits Site URLs, keys, account data, and deployment configuration."
+
+  - id: "campus-connect"
+    name: "校园通"
+    type: "owner-managed-mcp-site"
+    status: "deployed"
+    deployment_surface: "private ChatGPT MCP Site"
+    capabilities:
+      - "School announcements and academic calendar retrieval"
+      - "Xuexitong course, task, and permitted attachment read workflows"
+    verification:
+      status: "verified"
+      last_checked: "2026-12-08"
+      evidence: "Existing Site deployment and representative school-notice and learning-platform read workflows were reported as successful."
+      limitations:
+        - "Only deployed and verified modules are represented; planned U校园 work is not included as an active capability."
+    secrets_stored_here: false
+    notes: "Existing Site and project configuration remain authoritative. No private endpoint, credential, HAR, or student data is published here."
