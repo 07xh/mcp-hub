@@ -1,0 +1,42 @@
+schema_version: 1
+updated_at: "2026-12-08"
+secrets_stored_here: false
+
+items:
+  - id: "github"
+    name: "GitHub"
+    type: "app-connector"
+    status: "connected"
+    capabilities:
+      - "Repository inspection"
+      - "Repository file creation and maintenance within granted permissions"
+    verification:
+      status: "verified"
+      last_checked: "2026-12-08"
+      evidence: "Authenticated account and repository access were confirmed during MCP Hub initialization."
+    secrets_stored_here: false
+
+  - id: "ticktick"
+    name: "滴答清单（TickTick）"
+    type: "app-connector"
+    status: "connected"
+    capabilities:
+      - "Task and list workflows within granted permissions"
+    verification:
+      status: "used"
+      evidence: "The connected integration has been used for task and list workflows."
+    secrets_stored_here: false
+
+  - id: "firecrawl"
+    name: "Firecrawl"
+    type: "tool-integration"
+    status: "connected"
+    capabilities:
+      - "Web search"
+      - "Web page extraction"
+    verification:
+      status: "available"
+      evidence: "Firecrawl tools are available in the connected tool environment."
+      limitations:
+        - "A separate live smoke test was not performed during this repository initialization."
+    secrets_stored_here: false
