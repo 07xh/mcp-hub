@@ -1,3 +1,9 @@
+## 2026-12-10
+
+- 在 `projects/12306-rail-engine/` 收录 12306 Rail Engine Adapter v0.1.7 的独立源码包、测试和集成说明；源码包经重新解压验证，TypeScript 构建通过，44 项 Node.js 测试全部通过。
+- MCP Hub 的范围扩展为“集成目录 + 精选可复用源码模块”，但不收录完整私有 MCP Site 源码；12306 算法模块尚未接入生产 Site。
+- 增加该模块的独立 GitHub Actions 测试工作流，并记录来源、许可和安全边界；未提交 APK、libapp.so、密钥、Cookie、HAR 或私有部署配置。
+
 # 更新日志
 
 ## 2026-12-09

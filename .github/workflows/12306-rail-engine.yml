@@ -1,0 +1,33 @@
+name: 12306 Rail Engine
+
+on:
+  push:
+    paths:
+      - "projects/12306-rail-engine/**"
+      - ".github/workflows/12306-rail-engine.yml"
+  pull_request:
+    paths:
+      - "projects/12306-rail-engine/**"
+      - ".github/workflows/12306-rail-engine.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild source archive from parts
+        run: |
+          cat projects/12306-rail-engine/source-parts/part-* > "$RUNNER_TEMP/source-v0.1.7.tar.gz"
+          echo "46d64101c1752ee665ff7ec4e69358240554d045fe4a2c1f8432064df8090e51  $RUNNER_TEMP/source-v0.1.7.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/12306-rail-engine"
+          tar -xzf "$RUNNER_TEMP/source-v0.1.7.tar.gz" -C "$RUNNER_TEMP/12306-rail-engine" --strip-components=1
+      - name: Install dependencies
+        working-directory: ${{ runner.temp }}/12306-rail-engine
+        run: npm install --no-audit --no-fund
+      - name: Build and test
+        working-directory: ${{ runner.temp }}/12306-rail-engine
+        run: npm test

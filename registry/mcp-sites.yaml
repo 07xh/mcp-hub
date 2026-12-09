@@ -21,7 +21,7 @@ items:
         - "当前总体仍按部分验证记录；未逐项实测的可选服务不能视为已验收。"
         - "余票、票价、中转结果和物流时效以对应上游实时返回为准。"
     secrets_stored_here: false
-    notes: "公开目录不包含 Site 地址、密钥、账号信息或部署配置。"
+    notes: "独立只读算法模块见 projects/12306-rail-engine/；当前仅归档源码与测试，尚未接入或部署到生产 Site。公开目录不包含 Site 地址、密钥、账号信息或部署配置。"
 
   - id: "campus-connect"
     name: "校园通"

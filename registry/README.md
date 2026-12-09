@@ -25,7 +25,7 @@
 - `verification`：记录实际检查过的内容和已知限制；
 - `secrets_stored_here: false`：明确表示本仓库不保存凭据。
 
-可选字段包括 `provider`、`transport`、`last_checked` 和 `notes`。不要添加私有端点 URL、账号标识、租户 ID 或暴露内部基础设施的密钥引用。
+可选字段包括 `provider`、`transport`、`last_checked` 和 `notes`。如项目有 Hub 内的精选源码模块，可在 `notes` 中记录相对路径并注明是否已接入生产；不要添加私有端点 URL、账号标识、租户 ID 或暴露内部基础设施的密钥引用。
 
 ## 更新规则
 
