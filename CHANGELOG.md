@@ -6,7 +6,7 @@
 - 新增 `docs/campus-connect-v39.md`，记录 24 项只读工具、源码模块职责、早期网关与 v39 的接口差异、安全边界和测试结果。
 - 更新首页校园通说明及 `registry/mcp-sites.yaml`，将 v39 的学习通、附件、作业解析和华水公告能力纳入正式目录。
 - 明确区分早期 FastAPI 网关与当前 Cloudflare Worker JavaScript 实现；保留原有源码演进关系，不以第三方项目替换维护者源码。
-- 记录源码核验结果：12 个 JavaScript 文件语法检查通过；`homework.test.mjs` 的 4 个测试子项通过；完整 npm 测试与构建因审计环境尚未安装已在清单中声明的 `unpdf@3.0.0`、且 `npm ci` 超时而未完成。
+- 记录源码核验结果：12 个 JavaScript 文件语法检查通过；`homework.test.mjs` 的 4 个测试子项通过；完整 npm 测试因审计环境未安装已在清单中声明的 `unpdf@3.0.0` 而未完成；构建因未安装已声明的 `esbuild@0.28.2` 而中止；`npm ci` 执行超时。
 - 新增 `docs/campus-connect-v39-audit.md`，逐项核对 3 项 P0、8 项 P1、5 项 P2，并修正原审查方案中白名单未配置时仍放行的 fail-open 建议。
 - 明确本次只提交审计文档，不代表 16 项源码问题已经修复，也未修改私有线上 Site。
 - 未将包含私有 Hosting 项目标识和私有 Site 地址的原始源码归档或 HTML 原始审查报告提交到公开仓库。
