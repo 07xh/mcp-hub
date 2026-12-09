@@ -161,8 +161,8 @@ Worker 实际运行的是 JavaScript。README 明确说明，`vendor/client.py` 
 | JavaScript 语法 | 通过 | 12 个 `.mjs` 文件均通过 `node --check` |
 | 作业解析单元测试 | 通过 | `homework.test.mjs`：4/4 通过 |
 | 完整 npm 测试 | 未完成 | `attachments.test.mjs` 与 `mock.test.mjs` 在模块加载阶段因本地尚未安装 `unpdf` 而失败，并非测试断言失败 |
-| 依赖安装 | 受限 | `package.json` 和 `package-lock.json` 已声明并锁定 `unpdf@3.0.0`；本地 npm 缓存未命中，`npm ci` 在本次执行环境中超时 |
-| 构建产物 | 未验证 | 未声称 `npm run build` 已通过 |
+| 依赖安装 | 受限 | `package.json` 和 `package-lock.json` 已声明并锁定 `unpdf@3.0.0`、`esbuild@0.28.2`；本地 npm 缓存未命中，`npm ci` 在本次执行环境中超时 |
+| 构建产物 | 未完成 | 已尝试 `npm run build`，但因本地未安装 `esbuild` 而在模块加载阶段中止 |
 | 线上账号登录 | 不在本次静态审计范围 | 不在本次审计中使用账号密码发起新的真实登录 |
 
 此前对话已记录线上 v39 的附件真实验收结果；该记录与本次源码静态测试分开看待。静态测试未完成，不代表线上功能失败；线上曾成功也不等于本次完整测试套件已通过。另见[校园通 v39 代码审查与修复清单](campus-connect-v39-audit.md)，其中逐项核对了 3 项 P0、8 项 P1、5 项 P2，并修正了原方案中白名单未配置时仍放行的 fail-open 问题。
