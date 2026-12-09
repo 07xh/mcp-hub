@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-12-08"
+updated_at: "2026-12-09"
 secrets_stored_here: false
 
 items:
@@ -8,11 +8,15 @@ items:
     type: "third-party-mcp-service"
     status: "connected"
     capabilities:
-      - "Search and information retrieval through connected tools"
+      - "通过已连接的第三方工具搜索公开网页和多来源信息"
+      - "按当前开放的工具范围检索技术资料、开源项目及其他公开内容"
+      - "为后续代码审查、资料核对和内容整理提供候选来源"
     verification:
       status: "used"
-      evidence: "The connected service has been invoked in prior ChatGPT conversations."
+      evidence: "该服务已在此前的 ChatGPT 对话和实际检索工作流中调用。"
       limitations:
-        - "Tool availability and provider pricing/quotas may vary; check the provider's current terms before use."
+        - "具体可用平台和工具以当前连接实际暴露的能力为准，不能推断所有网站都支持抓取。"
+        - "服务商工具、价格和额度可能变化；使用前应核对服务商当前规则。"
+        - "搜索结果是待核实线索，重要信息应继续检查原始页面或上游仓库。"
     secrets_stored_here: false
-    notes: "No API keys, account identifiers, or private connection configuration are stored in this repository."
+    notes: "本仓库不保存 API Key、账号标识或私有连接配置。"
