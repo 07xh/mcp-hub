@@ -33,17 +33,17 @@ items:
       - "作业题目、本人作答、已公开答案、评分反馈和错题查询"
       - "作业附件列表、授权下载和分页解析；支持 DOCX、PDF、TXT、CSV、PY"
       - "华水官网、教务处、学生工作处、江淮校区公告及教务处校历查询"
-      - "v39 共注册 24 项只读 MCP 工具，运行于 Cloudflare Worker JavaScript 环境"
+      - "v39.1 共注册 24 项只读 MCP 工具，运行于 Cloudflare Worker JavaScript 环境"
     verification:
       status: "partially-verified"
       last_checked: "2026-12-09"
-      evidence: "线上 v39 此前已验收附件读取、学校公告和校历；维护者提供的修复版源码提交 59c4cde 已完成静态核对，14 个 .mjs 文件语法通过，24 项工具名称、输入 Schema 和注解与原版一致。维护者报告 40 项测试和 Worker 构建通过。"
+      evidence: "v39.1 已部署到原私有生产站，43 项自动化回归通过，24 项原有只读工具通过 ChatGPT 逐项生产调用。真实附件解析、受保护下载链接、公告与校历已复核。"
       limitations:
-        - "修复版尚未部署；线上仍运行原 v39，托管环境真实账号验收尚未完成。"
-        - "维护者报告 40 项测试及构建成功；本次独立执行环境未安装 node_modules，未能重跑完整测试和构建。PDF 标准字体警告仍需用真实课程文件评估。"
-        - "下次部署前必须配置非空 ALLOWED_USER_IDS，并在目标 Sites 环境验证 oai-authenticated-user-id 的身份注入与可信边界；白名单缺失时源码会拒绝访问。"
+        - "本次发布豁免第二账号托管隔离实测。生产应用仍实行所有者白名单和附件权限检查。"
+        - "课表、考试和章节的生产样本返回空数据；真实互评明细仍未验证。PDF 标准字体提示仍需用真实课程文件评估。"
+        - "生产已配置站点专用 ALLOWED_USER_IDS。测试站验证了真实 302 后重新登录，未实测学习通侧主动撤销会话。"
         - "早期 FastAPI 网关的 Bearer Token、外部 Python 后端和进程级并发锁并未在 v39 中原样保留。"
         - "当前 24 项工具仍全部为只读查询；不包含作业提交、成绩修改或课程写入能力。"
         - "只能读取当前账号有权限访问的课程、任务和附件。"
     secrets_stored_here: false
-    notes: "候选版 v39.1-rc.1 的 43 项本地回归已通过，独立私有测试站的真实账号只读查询已验收，生产仍为 v39。见 docs/campus-connect-v39.1-rc.1.md。修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
+    notes: "v39.1 已发布并保留 v39 回滚点。独立私有测试站完成了所有者真实附件下载与完整性核验。见 docs/campus-connect-v39.1-rc.1.md。修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
