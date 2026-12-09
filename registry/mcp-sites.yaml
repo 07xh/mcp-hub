@@ -37,7 +37,7 @@ items:
     verification:
       status: "partially-verified"
       last_checked: "2026-12-09"
-      evidence: "v39.1 已部署到原私有生产站，43 项自动化回归通过，24 项原有只读工具通过 ChatGPT 逐项生产调用。真实附件解析、受保护下载链接、公告与校历已复核。"
+      evidence: "v39.1 已部署到原私有生产站，43 项自动化回归通过，24 项原有只读工具通过 ChatGPT 逐项生产调用。后续待批阅附件修复通过 45 项测试，生产实测本人提交 DOCX 的发现和解析。受保护下载链接、公告与校历已复核。"
       limitations:
         - "本次发布豁免第二账号托管隔离实测。生产应用仍实行所有者白名单和附件权限检查。"
         - "课表、考试和章节的生产样本返回空数据；真实互评明细仍未验证。PDF 标准字体提示仍需用真实课程文件评估。"
@@ -46,4 +46,4 @@ items:
         - "当前 24 项工具仍全部为只读查询；不包含作业提交、成绩修改或课程写入能力。"
         - "只能读取当前账号有权限访问的课程、任务和附件。"
     secrets_stored_here: false
-    notes: "v39.1 已发布并保留 v39 回滚点。独立私有测试站完成了所有者真实附件下载与完整性核验。见 docs/campus-connect-v39.1-rc.1.md。修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
+    notes: "v39.1 已发布并保留 v39 回滚点。独立私有测试站完成了所有者真实附件下载与完整性核验。见 docs/campus-connect-v39.1-rc.1.md。当前工具契约与公告审查见 docs/campustong-mcp-builder-superpowers-audit.md。修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
