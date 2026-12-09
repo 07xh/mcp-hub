@@ -101,7 +101,9 @@
 - `homework.mjs`：作业题目、答案和评分解析。
 - `attachments.mjs`：附件发现、下载和文件解析。
 - `ncwu.mjs`：华水公告与校历。
+- `shared.mjs`：统一错误类型、HTML/URI 解码和上游 JSON 解析。
 - `vendor/client.py`：上游 MIT Python 客户端参考文件；Worker 实际运行 JavaScript，不启动 Python 服务。
+- `ncwu.test.mjs`：华水公告列表、缓存、正文附件和 HTTP 状态回归测试。
 
 **版本对照**
 - 早期个人 FastAPI 网关有 11 个白名单工具；v39 已扩展为 24 项 MCP 工具。
