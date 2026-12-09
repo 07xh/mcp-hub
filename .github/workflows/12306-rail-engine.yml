@@ -31,3 +31,9 @@ jobs:
       - name: Build and test
         working-directory: ${{ runner.temp }}/12306-rail-engine
         run: npm test
+      - name: Upload reconstructed source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: 12306-rail-engine-v0.1.7-source
+          path: ${{ runner.temp }}/source-v0.1.7.tar.gz
+          if-no-files-found: error

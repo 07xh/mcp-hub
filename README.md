@@ -271,7 +271,10 @@ mcp-hub/
 ├── docs/
 │   ├── architecture.md
 │   ├── security.md
-│   └── integration-guide.md
+│   ├── integration-guide.md
+│   ├── campus-connect-v39.md
+│   ├── campus-connect-v39-audit.md
+│   └── campus-connect-v39-fixed.md
 ├── projects/
 │   ├── README.md
 │   └── 12306-rail-engine/
