@@ -1,31 +1,31 @@
-# Security policy
+# 安全策略
 
-This repository is public. Treat every committed byte as publicly readable and permanently replicable.
+本仓库是公开仓库。请将每一次提交都视为任何人都能读取、复制并长期保存的公开信息。
 
-## Never commit
+## 严禁提交的内容
 
-- API keys, bearer tokens, OAuth access/refresh tokens, passwords, cookies, session IDs, private keys, certificates, or authorization headers;
-- private MCP Site endpoints, internal hostnames, tenant IDs, account IDs, or secret-manager paths that expose infrastructure;
-- HAR files, HTTP dumps, browser storage state, screenshots containing personal information, or raw request/response bodies;
-- student records, course details tied to an individual, task contents, email addresses, phone numbers, or other personal data;
-- private source code or configuration copied from existing projects.
+- API Key、Bearer Token、OAuth 访问令牌或刷新令牌、密码、Cookie、会话 ID、私钥、证书和授权请求头；
+- 私有 MCP Site 地址、内部主机名、租户 ID、账号 ID，以及可能暴露基础设施信息的密钥管理路径；
+- HAR 文件、HTTP 原始记录、浏览器存储状态、含个人信息的截图，以及原始请求/响应正文；
+- 学生记录、可关联到个人的课程详情、任务内容、电子邮箱、电话号码或其他个人数据；
+- 从现有私有项目复制来的源代码或部署配置。
 
-## Safe alternatives
+## 安全替代方式
 
-- Describe capabilities at a high level.
-- Use placeholders such as `https://example.invalid/mcp` in examples.
-- Use `.env.example` with dummy values only.
-- Keep real secrets in provider-managed secret storage or local environment variables.
-- Link to an existing public source repository instead of copying its code.
+- 只描述服务能力，不公开内部实现细节。
+- 示例地址使用 `https://example.invalid/mcp` 这样的占位地址。
+- `.env.example` 只列变量名，值必须是虚构示例。
+- 真实密钥只保存在服务商提供的密钥管理设施或本地环境变量中。
+- 如需说明开源实现，优先链接到原有公开源代码仓库，不要复制整份代码。
 
-## Before every commit
+## 每次提交前的检查
 
-1. Review the complete staged diff.
-2. Search for common secret patterns and personal data.
-3. Confirm that examples contain only dummy values.
-4. Confirm that no private endpoint or deployment detail has slipped into documentation.
-5. If a secret is exposed, revoke/rotate it immediately; deleting the file alone is insufficient.
+1. 检查完整的待提交差异。
+2. 搜索常见密钥格式和可能的个人信息。
+3. 确认示例文件中只有虚构值。
+4. 确认没有误加入私有服务地址或部署细节。
+5. 如果发现密钥已经泄露，应立即撤销或轮换；仅从最新版本删除文件并不能消除泄露风险。
 
-## Reporting
+## 安全事件处理
 
-If a sensitive value is accidentally committed, stop further publication, revoke or rotate the exposed credential, and follow the provider's incident-remediation process. Do not rely on a later commit to make the secret safe.
+如果敏感信息被误提交，应暂停继续发布，先撤销或轮换已暴露的凭据，再按照对应服务商的安全事件处理流程修复。不要认为后续提交删除了文件，就代表历史泄露已经安全。
