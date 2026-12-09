@@ -49,3 +49,23 @@
 - Lead generation: 37 项
 - Knowledge & data: 40 项
 - Finance & crypto: 17 项
+
+
+## 审计范围补充
+
+官方总目录为 114 个平台、816 项平台能力。本快照纳入 112 个非博彩平台、812 项动作；排除 Kalshi 与 Polymarket 两个平台及其共 4 项预测市场/博彩相关动作。Finance & crypto 纳入的 3 个平台共 17 项动作。
+
+| 分类 | 纳入平台数 | 动作数 |
+|---|---:|---:|
+| Social media | 39 | 482 |
+| Search & SEO | 10 | 17 |
+| E-commerce | 16 | 93 |
+| Lead generation | 9 | 37 |
+| Knowledge & data | 14 | 40 |
+| Video & music | 12 | 95 |
+| Travel | 4 | 18 |
+| Finance & crypto | 3 | 17 |
+| Maps & local | 5 | 13 |
+| **合计** | **112** | **812** |
+
+平台数来自本次官方分类目录；动作数来自 14 个 CSV 分卷和合并目录交叉统计。
