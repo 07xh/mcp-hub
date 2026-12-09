@@ -1,9 +1,19 @@
-# Changelog
+# 更新日志
+
+## 2026-12-09
+
+- 将项目首页 README 全面改为中文，补充各项已接入服务的用途、功能范围、使用场景、验证情况和限制。
+- 将 Registry 目录规范、机器可读清单、架构说明、安全策略和接入维护指南统一为中文。
+- 保留 YAML 字段名、稳定 ID、类型和状态枚举，避免破坏机器读取兼容性。
+- 明确区分自建 MCP Site、第三方 MCP 服务和应用/工具连接器。
+- 更新校园通、12306助手、万有引擎、GitHub、滴答清单和 Firecrawl 的公开安全能力说明。
+- 未将尚未接入或未验收的候选项目加入正式清单。
+- 未提交密钥、私有端点、HAR 文件或个人数据。
 
 ## 2026-12-08
 
-- Initialized the public MCP Hub repository.
-- Added registries for owner-managed MCP Sites, connected third-party MCP services, and connected app/tool integrations.
-- Recorded only integrations already connected or deployed; excluded research candidates and planned integrations.
-- Added architecture, security, and maintenance guidance.
-- No credentials, private endpoints, HAR files, or user data were added.
+- 初始化公开 MCP Hub 仓库。
+- 添加自建 MCP Site、已连接第三方 MCP 服务及应用/工具连接器的 Registry。
+- 只记录已经连接或部署的集成，排除调研候选项和计划接入项目。
+- 添加架构、安全和维护说明。
+- 未添加凭据、私有端点、HAR 文件或用户数据。
