@@ -1,34 +1,43 @@
-# Integration guide
+# 接入与维护指南
 
-## Adding an integration
+## 新增一项集成
 
-Only register a service after it has actually been connected or deployed.
+只有在服务已经真实连接或部署后，才能将它登记为正式集成。
 
-1. Identify the integration category:
-   - owner-managed MCP Site;
-   - third-party MCP service;
-   - app/tool connector.
-2. Confirm the connection exists in the relevant client or deployment environment.
-3. Perform a representative, non-destructive test when possible.
-4. Add a concise YAML entry to the matching registry.
-5. Record the evidence level and any incomplete authorization or optional modules.
-6. Review the diff for secrets, private endpoints, and personal data.
+1. 确定集成类别：
+   - 维护者自建的 MCP Site；
+   - 已连接的第三方 MCP 服务；
+   - 已连接的应用或工具连接器。
+2. 在相应客户端或部署环境中确认连接确实存在。
+3. 条件允许时，执行一次具有代表性且不会修改数据的测试。
+4. 在对应 Registry YAML 文件中添加简洁条目。
+5. 记录实际证据等级，以及尚未完成的授权或可选模块。
+6. 检查代码差异，确认没有密钥、私有地址或个人数据。
 
-## Verification levels
+## 验证等级
 
-- `available`: the tool or connector is exposed in the environment; a live call may not have been tested.
-- `used`: the integration has been invoked in a real workflow.
-- `verified`: a representative test succeeded and its result was checked.
-- `partially-verified`: only a subset of the advertised integration has been checked.
+- `available`：工具或连接器已在当前环境中开放，但不代表已经执行过真实调用。
+- `used`：该集成已经在真实工作流中被调用过。
+- `verified`：有代表性的测试已成功执行，并检查过返回结果。
+- `partially-verified`：只验证了所宣传能力中的一部分。
 
-Do not promote an integration to `verified` based only on configuration or tool discovery.
+不能仅凭配置存在或工具出现在列表中，就把能力标记为 `verified`。
 
-## Updating status
+## 状态更新
 
-Use `connected` for an established external connection, `deployed` for an owner-managed deployed Site, and `limited` when authorization or capability gaps materially constrain the integration.
+- `connected`：外部账号或服务已经建立连接。
+- `deployed`：维护者管理的 Site 已经部署并可用。
+- `limited`：集成虽然存在，但授权缺失或能力缺口已经实质性限制其使用。
 
-Record optional modules separately. A pending API key or untested capability must not be described as operational.
+可选模块应分别记录。缺少 API Key 或尚未测试的能力，不得描述为已经正常运行。
 
-## Existing projects
+## 既有项目保护
 
-Do not move, rename, overwrite, or duplicate existing source repositories. Add a safe reference and capability summary only.
+不要移动、重命名、覆盖或复制已有源代码仓库。MCP Hub 只添加安全的项目引用、能力摘要和验证状态，原项目仍以其自身仓库为准。
+
+## 提交前核对
+
+- Registry 中的状态是否有真实证据支持；
+- 描述是否区分“已开放”和“已验证”；
+- 未接入的候选项目是否被排除在正式清单之外；
+- 是否误提交密钥、私有端点、HAR、账号信息或个人数据。
