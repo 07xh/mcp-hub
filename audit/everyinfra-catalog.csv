@@ -1,0 +1,813 @@
+platform,category,action,required_params,optional_params,price_usd_per_call,price_usd_per_1k,billing_rows_per_call,max_rows_per_call,default_rows_per_call,page_size,paginated,async_mode_eligibility,sort_options,parameter_types,enum_options,return_fields,return_field_count,products,catalog_notes,price_risk_tier,audit_status,snapshot_date
+airbnb,Travel,search,keyword,"currency, lang, locale, max_price, min_price, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+airbnb,Travel,property_detail,url,"city, max_price, min_price",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+airbnb,Travel,reviews,url,"lang, locale, since, sort",0.001389,1.39,20,100,20,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+airbnb,Travel,host,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+airbnb,Travel,calendar,url,"check_in, check_out, end_date, since, start_date, until, limit",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+alibaba1688,E-commerce,search,keyword,"city, max_price, min_price, page_token, sort",0.002778,2.78,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+alibaba1688,E-commerce,product_detail,url,,0.002444,2.44,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+alibaba1688,E-commerce,image_search,image_url,,0.005556,5.56,5,5,5,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+alibaba1688,E-commerce,reviews,url,"filter, include_images, page_token, sort",0.005556,5.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+aliexpress,E-commerce,search,keyword,"min_price, min_rating, sort",0.001389,1.39,50,200,20,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+aliexpress,E-commerce,profile,url,"country, currency",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+aliexpress,E-commerce,variants,url,"country, currency",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+aliexpress,E-commerce,reviews,url,"page_token, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+aliexpress,E-commerce,ratings,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+aliexpress,E-commerce,product_detail,url,"country, currency",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,search,keyword,"domain, fast, lang, page_token",0.002236,2.24,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,profile,url,lang,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,reviews,url,"domain, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,bestsellers,keyword,"lang, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,sellers,keyword,"lang, page_token",0.001389,1.39,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,ranked_keywords,asin,page_token,0.28,280,20,100,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,product_competitors,asin,,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,bulk_search_volume,keywords,limit,0.011514,11.51,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,rank_overview,asins,limit,0.011514,11.51,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,keyword_intersections,asins,,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,product_offers,url,limit,0.005597,5.6,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,seller_products,seller_id,page_token,0.008958,8.96,,16,,16,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,product_stock,url,domain,0.005597,5.6,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,category_products,category_id,page_token,0.008958,8.96,,24,,24,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+amazon,E-commerce,seller_reviews,seller_id,page_token,0.001389,1.39,,,,5,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,search,keyword,"country, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,profile,app_id,country,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,reviews,app_id,"country, page_token, sort",0.001389,1.39,30,500,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,keywords_for_app,app_id,country,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,bulk_metrics,app_ids,"country, limit",0.011514,11.51,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,competitors,app_id,country,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+app_store,E-commerce,keyword_intersection,app_ids,country,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+apple_maps,Maps & local,places,place_ids,"include_review_text, language, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+apple_maps,Maps & local,search_suggest,keyword,"latitude, longitude, limit",0.001,1,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+behance,Social media,search,keyword,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+behance,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,search,keyword,"page_token, since, sort, until",0.000556,0.56,20,50,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,profile,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,user_posts,user_id,page_token,0.000556,0.56,20,50,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,video,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,comments,url,page_token,0.000556,0.56,10,10,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,danmaku,url,,0.000556,0.56,50,200,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,subtitles,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,popular,,page_token,0.000806,0.81,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,user_search,keyword,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,general_search,keyword,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,comment_replies,"url, comment_id",page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,video_parts,url,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,followers,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,resolve_links,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,media_links,"url, cid",,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,user_dynamics,user_id,page_token,0.000792,0.79,,12,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,game_reviews,game_id,"page_token, sort",0.000792,0.79,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,game_score,game_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bilibili,Video & music,game_comment_replies,"game_id, comment_id","comment_page, page_token, sort",0.000792,0.79,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bing,Search & SEO,search,keyword,"country, language, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bing_maps,Maps & local,search,keyword,"language, latitude, longitude, page",0.000556,0.56,30,30,30,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+bluesky,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+bluesky,Social media,user_posts,username,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+bluesky,Social media,followers,username,page_token,0.001389,1.39,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+bluesky,Social media,following,username,page_token,0.001389,1.39,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+bluesky,Social media,search_people,keyword,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+booking,Travel,search,keyword,"check_in, check_out, currency, lang, min_price, page_token, property_type, sort, star_rating",0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+booking,Travel,profile,url,"check_in, check_out, currency, lang",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+booking,Travel,reviews,url,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+booking,Travel,prices,url,"adults, check_in, currency, days, rooms, start_date, limit",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+capterra,Lead generation,reviews,company,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+capterra,Lead generation,category,category,page_token,0.001389,1.39,25,100,25,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+clutch,Lead generation,search,keyword,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+clutch,Lead generation,reviews,url,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+clutch,Lead generation,company,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+company_data,Lead generation,enrich,domain,,0.010403,10.4,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+company_data,Lead generation,peers,domain,,0.02,20,10,10,10,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+company_data,Lead generation,search,keyword,"country, employees_max, employees_min",0.003194,3.19,10,10,10,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+company_data,Lead generation,brand_search,keyword,,0.000556,0.56,10,10,10,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+craigslist,E-commerce,search,keyword,"category, country, location, max_price, min_price, page_token, region, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+craigslist,E-commerce,posting_detail,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+craigslist,E-commerce,areas,,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+craigslist,E-commerce,categories,,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+craigslist,E-commerce,search_suggest,keyword,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+crexi,Knowledge & data,search,keyword,"max_price, min_price, page_token, property_types, sort, state, states, transaction_type",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+crexi,Knowledge & data,property_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+crypto_market,Finance & crypto,token_price,token,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+crypto_market,Finance & crypto,token_chart,token,period,0.001389,1.39,,500,30,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+crypto_market,Finance & crypto,token_ranking,,"category, sort",0.009597,9.6,20,100,20,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+crypto_market,Finance & crypto,tokenomics,symbol,"from, to, limit",0.009597,9.6,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+crypto_market,Finance & crypto,tge_status,keyword,,0.009597,9.6,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+crypto_news,Finance & crypto,feed,,"page_token, project, source",0.004806,4.81,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+crypto_news,Finance & crypto,search,keyword,page_token,0.004806,4.81,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dailymotion,Video & music,search,keyword,"date_range, page_token, sort, upload_date",0.001389,1.39,10,100,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dailymotion,Video & music,video,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dailymotion,Video & music,comments,url,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dailymotion,Video & music,channel,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dailymotion,Video & music,channel_videos,url,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dailymotion,Video & music,playlist,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+deviantart,Social media,search,keyword,"category, page_token",0.001389,1.39,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+deviantart,Social media,gallery,username,"category, page_token",0.001389,1.39,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+deviantart,Social media,popular,,"category, page_token",0.001389,1.39,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+deviantart,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dewu,E-commerce,product_summary,url,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+dice,Knowledge & data,search,keyword,"location, page_token, posted_date",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+discord,Social media,search,keyword,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+discord,Social media,directory,,"category, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+discord,Social media,server,invite,"code, url",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+discord,Social media,search_users,keyword,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douban,Social media,search,keyword,"page_token, search_type, type",0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douban,Social media,reviews,url,,0.024,24,1,50,15,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+douban,Social media,comments,url,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douban,Social media,group_topic,url,"max_replies, page_token",0.001389,1.39,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douyin,Social media,search,keyword,"page_token, publish_time, sort",0.008333,8.33,10,50,10,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+douyin,Social media,profile,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,"douyin (抖音), douyin_creator (抖音达人) ",,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,user_posts,user_id,"page_token, since, until",0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,"douyin (抖音), douyin_creator (抖音达人) ",,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,video,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,comments,url,page_token,0.000556,0.56,20,150,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,comment_replies,"url, comment_id",page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,trending,,boards,0.000556,0.56,60,60,60,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,transcript,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,creator_search,keyword,"follower_range, user_type",0.000556,0.56,20,20,20,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,creator_audience,user_id,dimension,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,creator_trend,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,creator_benchmark,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_creator_search,keyword,,0.000556,0.56,20,20,20,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_creator_analytics,douyin_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_rate_card,douyin_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_creator_rankings,"industry, ranking_type, time_window",,0.000556,0.56,5,5,5,,false,not_specified_by_catalog,,,,,0,douyin_creator (抖音达人) ,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,product_search,keyword,"page, page_token",0.008,8,,30,,30,true,not_specified_by_catalog,,,,,0,"douyin (抖音), douyin_creator (抖音达人) ",,elevated,catalogued_not_live_tested,2026-12-09
+douyin,Social media,shop_products,shop_id,"page, page_token",0.008,8,,,,10,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+douyin,Social media,product_detail,product_id,,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,"douyin (抖音), douyin_creator (抖音达人) ",,elevated,catalogued_not_live_tested,2026-12-09
+douyin,Social media,live_product_search,keyword,,0.000556,0.56,3,3,3,,false,not_specified_by_catalog,,,,,0,"douyin (抖音), douyin_creator (抖音达人) ",,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,hashtag_search,keyword,page_token,0.015556,15.56,20,200,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+douyin,Social media,hashtag_detail,hashtag_id,,0.015556,15.56,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_video_hot,,"board, keyword, page_token, time_window",0.000806,0.81,,50,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_low_fan_explosion,,"keyword, page_token, time_window",0.000806,0.81,,50,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_high_completion,,"keyword, page_token, time_window",0.000806,0.81,,50,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_search_hot,,"keyword, page_token, time_window",0.000806,0.81,,,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_account_search,keyword,page_token,0.000806,0.81,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,music_search,keyword,page_token,0.008,8,,10,,10,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+douyin,Social media,search_suggest,keyword,,0.008,8,10,10,10,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_rise_list,,"keyword, page_token",0.000806,0.81,,,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_challenge_hot,,,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,billboard_topic_hot,,"keyword, page_token, time_window",0.000806,0.81,,,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,music_detail,music_id,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_conversion_ability,douyin_id,time_window,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_link_structure,douyin_id,,0.016,16,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_recommended_videos,douyin_id,,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_touch_distribution,douyin_id,,0.016,16,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+douyin,Social media,xingtu_video_performance,douyin_id,,0.016,16,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+douyin,Social media,posts_batch,urls,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,profiles_batch,urls,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,media_links,urls,fresh,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,related_posts,url,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,post_history,url,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,music_posts,music_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,resolve_links,text,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,trending_history,,"board, hours, limit",0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,user_mixes,user_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,mix_posts,mix_id,page_token,0.000792,0.79,,15,,15,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,user_overview,user_id,,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+douyin,Social media,live_room,room_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,feed,,"channel, page_token",0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,series_feed,,"genre, page_token",0.000556,0.56,,16,,16,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,series_posts,series_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,user_series,user_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,danmaku,url,"page_token, limit",0.000556,0.56,,,,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,live_viewers,live_id,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,series_detail,series_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,mix_detail,mix_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,live_session,live_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,user_live,user_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+douyin,Social media,profile_by_id,uid,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+dribbble,Social media,search,,"category, keyword, location, min_budget, min_rating, page_token, pro_only",0.001389,1.39,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dribbble,Social media,shots,keyword,"page_token, query, sort",0.001389,1.39,24,60,24,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+dribbble,Social media,profile,username,,0.003597,3.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+duckduckgo,Search & SEO,search,keyword,"country, language, page, time_window",0.000556,0.56,20,50,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+duckduckgo_maps,Maps & local,search,"keyword, latitude, longitude",page_token,0.000556,0.56,20,50,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+ebay,E-commerce,search,keyword,"condition, country, domain, max_price, min_price, page_token, sold_only",0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+ebay,E-commerce,store,seller,"country, domain, page_token, store, url, username",0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+ebay,E-commerce,reviews,"seller, item_id","country, domain, page_token, product_id, q, seller_name, url, username",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+ebay,E-commerce,sold,keyword,"days, min_price, page_token, site, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+ebay,E-commerce,product_detail,url,,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+etsy,E-commerce,search,keyword,"currency, exclude_keywords, min_price, page_token, sort",0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+etsy,E-commerce,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+etsy,E-commerce,reviews,shop,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+etsy,E-commerce,shop,shop,"shop_name, username",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+etsy,E-commerce,product_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+eventbrite,Knowledge & data,search,keyword,"city, location, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+expedia,Travel,search,keyword,"currency, page_token, sort",0.001389,1.39,24,200,24,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+expedia,Travel,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+expedia,Travel,reviews,url,"page_token, reviews_from, since, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+expedia,Travel,car_rental,keyword,"check_in, check_out, drop_off_date, page_token, pick_up_date",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,search,keyword,"content_type, since, until",0.016,16,10,200,10,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+facebook,Social media,profile (async),url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,user_posts (async),url,,0.002778,2.78,10,50,10,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,profiles_batch,usernames,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,posts_batch,urls,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,post,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,comments (async),url,,0.002778,2.78,10,50,10,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,followers,username,channel,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,ads,keyword,"country, page_token, status",0.011792,11.79,20,200,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+facebook,Social media,group_posts,url,"page_token, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,marketplace,keyword,"location, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,reviews,url,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,advertiser_search,keyword,,0.000875,0.88,15,15,15,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,ad_detail,url,,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,events_search,keyword,page_token,0.000958,0.96,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,marketplace_item,url,,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,page_events,url,page_token,0.000958,0.96,,8,,8,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,event_detail,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+facebook,Social media,page_search,keyword,page_token,0.001597,1.6,,10,,10,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+facebook,Social media,post_transcript,url,,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+flickr,Social media,search,keyword,"media_type, page_token, sort",0.024,24,10,50,10,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+flickr,Social media,user_posts,user_id,"author_id, media_type, page_token, sort, username",0.024,24,10,50,10,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,search,keyword,page_token,0.001389,1.39,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,reviews,url,"page_token, sort",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,vendor,url,"slug, vendor, vendor_url",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,alternatives,url,page_token,0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,compare,slugs,"combined_slug, url",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+g2,Lead generation,category,category,page_token,0.001389,1.39,10,40,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+gab,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+gab,Social media,user_posts,username,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+gab,Social media,post,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+gab,Social media,replies,url,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,repository,url,,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,user,username,,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,user_repositories,username,"page_token, sort",0.000958,0.96,30,30,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,repository_issues,url,"page_token, sort, state",0.000958,0.96,30,100,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,search_issues,keyword,"page_token, sort",0.001917,1.92,30,100,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,issue_comments,url,page_token,0.000958,0.96,30,100,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,contributors,url,page_token,0.000958,0.96,30,100,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,forks,url,"page_token, sort",0.000958,0.96,30,100,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+github,Knowledge & data,trending,,,0.000806,0.81,25,25,25,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+glassdoor,Knowledge & data,search,keyword,"company, domain, page_token, query",0.001389,1.39,10,100,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+glassdoor,Knowledge & data,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+glassdoor,Knowledge & data,reviews,url,"page_token, since, sort, start_date",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+glassdoor,Knowledge & data,salaries,url,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+glassdoor,Knowledge & data,interviews,url,"page_token, since",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+glassdoor,Knowledge & data,jobs,url,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_ads_transparency,Search & SEO,ads,advertiser,"country, end_date, format, start_date, surface",0.000681,0.68,100,100,100,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+google_maps_reviews,Maps & local,search,keyword,"country, language, location, page_token",0.001389,1.39,15,50,15,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_maps_reviews,Maps & local,profile,url,"city, language, since, sort",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_maps_reviews,Maps & local,reviews,url,"lang, language, page_token, since, sort",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_maps_reviews,Maps & local,contributor_reviews,contributor,page_token,0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_maps_reviews,Maps & local,business_listings,category,"city, country, min_rating, name",0.015361,15.36,20,20,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+google_maps_reviews,Maps & local,search_suggest,keyword,"language, latitude, longitude, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+google_news,Search & SEO,search,keyword,"country, language, time_window",0.000792,0.79,20,20,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,search,keyword,"country, language, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,profile,app_id,"country, language",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,reviews,app_id,"country, language, page_token, sort",0.001389,1.39,40,200,40,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,keywords_for_app,app_id,country,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,bulk_metrics,app_ids,"country, limit",0.011514,11.51,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,competitors,app_id,country,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,books,keyword,"country, language, page_token",0.000556,0.56,20,40,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,games,,"category, chart, country, keyword, language, page_token",0.000556,0.56,20,50,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+google_play,E-commerce,keyword_intersection,app_ids,country,0.011514,11.51,,100,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+google_shopping,Search & SEO,search,keyword,"country, language, max_price, min_price, page_token, sort",0.000792,0.79,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+google_trends,Search & SEO,interest_over_time,keywords,"country, language, search_type, time_window, limit",0.008806,8.81,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+grokipedia,Knowledge & data,article,url,,0.001194,1.19,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+hongguo,Video & music,search,keyword,"exact, page_token",0.016,16,,,,10,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+hongguo,Video & music,series_detail,url,,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+hongguo,Video & music,toplist,board,"category, exact, page_token",0.008,8,,,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+hongguo,Video & music,search_suggest,keyword,limit,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+indeed,Knowledge & data,search,keyword,"company_details, country, location, page_token, region",0.001389,1.39,15,50,15,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+indeed,Knowledge & data,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+indeed,Knowledge & data,company_reviews,company,"page_token, until",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+indeed,Knowledge & data,salaries,company,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+indeed,Knowledge & data,interviews,company,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,post,urls,,0.000556,0.56,,11,11,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,profile,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,persona,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,user_posts (async),username,page_token,0.000556,0.56,30,200,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,discover (async),keyword,results_type,0.000556,0.56,30,200,30,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,comments,url,page_token,0.000792,0.79,50,100,50,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,reels,username,page_token,0.001194,1.19,12,100,12,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,hashtag,hashtag,"results_type, tag",0.000556,0.56,30,30,30,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,followers,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,followers_list,username,page_token,0.000556,0.56,50,500,50,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,following_list,username,"page_token, query",0.000556,0.56,50,500,50,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,user_search (async),keyword,page_token,0.004806,4.81,20,30,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,reels_search,keyword,page_token,0.007194,7.19,20,200,20,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+instagram,Social media,similar_profiles (async),username,page_token,0.008806,8.81,20,30,20,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+instagram,Social media,tagged_posts,username,page_token,0.007444,7.44,20,200,20,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+instagram,Social media,stories,username,,0.0015,1.5,100,100,100,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,highlights,username,,0.001597,1.6,100,100,100,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,comment_replies,"url, comment_id",page_token,0.000875,0.88,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,likers,url,page_token,0.001319,1.32,,100,,100,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,location_posts,location_id,"page_token, sort",0.000556,0.56,,,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,audio_posts,audio_id,page_token,0.000556,0.56,,,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,explore,,page_token,0.000556,0.56,,,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,engagement,username,posts,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,profile_by_id,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,user_about,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,location_info,location_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,resolve_links,text,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,oembed,url,"hidecaption, maxwidth",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,post_translation,,"media_id, target_language, url",0.006389,6.39,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+instagram,Social media,location_nearby,location_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,hashtag_search,keyword,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,highlight_stories,highlight_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,comment_translations,"url, comment_ids",target_language,0.006389,6.39,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+instagram,Social media,recommended_reels,,page_token,0.001181,1.18,,,,10,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+instagram,Social media,user_reposts,username,page_token,0.000556,0.56,,,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,location_cities,country_code,page_token,0.000556,0.56,,,,96,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,city_locations,city_id,page_token,0.000556,0.56,,,,96,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+instagram,Social media,profiles_batch,usernames,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+iqiyi,Video & music,search,keyword,"category, page_token, publish_date, published, quality, scrape_additional_info, site, sort",0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+iqiyi,Video & music,video,url,scrape_additional_info,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+iqiyi,Video & music,album,keyword,"lang, language, page_token, region",0.001389,1.39,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,search,keyword,"page, page_token",0.002472,2.47,5,30,5,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,product_detail,item_id,,0.002444,2.44,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,reviews,item_id,page_token,0.008,8,10,10,10,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,shop,shop_id,"page, page_token",0.028806,28.81,24,60,24,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,product_price,item_id,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,skus,item_id,,0.002444,2.44,1,100,100,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,description_images,item_id,limit,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,questions,item_id,page_token,0.002444,2.44,,10,,10,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,question_answers,"item_id, question_id",limit,0.002444,2.44,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+jd,E-commerce,shop_info,shop_id,,0.002444,2.44,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,search,keyword,,0.008,8,20,100,20,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,user_posts,user_id,page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,trending,,,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,video,url,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,comments,url,page_token,0.001597,1.6,,50,,50,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,hot_boards,,board,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,live_rank,,category,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,shopping_rank,,board,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,brand_rank,,category,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,hot_person_board,,,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,user_live,user_id,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+kuaishou,Social media,user_search,keyword,page_token,0.008,8,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+lemmy,Social media,search,keyword,"instance, page_token, sort, top_range",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+lemmy,Social media,community,community,"instance, page_token, sort, top_range",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+lemmy,Social media,feed,,"instance, page_token, sort, top_range",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+lemmy,Social media,comments,community,"instance, max_comments, page_token, sort, top_range",0.001389,1.39,10,200,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,search,keyword,"date_range, page_token, sort",0.012,12,10,50,10,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,profile_search,keyword,"location, locations, page_token",0.000556,0.56,10,100,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,person_profile,username,"full_profile, location, locations, name",0.000778,0.78,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,company_profile,company,"identifier, name",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,comments (async),url,"num_comments, num_likes, sort",0.000556,0.56,20,200,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,followers,username,channel,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,jobs,keyword,"location, page_token",0.000556,0.56,10,200,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,employees,company,page_token,0.000792,0.79,20,200,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,company_posts,company,page_token,0.002319,2.32,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,person_posts,username,page_token,0.004,4,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,job_detail,url,,0.001194,1.19,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+linkedin,Lead generation,post_detail,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lobsters,Social media,trending,,page_token,0.000792,0.79,,,,25,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lobsters,Social media,latest_posts,,page_token,0.000792,0.79,,,,25,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lobsters,Social media,tag_posts,tag,page_token,0.000792,0.79,,,,25,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lobsters,Social media,post_detail,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lobsters,Social media,comments,url,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lobsters,Social media,profile,username,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lowendtalk,Social media,latest_posts,,page_token,0.000792,0.79,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lowendtalk,Social media,category_posts,category,page_token,0.000792,0.79,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lowendtalk,Social media,post_detail,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+lowendtalk,Social media,comments,url,page_token,0.000792,0.79,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+mastodon,Social media,user_posts,username,"instance, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+mastodon,Social media,profile,username,instance,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+mastodon,Social media,hashtag,hashtag,"instance, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+mastodon,Social media,trending,,"instance, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+mastodon,Social media,timeline,,"instance, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+medium,Social media,tag,tag,page_token,0.001389,1.39,10,25,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+medium,Social media,user_posts,username,"page_token, url",0.001389,1.39,10,25,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+medium,Social media,publication,publication,"page_token, url",0.001389,1.39,10,25,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+naukri,Knowledge & data,search,keyword,page_token,0.001389,1.39,50,200,50,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+naukri,Knowledge & data,company_jobs,url,"date_range, page_token, sort",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+naver,Search & SEO,search,keyword,"content_type, page_token, sort",0.001389,1.39,10,20,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+naver,Search & SEO,post,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+naver,Search & SEO,comments,url,limit,0.020792,20.79,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+naver,Search & SEO,reviews,url,page_token,0.001389,1.39,50,200,50,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+netease_music,Video & music,toplist,,page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+netease_music,Video & music,playlist,playlist_id,page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+netease_music,Video & music,comments,song_id,"page_token, sort",0.000556,0.56,50,1000,50,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+nextdoor,Social media,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+nextdoor,Social media,directory,url,page_token,0.001389,1.39,25,50,25,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+nodeseek,Social media,latest_posts,,page_token,0.000792,0.79,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+nodeseek,Social media,category_posts,category,page_token,0.000792,0.79,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+nodeseek,Social media,post_detail,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+nodeseek,Social media,comments,url,page_token,0.000792,0.79,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+odysee,Video & music,search,keyword,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+odysee,Video & music,trending,,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+odysee,Video & music,user_posts,username,"page_token, sort",0.032,32,20,200,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+odysee,Video & music,tag,tag,"page_token, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+olx,E-commerce,product_detail,url,,0.001194,1.19,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+owler,Lead generation,company,url,,0.001194,1.19,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+patreon,Social media,search,keyword,page_token,0.024,24,20,50,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+patreon,Social media,explore,category,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+patreon,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+patreon,Social media,user_posts,username,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,search,keyword,content_type,0.001389,1.39,20,50,20,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,user_posts,username,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,pin,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,boards,username,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,board_pins,board_id,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,board_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,board_search,keyword,page_token,0.024,24,,50,,50,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,user_search,keyword,page_token,0.024,24,,50,,50,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,search_suggest,keyword,,0.002389,2.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,search_refinements,keyword,scope,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,product_search,keyword,"page_token, price_max, price_min, retailer",0.021597,21.6,,25,,25,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,pin_stats,thread_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,resolve_pin,"url, image_url, username",board_url,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,similar_pins,url,"board_url, image_url, page_token, username",0.032,32,,25,,25,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,comments,,"page_token, thread_id, url",0.016,16,,20,,20,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,comment_replies,comment_id,page_token,0.032,32,,20,,20,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,followers_list,username,page_token,0.047833,47.83,,25,,25,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,user_saved_pins,username,page_token,0.000556,0.56,,25,,25,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,board_sections,url,page_token,0.04,40,,25,,25,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,section_pins,section_id,page_token,0.016,16,,25,,25,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,board_recent_pins,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,topic_categories,,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,topic_info,topic_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,topic_pins,topic_id,,0.024,24,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,trending_topics,,region,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,trend_reports,,region,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,seasonal_moments,,region,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,product_categories,,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,trending_product_categories,,"age, gender, region",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,related_keyword_trends,keyword,"age, gender, region",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,keyword_audience,keyword,region,0.016,16,,,,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,advertiser_search,keyword,,0.001597,1.6,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,ads,country,"advertiser, age, end_date, gender, page_token, start_date",0.001597,1.6,,25,,25,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+pinterest,Social media,ad_detail,ad_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+producthunt,Social media,trending,,"days, page_token",0.001389,1.39,20,40,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+producthunt,Social media,profile,url,,0.002778,2.78,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+producthunt,Social media,comments,url,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+producthunt,Social media,reviews,url,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+quora,Social media,search,keyword,"content_type, date_range, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+quora,Social media,questions,keyword,"date_range, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+quora,Social media,answers,keyword,"date_range, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+quora,Social media,posts,keyword,"date_range, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+quora,Social media,profiles,keyword,"date_range, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+quora,Social media,topics,keyword,"date_range, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+realtor,Knowledge & data,search,keyword,"agent_type, min_rating, page_token",0.001389,1.39,100,500,100,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+realtor,Knowledge & data,property_search,keyword,"baths_min, beds_min, city, max_price, min_price, page_token, sort, status",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+realtor,Knowledge & data,property_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+reddit,Social media,search,keyword,"date_range, include_post_text, page_token, sort",0.000792,0.79,10,100,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,subreddit_posts,subreddit,"date_range, include_post_text, page_token, sort",0.000556,0.56,10,100,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,post_detail,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,comments,url,page_token,0.000792,0.79,10,100,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,user_posts,username,"date_range, include_post_text, page_token, sort",0.000556,0.56,10,50,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,user_comments,username,"page_token, sort",0.032403,32.4,20,200,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+reddit,Social media,painpoint,keyword,sort,0.072,72,5,15,5,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+reddit,Social media,trending_posts,,page_token,0.000556,0.56,,25,,25,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,popular_posts,,"country, date_range, page_token, sort",0.000792,0.79,25,100,25,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,news_posts,,page_token,0.000792,0.79,25,100,25,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,games_posts,,"date_range, page_token, sort",0.000792,0.79,,25,,25,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,subreddit_highlights,subreddit,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,search_suggest,keyword,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,trending_searches,,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,user_subreddits,username,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,user_trophies,username,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,explore,,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,topic_subreddits,topic,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,subreddit_info,subreddit,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,subreddit_rules,subreddit,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,profile,username,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,posts_batch,urls,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,comments_lookup,comment_urls,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,comment_replies,url,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+reddit,Social media,post_transcript,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+rumble,Video & music,search,keyword,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+rumble,Video & music,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+rumble,Video & music,user_posts,url,page_token,0.001389,1.39,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+rumble,Video & music,video,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+rumble,Video & music,comments,url,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+rumble,Video & music,trending,,"date, page_token, period, sort",0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+seek,Knowledge & data,search,keyword,"country, location, page_token, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,search,keyword,"country, max_price, min_price, sort",0.006403,6.4,20,100,20,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,profile,url,country,0.005597,5.6,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,shop,shop,"country, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,product_detail,url,country,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,shop_info,shop,country,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,product_specs,url,country,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,categories,,"country, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,trending_searches,,"country, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,search_suggest,keyword,"country, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+shopee,E-commerce,reviews,url,"country, page_token, rating, with_media",0.013069,13.07,,20,,20,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+similarweb,Search & SEO,search,keyword,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+similarweb,Search & SEO,competitors,keyword,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+similarweb,Search & SEO,audience,keyword,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+snapchat,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+snapchat,Social media,stories,username,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+snapchat,Social media,user_posts,username,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+snapchat,Social media,video,url,spotlight_url,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+soundcloud,Video & music,search,keyword,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+soundcloud,Video & music,search_users,keyword,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+soundcloud,Video & music,search_playlists,keyword,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+soundcloud,Video & music,track,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+soundcloud,Video & music,artist,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+soundcloud,Video & music,playlist,url,"keyword, query",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,search,keyword,"content_type, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,artist,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,track,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,album,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,playlist,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+spotify,Video & music,podcast,keyword,"content_type, page_token",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+stepstone,Knowledge & data,search,keyword,"domain, location, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,search,keyword,page_token,0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,publication,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,publication_posts,url,"content_type, page_token, since, until",0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,post,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,comments,url,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+substack,Social media,notes,username,page_token,0.001389,1.39,25,200,25,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+taobao,E-commerce,search,keyword,"max_price, min_price, page, sort, tmall_only",0.0135,13.5,20,20,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+taobao,E-commerce,product_detail,url,"complete_skus, include_description_text, price_basis",0.0045,4.5,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+taobao,E-commerce,shop,shop,"page, seller, sort, user_id",0.005556,5.56,20,20,20,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+taobao,E-commerce,reviews,url,"page, page_token, sort",0.005556,5.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+taobao,E-commerce,questions,url,"page, page_token",0.008,8,10,100,10,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+telegram,Social media,channel_posts,username,,0.000556,0.56,20,200,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,profile,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,search,keyword,"page_token, since, until",0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,group,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,members,username,page_token,0.000556,0.56,100,5000,100,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,post_detail,url,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,post_comments,url,page_token,0.000556,0.56,50,100,50,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,search_in_channel,"username, keyword",page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,channels_batch,channels,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+telegram,Social media,user_profile,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+temu,E-commerce,search,keyword,sort,0.001389,1.39,40,100,40,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+temu,E-commerce,profile,url,product_url,0.002389,2.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+thomasnet,Lead generation,search,keyword,"area, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+thomasnet,Lead generation,company,company,"area, page_token",0.001389,1.39,10,200,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+threads,Social media,search,keyword,page_token,0.000778,0.78,10,50,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,profile,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,user_posts,username,page_token,0.000556,0.56,10,50,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,post_detail,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,comments,url,page_token,0.000556,0.56,10,50,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,discover_profiles (async),keyword,"page_token, since, until",0.000556,0.56,10,50,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,followers,username,channel,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,user_replies,username,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,user_media,username,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,user_reposts,username,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,feed,,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,thread,url,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,topic_posts,topic,"page_token, sort, topic_id",0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,location_posts,location_id,"name, page_token, sort",0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,trend_posts,"keyword, trend_id","page_token, sort",0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,followers_list,username,page_token,0.000792,0.79,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,following_list,username,page_token,0.000792,0.79,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,suggested_profiles,,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,post_activity,url,"page_token, type",0.001264,1.26,,100,,100,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+threads,Social media,trending,,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,communities,,page_token,0.000556,0.56,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,engagement,username,posts,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,search_suggest,keyword,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,profiles_batch,usernames,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+threads,Social media,posts_batch,urls,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,search,keyword,"content_type, page_token",0.000556,0.56,10,200,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,profile,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,user_videos,username,"min_likes, page_token, sort, until",0.000556,0.56,30,50,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,video,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,comments,url,page_token,0.000556,0.56,20,200,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,hashtag,hashtag,,0.000556,0.56,10,30,10,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,followers,username,channel,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,transcript,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_search,keyword,"country, page",0.000556,0.56,10,10,10,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_creator,username,country,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,hashtag_search,keyword,page_token,0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,music_search,keyword,page_token,0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,music_chart,,chart,0.000806,0.81,10,10,10,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,user_search,keyword,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,sound_videos,music_id,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,comment_replies,"url, comment_id",page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_hot_products,,country,0.000806,0.81,50,50,50,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_category_products,category_id,"country, page_token",0.000806,0.81,,15,,15,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,following,username,page_token,0.000639,0.64,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,video_download,url,,0.000639,0.64,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,live_room,username,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_products,shop_id,"country, page_token",0.000806,0.81,30,30,30,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_product_reviews,product_id,"country, page_token, rating, sort",0.000764,0.76,20,20,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,shop_product_detail,product_id,country,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,trending_hashtags,,"country, industry, page_token, time_window",0.000806,0.81,,63,,63,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,resolve_user,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,resolve_links,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,hashtag_detail,hashtag,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,music_detail,music_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,photos,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,profile_contact,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,search_suggest,keyword,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,top_ads,,"country, page_token, time_window",0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,user_playlists,username,page_token,0.000556,0.56,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,playlist_videos,playlist_id,page_token,0.000792,0.79,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,user_reposts,username,page_token,0.000792,0.79,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tiktok,Social media,user_stories,username,limit,0.000875,0.88,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+toutiao,Social media,article,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+toutiao,Social media,profile,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+toutiao,Social media,user_posts,user_id,"page_token, tab",0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+toutiao,Social media,profile_search,"user_id, keyword",page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+toutiao,Social media,comments,url,page_token,0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+toutiao,Social media,video,url,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+tripadvisor,Travel,search,keyword,"content_type, currency, lang, page_token",0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+tripadvisor,Travel,profile,url,"content_type, currency, lang",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+tripadvisor,Travel,reviews,url,page_token,0.001389,1.39,20,50,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+tripadvisor,Travel,restaurants,keyword,"content_type, currency, lang, page_token",0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+tripadvisor,Travel,attractions,keyword,"content_type, currency, lang, page_token",0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+trustpilot,Lead generation,profile,company,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+trustpilot,Lead generation,reviews,company,"date, lang, language, sort, stars, verified_only",0.001389,1.39,20,200,20,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+truth_social,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+truth_social,Social media,user_posts,username,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+truth_social,Social media,replies,username,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+truth_social,Social media,post,url,"id, post_url",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+truth_social,Social media,trending,,page_token,0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+tumblr,Social media,search,keyword,"page_token, post_type",0.036,36,20,200,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+tumblr,Social media,tag,tag,"hashtag, page_token, post_type",0.012792,12.79,20,200,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+tumblr,Social media,user_posts,username,"page_token, post_type",0.012792,12.79,20,50,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+tumblr,Social media,profile,username,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitch,Video & music,search,keyword,page_token,0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitch,Video & music,profile,username,"include_clips, include_videos",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitch,Video & music,clips,username,"page_token, period",0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitch,Video & music,streams,game,page_token,0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitch,Video & music,top_streams,,page_token,0.001389,1.39,10,30,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitch,Video & music,top_games,,page_token,0.001389,1.39,10,200,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitter,Social media,search,keyword,"page_token, sort",0.000792,0.79,20,200,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,profile,username,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_posts,username,page_token,0.000556,0.56,20,200,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,post,id,"tweet_id, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,comments,id,"page_token, tweet_id",0.000556,0.56,20,50,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,trending,,"country, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,followers_list,username,page_token,0.000556,0.56,200,2000,200,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,following_list,username,page_token,0.000556,0.56,200,2000,200,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_media,username,page_token,0.000806,0.81,,12,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_replies,username,page_token,0.000806,0.81,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,retweeters,id,"page_token, url",0.000806,0.81,,100,,100,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,profiles_by_ids,user_ids,,0.000806,0.81,20,20,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_about,username,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,check_follow,"username, target_username",,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,check_retweet,"username, id",url,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,community_info,community_id,url,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,search_communities,keyword,page_token,0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,search_users,keyword,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,video_transcript,url,id,0.000958,0.96,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,thread,url,id,0.002153,2.15,100,100,100,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+twitter,Social media,community_posts,community_id,"page_token, url",0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_reposts,username,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,list_posts,list_id,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,quotes,id,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,list_members,list_id,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,list_followers,list_id,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_affiliates,username,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,community_members,community_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,user_live,,"user_id, username",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+twitter,Social media,posts_batch,urls,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+upwork,Knowledge & data,search,keyword,"exclude_keywords, experience_level, job_type, page_token, since, sort, until",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+upwork,Knowledge & data,freelancers,keyword,"page_token, region, top_rated",0.001389,1.39,10,200,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+vk,Social media,video_search,keyword,page_token,0.016,16,10,50,10,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+vk,Social media,user_posts,username,page_token,0.005097,5.1,20,100,20,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+walmart,E-commerce,search,keyword,"lang, page_token, limit",0.001389,1.39,,,,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+walmart,E-commerce,profile,url,lang,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+walmart,E-commerce,reviews,url,,0.001389,1.39,40,300,40,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+walmart,E-commerce,product_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+walmart,E-commerce,seller_products,seller_id,"page_token, sort",0.000556,0.56,,40,,40,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+web,Search & SEO,search,keyword,"country, language, page, page_token",0.001389,1.39,10,10,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+wechat_channels,Social media,search,keyword,"page_token, limit",0.06,60,,,,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+wechat_channels,Social media,video,object_id,,0.006806,6.81,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_channels,Social media,user_posts,username,"page_token, limit",0.046,46,,,,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+wechat_channels,Social media,profile,username,,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_channels,Social media,comments,object_id,page_token,0.008,8,,25,,25,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,article_search,keyword,"category, sub_type",0.008,8,20,100,20,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,article_detail,url,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,account_search,keyword,,0.016,16,20,400,20,,false,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,mini_program_search,keyword,,0.005556,5.56,30,30,30,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,search_suggestions,keyword,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,account_profile,account,,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,account_principal,account,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,account_articles,account,page_token,0.008,8,30,160,30,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,account_today_articles,account,"page_token, limit",0.008,8,,,,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,article_comments,url,,0.006764,6.76,260,260,260,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,comment_replies,"url, comment_id","content_id, page_token, limit",0.006764,6.76,,,,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,article_metrics,url,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+wechat_oa,Social media,wechat_index,keyword,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+weibo,Social media,search,keyword,"page_token, since, until",0.000806,0.81,11,50,11,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,profile,user_id,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,comments,url,page_token,0.000556,0.56,15,50,15,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,trending,,"board, page_token",0.000556,0.56,20,200,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,post_detail,url,,0.000806,0.81,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_posts,user_id,"page_token, post_type",0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_search,keyword,page_token,0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,reposts,url,,0.000806,0.81,20,20,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,comment_replies,comment_id,page_token,0.000806,0.81,20,20,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,topic_search,keyword,page_token,0.000806,0.81,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_post_search,"user_id, keyword",page_token,0.000806,0.81,,50,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,video,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_album,user_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,collection_videos,collection_id,"page_token, sort",0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,video_collections,user_id,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,regions,,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,trending_boards,,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,likers,url,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_videos,user_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,popular_posts,,"page_token, ranking",0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,feed,,"channel_id, page_token",0.000792,0.79,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,search_suggest,keyword,limit,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,feed_channels,,limit,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_about,user_id,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,following_list,user_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,followers_list,user_id,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,video_feed,,page_token,0.000792,0.79,,9,,9,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,user_articles,user_id,page_token,0.000792,0.79,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+weibo,Social media,profile_feed,user_id,page_token,0.000792,0.79,,5,,5,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+wikipedia,Knowledge & data,article,url,,0.001194,1.19,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+xianyu,E-commerce,search,keyword,,0.008,8,20,50,20,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xianyu,E-commerce,item_detail,urls,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xianyu,E-commerce,seller_items,seller_id,page_token,0.001986,1.99,10,10,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,search,keyword,"content_type, date_range, page_token, sort",0.005556,5.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,profile,user_id,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,user_posts,user_id,page_token,0.005556,5.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,note,url,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,video,url,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,comments,url,"page_token, sort",0.005556,5.56,,,,15,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,comments_batch,urls,sort,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,sub_comments,"url, comment_id",page_token,0.005556,5.56,,,,10,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,search_users,keyword,"follower_range, page_token, user_type",0.005556,5.56,,,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,hashtag,topic_id,"page_token, sort",0.005556,5.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,trending,,page_token,0.005556,5.56,20,30,20,,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,product_search,keyword,page_token,0.005556,5.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,product_detail,product_id,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,reviews,product_id,"page_token, sort",0.005556,5.56,,,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,followers_list,user_id,page_token,0.005556,5.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,note_location,url,,0.005556,5.56,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+xiaohongshu,Social media,pgy_content_square,keyword,page_token,0.016,16,,,,20,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+xing,Lead generation,jobs,keyword,"discipline, employment_type, location, page_token, radius, salary_max, salary_min",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+xing,Lead generation,job_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+xing,Lead generation,company,company,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+xing,Lead generation,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,search,keyword,"tickers, limit",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,history,keyword,"interval, period, limit",0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,financials,keyword,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,news,keyword,limit,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,analyst,keyword,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,options,keyword,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,trending,,"page_token, screener",0.001389,1.39,10,200,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,earnings,keyword,,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,statistics,keyword,,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+yahoo_finance,Finance & crypto,institutional_holdings,keyword,,0.008,8,,,,,false,not_specified_by_catalog,,,,,0,,,elevated,catalogued_not_live_tested,2026-12-09
+yandex,Search & SEO,search,keyword,"category, lang, language, location, max_price, min_price, page_token, sort",0.001389,1.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yandex,Search & SEO,market,keyword,"city, max_price, min_price, page_token, region, sort",0.022389,22.39,20,100,20,,true,not_specified_by_catalog,,,,,0,,,high,catalogued_not_live_tested,2026-12-09
+yandex,Search & SEO,reviews,url,"language, page_token, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yelp,Maps & local,search,keyword,"location, page_token",0.001389,1.39,10,50,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yelp,Maps & local,profile,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+yelp,Maps & local,reviews,url,page_token,0.001389,1.39,10,10,10,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+youku,Video & music,search,keyword,page_token,0.001389,1.39,30,150,30,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+youku,Video & music,video,id,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+youku,Video & music,profile,user_id,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+youku,Video & music,transcript (async),url,,0.002778,2.78,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,search,keyword,"page_token, sort",0.000778,0.78,10,50,10,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,profile,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,user_posts,url,"since, sort",0.000556,0.56,10,50,10,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,video,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,comments,url,"page_token, since, sort",0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,followers,username,channel,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,transcript,url,language,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,shorts,username,"channel, since, sort",0.000556,0.56,20,100,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,comment_replies,"url, comment_id",page_token,0.000792,0.79,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,related_posts,url,page_token,0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,resolve_channel,channel,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,community_posts,url,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,community_post,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,community_post_comments,url,page_token,0.000556,0.56,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,search_in_channel,"url, keyword",page_token,0.000556,0.56,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,shorts_search,keyword,"date_range, page_token, sort",0.000792,0.79,,50,,50,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,user_search,keyword,page_token,0.000556,0.56,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,search_suggest,keyword,"country, language, limit",0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,video_formats,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,media_links,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,stream_url,"url, itag",,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,channel_lives,channel_id,"page_token, sort",0.000556,0.56,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,channel_playlists,channel_id,page_token,0.000556,0.56,,30,,30,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,playlist_videos,playlist_id,page_token,0.000556,0.56,,100,,100,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,video_search,keyword,"page_token, sort",0.000556,0.56,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,hashtag,hashtag,"country, language, page_token",0.000792,0.79,,36,,36,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+youtube,Video & music,recommended_shorts,,page_token,0.000792,0.79,,40,,40,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,search,keyword,"content_type, page_token, sort",0.000792,0.79,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,content_detail,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,content_comments,url,,0.000556,0.56,20,100,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,comment_replies,"url, comment_id",page_token,0.000556,0.56,20,100,20,,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,profile,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,user_articles,url,,0.000556,0.56,20,100,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,hot_list,,,0.000806,0.81,30,30,30,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,question_answers,url,sort,0.000806,0.81,20,20,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,user_answers,url,page_token,0.000806,0.81,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,user_pins,url,page_token,0.000806,0.81,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,user_search,keyword,page_token,0.000792,0.79,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,column_search,keyword,page_token,0.000792,0.79,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,scholar_search,keyword,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,salt_search,keyword,page_token,0.000792,0.79,,,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,pin_comments,url,,0.000806,0.81,20,100,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,topic_search,keyword,,0.000792,0.79,20,20,20,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,ebook_search,keyword,page_token,0.000792,0.79,,20,,20,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,search_suggest,keyword,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,search_presets,,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,search_discover,,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,question_detail,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,pin_detail,url,,0.000792,0.79,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,question_comments,url,page_token,0.000556,0.56,,,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,column_articles,url,page_token,0.000556,0.56,,10,,10,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,related_articles,url,page_token,0.000556,0.56,,12,,12,true,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,article_relationship,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zhihu,Social media,article_comment_config,url,,0.000556,0.56,,,,,false,not_specified_by_catalog,,,,,0,,,low,catalogued_not_live_tested,2026-12-09
+zillow,Knowledge & data,search,keyword,"category, max_price, min_price, page_token, sort",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+zillow,Knowledge & data,zip_search,zip,"days_on_zillow, for_rent, for_sale_by_agent, for_sale_by_owner, max_price, min_price, page_token, sold",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+zillow,Knowledge & data,profile,url,property_status,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+zillow,Knowledge & data,property_detail,url,,0.001389,1.39,,,,,false,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
+zillow,Knowledge & data,agents,keyword,"brokerage, city, min_rating, page_token",0.001389,1.39,20,200,20,,true,not_specified_by_catalog,,,,,0,,,standard,catalogued_not_live_tested,2026-12-09
