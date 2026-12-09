@@ -18,17 +18,20 @@
 
 - 位置：ncwu.mjs 中模块级 noticeInflight，以及 readNcwuHtml() 对它的读取、写入和清理。
 - 源码现状：模块级 Map 保存正在执行的 fetch Promise，并可能由同一 Worker isolate 中的另一个请求复用。
-- 风险：Cloudflare Workers 的请求执行上下文具有隔离约束。跨请求复用带有请求上下文的 I/O Promise 可能触发运行时错误。
-- 修复方向：移除模块级 in-flight Promise 合并；只保留可安全复用的纯数据缓存（HTML 字符串、时间戳、URL）。如需同一请求内去重，将 Promise 放在单次调用局部作用域；跨请求缓存应使用平台支持的 Cache API，并验证缓存语义。
+- 风险：Cloudflare Workers 会复用 isolate，但请求上下文彼此隔离；官方建议不要把请求级状态放在模块全局。此处 Map 保存的是最终解析为纯数据对象的 Promise，而不是直接保存 Response/Request，因此源码本身尚不足以证明每次并发都会触发特定运行时异常。它仍属于跨请求共享的 in-flight 状态，必须用实际 Workers 兼容环境验证，不能把报告中的“必然崩溃”当作已复现事实。
+- 修复方向：优先移除模块级 in-flight Promise 合并；只保留可安全复用的纯数据缓存（HTML 字符串、时间戳、URL）。如需同一请求内去重，将 Promise 放在单次调用局部作用域；跨请求缓存使用平台支持的纯数据缓存机制，并验证缓存键、TTL 和请求隔离语义。
+- 官方依据：[Workers Best Practices](https://developers.cloudflare.com/workers/best-practices/)；[Errors and exceptions](https://developers.cloudflare.com/workers/observability/errors/)。
 - 验收：并发请求相同和不同公告 URL；请求之间不得共享 I/O Promise；缓存命中、过期和失败清理均有测试。
 
 ### P0-2｜已登录身份未绑定站点所有者
 
 - 位置：worker.mjs 的 signedIn 判定，以及首页、附件下载、公告 API、状态 API 和 MCP 工具调用入口。
-- 源码现状：只判断 oai-authenticated-user-id 是否存在，没有在 Worker 代码中与站点所有者 ID 白名单比对。
-- 风险条件：如果私有 Site 被误配置为共享或非所有者可访问，其他已登录用户可能借用 Worker 环境变量中的站长学习通账号查询数据。
+- 源码现状：只判断 oai-authenticated-user-id 是否存在，没有在 Worker 代码中与站点所有者白名单比对。
+- 风险条件：如果私有 Site 被误配置为共享或非所有者可访问，其他已登录访客可能借用 Worker 环境变量中的站长学习通账号查询数据。
+- 身份字段核验：当前公开的 ChatGPT Sites 文档说明，SIWC 登录后服务端可收到 oai-authenticated-user-email 与 oai-authenticated-user-full-name；公开文档没有列出 oai-authenticated-user-id。因此当前代码依赖的 ID 头必须视为尚未由公开文档确认的实现细节，不能直接假定它是稳定、受支持且不可伪造的授权凭据。
 - 原报告修复建议的问题：报告给出的可选白名单表达式在 ALLOWED_USER_IDS 未配置或为空时，会退回“任何已登录用户均通过”的行为；这不是 fail-closed。
-- 修复方向：正式启用白名单前，必须取得并确认可信的所有者身份标识；ALLOWED_USER_IDS 应为必需配置，缺失、空值或身份不匹配均拒绝访问。还必须先核实 oai-authenticated-user-id 是由受信任的 Sites 平台注入、外部客户端不能伪造的身份字段。若不能证明该信任边界，不能单靠该请求头作为授权依据。
+- 修复方向：先核实 Sites 的访问控制和请求身份注入边界；优先使用公开文档支持且经真实请求确认的身份字段（例如已验证的登录邮箱），通过私有环境变量配置精确允许名单。名单缺失、为空、身份字段缺失或不匹配均拒绝访问。还应验证 Worker 是否能被绕过 Sites 网关直接访问；若存在直接入口，必须有独立可靠的服务端认证。不要把未证实的请求头当作唯一授权依据。
+- 官方依据：[ChatGPT Sites 数据与连接](https://learn.chatgpt.com/docs/sites/data-and-connections)；[创建和使用 ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)。
 - 验收：未配置白名单、空白名单、非白名单用户、所有者用户、缺少身份头、身份头伪造/外部直连等场景均覆盖；默认行为必须拒绝访问。
 - 上线前置：不能猜测或公开所有者 ID；应由维护者在私有安全配置中提供。
 
@@ -170,6 +173,13 @@
 - npm ci 在当前执行环境中超时，因此未完成完整依赖安装。
 - 已尝试 npm run build，但因本地未安装 esbuild 而在模块加载阶段中止；没有对线上 Site 执行部署。
 
-## 八、本次仓库操作边界
+## 八、参考资料
+
+- [Cloudflare Workers Best Practices：不要把请求级状态放在模块全局](https://developers.cloudflare.com/workers/best-practices/)。
+- [Cloudflare Workers Errors：跨请求访问 I/O 对象的错误说明](https://developers.cloudflare.com/workers/observability/errors/)。
+- [OpenAI ChatGPT Sites：数据与连接、身份请求头说明](https://learn.chatgpt.com/docs/sites/data-and-connections)。
+- [OpenAI Help Center：ChatGPT Sites 的分享、私有访问与登录说明](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)。
+
+## 九、本次仓库操作边界
 
 本次提交只更新公开 MCP Hub 的中文审计说明、索引和更新日志。没有修改 v39 原始源码，没有更改私有 Site、环境变量或线上部署，也没有把含私有 Hosting 元数据的 ZIP 或 HTML 原始报告提交到公开仓库。
