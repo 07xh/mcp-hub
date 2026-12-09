@@ -1,6 +1,6 @@
 # 校园通 v39｜源码结构与能力核对
 
-> 本文根据维护者提供的 `xiaoyuantong-mcp-v39-source.zip` 进行静态核对，并与早期 `campus-xxt-gateway` FastAPI 网关源码对照。本文记录源码可证明的结构和能力，不公开私有部署标识、站点地址、账号或密钥。
+> 本文记录最初的 `xiaoyuantong-mcp-v39-source.zip` 源码基线，并与早期 `campus-xxt-gateway` FastAPI 网关源码对照。后续修复版源码提交 `59c4cde` 已另行核对，见[校园通 v39 修复版报告](campus-connect-v39-fixed.md)。本文中的原始测试记录属于初始源码审计时点，不代表修复版状态。
 
 ## 一、核对结论
 
