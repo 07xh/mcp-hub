@@ -266,7 +266,8 @@ mcp-hub/
 ├── docs/
 │   ├── architecture.md
 │   ├── security.md
-│   └── integration-guide.md
+│   ├── integration-guide.md
+│   └── campus-connect-v39.md
 └── templates/
     └── mcp-template.yaml
 ```
@@ -274,7 +275,7 @@ mcp-hub/
 - `registry/mcp-sites.yaml`：自建 MCP Site 目录。
 - `registry/third-party-mcp.yaml`：第三方 MCP 服务目录。
 - `registry/connectors.yaml`：应用和工具连接器目录。
-- `docs/`：架构、安全和接入维护说明。
+- `docs/`：架构、安全、接入维护说明，以及校园通 v39 源码核对报告。
 - `templates/`：新增集成时使用的模板。
 
 机器可读 Registry 负责记录当前状态和核验信息；本 README 负责用中文解释每项服务的作用、使用场景和边界。
