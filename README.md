@@ -1,41 +1,243 @@
-# MCP Hub
+# MCP Hub｜个人 MCP 接入与能力目录
 
-> A public, evidence-based registry of MCP services and integrations that are already connected and in use.
+> 一个公开、以实际接入证据为基础的 MCP 与工具集成目录，用来说明目前有哪些服务已经连接、它们能做什么，以及各自的验证范围和限制。
 
-MCP Hub is the inventory and documentation center for the owner's active MCP Sites, third-party MCP services, and connected tool integrations. It is **not** a mirror of their source repositories and does not store credentials or private user data.
+**本仓库不是 MCP 服务本身，也不是把所有服务源码集中部署在一起的平台。** 它只负责记录和说明已经连接或部署的 MCP Site、第三方 MCP 服务，以及与 MCP 工作流配合使用的应用连接器。
 
-## Scope
+- **维护者：** [07xh](https://github.com/07xh)
+- **仓库：** [07xh/mcp-hub](https://github.com/07xh/mcp-hub)
+- **最近整理：** 2026-12-09
+- **密钥与隐私数据：** 不存放在本仓库
 
-This repository intentionally records **only integrations that have already been connected or deployed**. Planned, researched, and unverified candidates are excluded until they are actually connected and checked.
+## 一、收录范围与状态
 
-| Registry | What it records |
-|---|---|
-| [MCP Sites](registry/mcp-sites.yaml) | Owner-managed MCP Sites and their public-safe capability summaries |
-| [Third-party MCP](registry/third-party-mcp.yaml) | Connected external MCP services |
-| [Connectors](registry/connectors.yaml) | Connected app/tool integrations that are useful alongside MCP |
+本仓库坚持一个原则：**实际连接或部署后，才进入正式目录。** 仅讨论过、搜索过、准备接入或尚未验证的候选项目，不会被写成已经可用的服务。
 
-See [Registry conventions](registry/README.md) for status definitions and update rules.
+| 名称 | 类型 | 当前状态 | 验证情况 |
+|---|---|---|---|
+| [12306助手](#1-12306助手) | 自建 MCP Site | 已部署 | 部分验证 |
+| [校园通](#2-校园通) | 自建 MCP Site | 已部署 | 已验证 |
+| [万有引擎（EveryInfra）](#3-万有引擎everyinfra) | 第三方 MCP 服务 | 已连接 | 已实际使用 |
+| [GitHub](#4-github连接器) | 应用连接器 | 已连接 | 已验证 |
+| [滴答清单（TickTick）](#5-滴答清单ticktick连接器) | 应用连接器 | 已连接 | 已实际使用 |
+| [Firecrawl](#6-firecrawl工具连接) | 工具连接 | 已连接 | 工具可用；本仓库初始化时未单独完成实时冒烟测试 |
 
-## Active inventory
+> **注意：** GitHub、滴答清单和 Firecrawl 在这里归类为应用/工具连接器，不把它们误称为独立部署的 MCP Site。它们仍然是当前 ChatGPT 工作流中已经连接的能力。
 
-### Owner-managed MCP Sites
+## 二、已接入服务详解
 
-- **12306助手** — railway-related tools with a verified Amap integration for map/location functions.
-- **校园通** — school information and learning-platform integration, including read-oriented learning and campus-notice capabilities.
+### 1. 12306助手
 
-### Third-party MCP services
+**定位：铁路出行查询、快递信息查询与地图出行辅助。**
 
-- **万有引擎（EveryInfra）** — connected external MCP service used for search and information retrieval.
+12306助手把铁路查询、快递查询和高德地图能力整合在同一个 MCP Site 中，主要用于出行前查车次、比较路线、确认车站，以及查询快递物流。
 
-### Connected app/tool integrations
+**铁路查询能力**
+- 日期辅助：获取当前日期，帮助正确理解“明天”“下周”等相对日期。
+- 车站查询：按城市或车站名称查找车站代码，也可查询城市下的车站列表。
+- 车票查询：查询指定日期、出发站和到达站之间的车次与余票信息。
+- 中转查询：查询经其他车站换乘的候选车次；返回范围受接口限制。
+- 经停信息：查询指定车次途经的车站、到站时间、发车时间和停留时间。
 
-- **GitHub** — repository inspection and maintenance.
-- **TickTick（滴答清单）** — task and list integration.
-- **Firecrawl** — web search and page extraction tools.
+**快递查询能力**
+- 查询快递物流轨迹。
+- 估算寄件送达时间和运费。
+- 根据已有物流轨迹估算在途送达时间。
 
-The machine-readable registries are the source of truth for current status. A listed integration does not imply that every optional module, provider credential, or capability is enabled. See each registry entry for its scope and limitations.
+**高德地图能力**
+- 关键词 POI 搜索、周边地点搜索和地点详情查询。
+- 地址转经纬度、经纬度转地址。
+- 驾车、公共交通和步行路线规划。
+- 生成地图行程展示或导航跳转链接。
+- 查询城市天气。
 
-## Repository layout
+**适合的场景**
+- 查询返乡车票，比较直达与中转方案。
+- 核对列车经停站，避免只凭城市名判断实际乘车车站。
+- 查询学校、火车站或目的地附近的地点。
+- 规划车站之间或车站到目的地的接驳路线。
+- 查询快递进度，估算寄件成本和时效。
+
+**验证与限制**
+- 已有代表性高德调用验证，包括 POI 搜索、地理编码和天气查询；铁路与地图能力已用于联合行程查询。
+- 当前工具范围以查询和路线规划为主，不提供购票提交能力。
+- 中转结果数量、余票和票价以接口实时返回为准；快递和地图的具体能力也受上游服务状态影响。
+- 总体验证等级仍标记为“部分验证”，不能把工具列表中出现的每一项都理解为已逐项验收。
+
+### 2. 校园通
+
+**定位：学校公开信息与学习平台资料的只读查询助手。**
+
+校园通是自建的私有 MCP Site，主要把学校通知、校历和学习平台中允许读取的信息集中到 ChatGPT 对话中，减少在多个网页和课程页面之间反复查找的工作。
+
+**学校通知与校历**
+- 查询学校官网、教务处、学生工作处和江淮校区等公开栏目。
+- 按关键词搜索公告。
+- 获取公告正文及公开附件链接。
+- 查看教务处校历和相关附件。
+- 对公告进行分页读取和去重，避免只看到首页内容。
+
+**学习通只读能力**
+- 查询课程列表和课程学习进度。
+- 查询待完成任务。
+- 查询作业信息及提交状态。
+- 列出当前账号有权限访问的作业附件。
+- 下载允许访问的附件，并按文件类型读取或解析内容。
+- 读取课程资料和可访问的文件内容。
+
+**附件读取**
+- 已接入附件发现、下载和解析工作流。
+- 已验收的文件类型包括 DOCX、PDF，以及 CSV、TXT、PY 等常见数据或文本文件。
+- DOCX/PDF 支持分页解析；CSV 可读取表格行列，文本和代码文件可按文本内容读取。
+- 附件大小和解析范围受服务端限制；超时等上游问题可能需要重试。
+
+**适合的场景**
+- “查一下教务处最近关于考试的通知。”
+- “列出这门课还没完成的任务。”
+- “读取实验报告附件，提取题目和数据文件内容。”
+- “查看学校校历，核对考试或放假安排。”
+
+**权限边界与限制**
+- 当前定位以只读查询和学习资料读取为主。
+- 不把自动提交作业、修改成绩或更改学习记录描述为已接入能力；附件验收不会调用作业提交接口。
+- U校园等尚未完成实际接入和验收的平台，不计入当前正式能力。
+- 只能读取当前账号本身有权访问的课程、任务和附件。
+
+### 3. 万有引擎（EveryInfra）
+
+**定位：第三方 MCP 搜索与信息检索服务。**
+
+万有引擎是已经连接的外部 MCP 服务，主要用于把不同来源的公开信息检索能力提供给 ChatGPT。它更像一个搜索入口，而不是某一个固定网站的专用客户端。
+
+**主要用途**
+- 搜索公开网页和技术资料。
+- 搜索 GitHub 开源项目、仓库和相关实现。
+- 搜索 B 站视频、课程和技术内容。
+- 在当前已开放的工具范围内检索其他站点或内容来源。
+- 为后续分析提供候选链接和资料线索。
+
+**适合的场景**
+- 寻找某个功能是否已有成熟开源实现。
+- 搜索大学课程、网课和技术教程。
+- 查找 Android、Root、MCP、Python 等方向的项目资料。
+- 对某个主题先做资料搜集，再进一步核对原始仓库或官方文档。
+
+**使用注意**
+- 搜索到的结果是线索，不等于已经核实；重要信息应继续检查原始页面、仓库或官方来源。
+- 具体支持哪些网站、是否能读取正文、字幕或其他内容，以当前实际开放的工具为准，不能默认所有站点都能抓取。
+- 部分搜索或数据服务可能消耗第三方额度。调用前应留意服务商的余额、计费方式和使用限制。
+- 本仓库不保存万有引擎的 API Key、账号信息或私有连接地址。
+
+### 4. GitHub连接器
+
+**定位：GitHub 仓库、代码和项目文档管理。**
+
+GitHub 是已连接的应用连接器，不是本仓库自行部署的 MCP Site。它让 ChatGPT 能在授权范围内直接检查和维护 GitHub 项目。
+
+**主要用途**
+- 查看仓库信息、目录和文件。
+- 搜索代码、文件及项目资料。
+- 读取 README、配置文件和源代码。
+- 创建新文件，或更新已有文件。
+- 在授权和工具支持范围内管理分支、提交、Issue 和 Pull Request。
+
+**适合的场景**
+- 审查某个开源仓库的结构和实现。
+- 对比项目代码与文档。
+- 维护 MCP Hub 的 Registry 和 README。
+- 为现有项目整理变更说明或检查提交内容。
+
+**权限与限制**
+- 能执行的操作取决于 GitHub 账号对目标仓库的权限。
+- 读取仓库不代表可以修改仓库；写入前应确认目标仓库、文件路径和变更范围。
+- 不在公开仓库中提交 Token、Cookie、密码、私有 Site 地址或个人数据。
+
+### 5. 滴答清单（TickTick）连接器
+
+**定位：个人任务、项目清单、习惯和专注记录管理。**
+
+滴答清单是已连接的任务管理工具，适合把 ChatGPT 中整理出的计划转化为实际任务，并读取已有任务进度。它承担任务管理工作，不是单纯的提醒查询工具。
+
+**任务与清单**
+- 查看项目、清单和未完成任务。
+- 按日期、关键词、项目、优先级、标签等条件搜索和筛选任务。
+- 创建、修改、完成、移动任务。
+- 批量创建或更新任务。
+- 查看已完成任务、任务详情和评论。
+- 在工具权限允许时读取任务附件信息。
+
+**项目组织**
+- 查看和管理项目、项目分组和看板列。
+- 查看、创建和维护标签。
+- 在共享项目中查看成员，并按权限分配任务。
+
+**习惯与专注**
+- 查询和管理习惯。
+- 记录习惯打卡。
+- 查询、创建和维护番茄钟或计时专注记录。
+- 查询倒数日。
+
+**日历**
+- 查看已连接的第三方日历账号和日历列表。
+- 查询明确选择的第三方日历事件。
+
+**适合的场景**
+- “读取今天的待办，按截止时间整理。”
+- “把这份学习计划拆成滴答清单任务。”
+- “检查本周未完成任务和已完成任务。”
+- “把任务移动到对应项目，并整理标签。”
+
+**权限与限制**
+- 创建、修改、完成或删除任务会真实改变滴答清单数据，应以用户明确要求为准。
+- 第三方日历只能查询已经连接并授权的日历。
+- 部分附件下载能力可能要求滴答清单高级会员。
+
+### 6. Firecrawl工具连接
+
+**定位：网页搜索、网页内容提取和资料研究。**
+
+Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结果的搜索引擎不同，它还可以进一步读取页面、整理站点内容，并解析部分文档。
+
+**网页检索与读取**
+- 搜索网页，返回相关结果和摘要。
+- 读取指定网页，提取正文、链接等内容。
+- 枚举网站中的页面 URL。
+- 按范围抓取网站的多个页面。
+- 在支持的页面上进行浏览器交互。
+
+**文档与研究**
+- 解析 PDF、Word、表格等受支持文档。
+- 按指定字段提取网页或文档中的结构化信息。
+- 搜索开发者资料、公开 GitHub 仓库、Issue、PR 和 README。
+- 搜索学术论文、查看论文摘要及相关内容。
+- 对指定网页或搜索主题建立定期监测，并查看变化记录。
+
+**适合的场景**
+- “读取这个网页并总结主要内容。”
+- “搜索某个开源项目的官方文档和相关 Issue。”
+- “从一批公开页面中整理指定字段。”
+- “检索某个学术主题的论文。”
+- “监测指定网页是否发生变化。”
+
+**验证与限制**
+- Firecrawl 工具已在连接环境中开放；本仓库初始化时没有单独完成全部功能的实时冒烟测试，因此不把所有工具标为逐项验证通过。
+- 抓取是否成功取决于目标网站的访问策略、页面结构和网络状态。
+- 搜索、抓取、研究或数据提供方调用可能消耗额度；执行前应确认任务范围和费用上限。
+
+## 三、如何理解这些服务之间的分工
+
+| 需求 | 优先使用 | 主要原因 |
+|---|---|---|
+| 查火车票、经停站、中转和接驳路线 | 12306助手 | 铁路数据与高德地图能力集中 |
+| 查学校公告、校历、学习通课程和附件 | 校园通 | 面向学校信息和学习平台 |
+| 搜索开源项目、B站内容和公开技术资料 | 万有引擎 | 第三方多来源搜索入口 |
+| 阅读或维护 GitHub 项目 | GitHub连接器 | 直接访问授权仓库 |
+| 管理待办、项目、习惯和专注记录 | 滴答清单 | 直接读写任务管理数据 |
+| 搜索网页、提取正文、批量读取页面或解析文档 | Firecrawl | 网页抓取和内容处理能力 |
+
+这些工具可以组合使用，但不是互相替代的关系。例如，先用万有引擎寻找开源项目，再通过 GitHub 连接器检查真实代码；先用校园通找到课程附件，再读取附件内容并整理成学习笔记。
+
+## 四、仓库目录
 
 ```text
 mcp-hub/
@@ -55,34 +257,49 @@ mcp-hub/
     └── mcp-template.yaml
 ```
 
-## Security boundary
+- `registry/mcp-sites.yaml`：自建 MCP Site 目录。
+- `registry/third-party-mcp.yaml`：第三方 MCP 服务目录。
+- `registry/connectors.yaml`：应用和工具连接器目录。
+- `docs/`：架构、安全和接入维护说明。
+- `templates/`：新增集成时使用的模板。
 
-This is a **public** repository. Never commit:
+机器可读 Registry 负责记录当前状态和核验信息；本 README 负责用中文解释每项服务的作用、使用场景和边界。
 
-- API keys, access tokens, OAuth refresh tokens, passwords, cookies, or session headers;
-- private Site endpoints, tenant identifiers, account identifiers, or authorization configuration;
-- HAR files, browser exports, personal messages, task contents, or other user data;
-- private source code or deployment configuration copied from existing projects.
+## 五、未接入项目的处理原则
 
-Use placeholders and capability-level descriptions only. Keep secrets in the relevant provider's secret manager or local environment. See [Security policy](docs/security.md).
+以下类型的项目即使已经调研或讨论，也不会提前放进“已接入”清单：
 
-## Updating the inventory
+- 尚未部署或完成授权的 MCP Site。
+- 仅找到 GitHub 仓库、但还没有实际连接的服务。
+- 只完成工具发现、尚未完成真实调用验证的候选能力。
+- 尚未接入的 U校园、Reqable MCP、Actual Budget、钉钉助手等候选方向。
 
-1. Confirm that the integration is actually connected or deployed.
-2. Verify the capability with a real, non-destructive call where possible.
-3. Update the matching YAML registry and record the verification date.
-4. Record unavailable optional modules and authorization gaps explicitly.
-5. Never copy credentials or private payloads into this repository.
+只有在真实连接或部署完成后，才新增正式条目；如果只验证了部分能力，必须明确标记为“部分验证”。
 
-See [Integration guide](docs/integration-guide.md).
+## 六、安全边界
 
-## Maintenance
+这是一个**公开仓库**。仓库中的所有内容都可能被任何人查看、复制和长期保存。严禁提交：
 
-- Registry changes should be small and reviewable.
-- Existing source repositories remain authoritative for their own code.
-- Do not create duplicate implementations here.
-- Keep this repository focused on inventory, architecture notes, security boundaries, and integration status.
+- API Key、Bearer Token、OAuth Token、密码、Cookie、会话信息和私钥；
+- 私有 MCP Site 地址、内部主机名、租户标识、账号标识和授权配置；
+- HAR 文件、浏览器导出数据、原始请求/响应、个人消息或学生信息；
+- 含有个人信息的截图、任务内容、课程个人记录；
+- 从其他私有项目复制来的源代码或部署配置。
 
-## License
+只记录公开安全的能力说明和验证结论。真实密钥应保存在对应服务的密钥管理功能或本地环境变量中。
 
-No license is declared at this stage. All rights remain with their respective owners.
+详细规则见[安全策略](docs/security.md)。
+
+## 七、如何更新目录
+
+1. 确认服务已经真实连接或部署。
+2. 尽可能执行一次无破坏性的真实调用。
+3. 更新对应 YAML 文件，记录能力范围、状态和核验日期。
+4. 对未授权、未测试或暂不可用的模块明确说明。
+5. 检查提交差异，确保没有密钥、私有地址或个人数据。
+
+详细流程见[接入维护指南](docs/integration-guide.md)，状态定义见[Registry 维护规范](registry/README.md)。
+
+## 许可证
+
+当前未声明统一许可证。各集成服务、上游项目和第三方工具仍分别适用其各自的许可证与服务条款。
