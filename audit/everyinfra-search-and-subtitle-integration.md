@@ -34,7 +34,7 @@ EveryInfra Key 只放在自有 Site 的服务端密钥配置中；不下发给 C
 | `search_bilibili_mixed` | `bilibili/general_search` | 视频、用户等混合搜索 |
 | `get_video_details` | `bilibili/video` | 视频元信息 |
 | `get_video_parts` | `bilibili/video_parts` | 多 P 信息 |
-| `get_video_native_subtitles` | `bilibili/subtitles` | 原生字幕文本与时间戳 |
+| `get_video_transcript` | `bilibili/subtitles` | 第三方语音转录文本与时间戳 |
 | `cross_platform_research` | `everyinfra_search` | 用户要求跨平台时的扩展检索 |
 | `verify_sources` | `everyinfra_search(tool="crosscheck")` | 事实核验 |
 
@@ -44,7 +44,7 @@ EveryInfra Key 只放在自有 Site 的服务端密钥配置中；不下发给 C
 
 1. 输入视频 URL，先规范化并提取 BV / 视频 ID。
 2. 如果视频是多 P，调用 `video_parts` 显示分 P，让调用方指定目标分 P。
-3. 调用 `subtitles(url)` 获取原生字幕。
+3. 优先通过已授权的 B 站原生字幕提供方列出字幕轨道并读取选中轨道。EveryInfra `subtitles(url)` 仅作独立的转录备选，不自动调用。
 4. 保存 `language`、`text`、`segments`、视频 ID、标题和作者。
 5. 摘要、笔记和问答必须能回链到字幕时间段。
 6. 没有原生字幕时返回明确状态；只有用户授权并且提供可处理音视频来源时，才考虑单独的 ASR 备用流程，且标记为机器转写而非原生字幕。
@@ -99,3 +99,8 @@ EveryInfra Key 只放在自有 Site 的服务端密钥配置中；不下发给 C
 ## 7. 实施边界
 
 此方案只设计自有 MCP Site 的服务端集成，不修改用户现有校园通、12306 助手或其他生产站点。实施前应先确定目标 Site、部署环境和密钥存储方式；不把现有站点的密钥或配置复制到公共仓库。
+
+
+## 原生字幕实现补充（2026-12-09）
+
+EveryInfra `bilibili/subtitles` 的接口名称及 `segments` 字段不足以证明平台原生字幕来源。原生轨道和第三方语音转录必须分开处理。新增 `examples/bilibili-native-subtitles.mjs`，通过注入已授权的原生轨道提供方（`listTracks`、`readTrack`）验证 CID、轨道 ID、语言、来源及起止时间，默认不调用付费转录。模拟测试见同目录 `.test.mjs` 文件。使用已连接 B 站工具查询公开高数视频 `BV1CAxaeHEeH` 时，分 P 与字幕轨道两项均在视频信息阶段返回 HTTP 412；这是访问受限，不证明无字幕。现有私有 Site 服务端源码未通过当前插件文件接口暴露，故未部署此模块，也未完成真实字幕响应映射。
