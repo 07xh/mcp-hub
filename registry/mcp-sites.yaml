@@ -46,4 +46,4 @@ items:
         - "当前 24 项工具仍全部为只读查询；不包含作业提交、成绩修改或课程写入能力。"
         - "只能读取当前账号有权限访问的课程、任务和附件。"
     secrets_stored_here: false
-    notes: "修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
+    notes: "候选版 v39.1-rc.1 的 43 项本地回归已通过，托管真实账号验收待完成，生产仍为 v39。见 docs/campus-connect-v39.1-rc.1.md。修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
