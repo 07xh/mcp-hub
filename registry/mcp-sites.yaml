@@ -39,7 +39,7 @@ items:
       last_checked: "2026-12-09"
       evidence: "维护者提供的 v39 源码已完成静态结构核对，识别 24 项工具；此前线上验收记录覆盖附件下载解析、学校公告和校历读取。"
       limitations:
-        - "package.json 与 package-lock.json 已声明并锁定 unpdf@3.0.0；本次审计环境尚未安装该依赖，npm ci 超时，完整 npm 测试及构建未完成；12 个 JavaScript 模块语法检查通过，homework.test.mjs 的 4/4 项通过。"
+        - "package.json 与 package-lock.json 已声明并锁定 unpdf@3.0.0、esbuild@0.28.2；本次审计环境未安装 node_modules，npm ci 超时，完整 npm 测试因 unpdf 无法加载、构建因 esbuild 无法加载而未完成；12 个 JavaScript 模块语法检查通过，homework.test.mjs 的 4/4 项通过。"
         - "源码审查已确认 3 项 P0、8 项 P1、5 项 P2 的代码风险模式；修复尚未应用，不应将审计清单误认为已修复。"
         - "早期 FastAPI 网关的 Bearer Token、外部 Python 后端和进程级并发锁并未在 v39 中原样保留。"
         - "当前工具为只读查询；不包含作业提交、成绩修改或课程写入能力。"
