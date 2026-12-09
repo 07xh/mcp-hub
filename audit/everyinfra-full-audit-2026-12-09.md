@@ -117,7 +117,7 @@ Bilibili 目录共 19 项动作。课程学习相关的核心动作包括：
 - `general_search`：更广义的站内搜索。
 - `video`：视频详情。
 - `video_parts`：分 P 信息。
-- `subtitles`：读取原生字幕。
+- `subtitles`：EveryInfra 提供的语音转录能力，不保证是平台原生字幕。
 - `comments` / `comment_replies`：评论和回复。
 - `danmaku`：弹幕。
 - `popular`：热门视频。
@@ -195,3 +195,8 @@ Bilibili 目录共 19 项动作。课程学习相关的核心动作包括：
 - 价格分层：low 392 项、standard 294 项、elevated 70 项、high 56 项。
 
 本轮还修正了此前目录解析时遗漏的返回字段清单：Weibo、Zhihu、YouTube、Xiaohongshu、WeChat OA、Yahoo Finance 等平台的字段定义原本位于动作描述的续行，而非首行；现已回填到合并 CSV 和对应分卷。
+
+
+## 原生字幕实现补充（2026-12-09）
+
+EveryInfra `bilibili/subtitles` 的接口名称及 `segments` 字段不足以证明平台原生字幕来源。原生轨道和第三方语音转录必须分开处理。新增 `examples/bilibili-native-subtitles.mjs`，通过注入已授权的原生轨道提供方（`listTracks`、`readTrack`）验证 CID、轨道 ID、语言、来源及起止时间，默认不调用付费转录。模拟测试见同目录 `.test.mjs` 文件。使用已连接 B 站工具查询公开高数视频 `BV1CAxaeHEeH` 时，分 P 与字幕轨道两项均在视频信息阶段返回 HTTP 412；这是访问受限，不证明无字幕。现有私有 Site 服务端源码未通过当前插件文件接口暴露，故未部署此模块，也未完成真实字幕响应映射。
