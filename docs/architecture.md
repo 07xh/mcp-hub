@@ -1,29 +1,35 @@
-# Architecture
+# 架构说明
 
-## Purpose
+## 项目定位
 
-MCP Hub is a public inventory and documentation layer. It records connection status, capability summaries, verification evidence, and safe operational notes for existing integrations.
+MCP Hub 是一个公开的集成目录与文档中心，用于记录已经接入的服务及其连接状态、能力摘要、验证证据和安全的运维说明。
 
-It is not:
+MCP Hub **不是**：
 
-- an MCP gateway or proxy;
-- a credential manager;
-- a deployment control plane;
-- a mirror of existing source repositories;
-- a place to store personal data or request/response captures.
+- MCP 网关或代理服务；
+- 密钥和凭据管理器；
+- 服务部署控制台；
+- 现有项目源代码的镜像仓库；
+- 存放个人数据或原始请求/响应记录的地方。
 
-## Layers
+## 集成分层
 
-1. **Owner-managed MCP Sites** — private Sites and their high-level capabilities are recorded in `registry/mcp-sites.yaml`.
-2. **Third-party MCP services** — external MCP services are recorded in `registry/third-party-mcp.yaml`.
-3. **App/tool connectors** — connected application integrations and tools are recorded separately in `registry/connectors.yaml`.
+1. **自建 MCP Site**：记录由维护者管理的私有 Site 及其公开安全的能力摘要，登记在 `registry/mcp-sites.yaml`。
+2. **第三方 MCP 服务**：记录已经连接的外部 MCP 服务，登记在 `registry/third-party-mcp.yaml`。
+3. **应用与工具连接器**：单独记录已连接的应用集成和辅助工具，登记在 `registry/connectors.yaml`。
 
-## Source of truth
+这三类集成的运行方式不同，不能因为它们都能在 ChatGPT 工作流中使用，就把它们统称为自建 MCP Site。
 
-- Existing source repositories remain authoritative for code.
-- Provider dashboards and secret stores remain authoritative for credentials and deployment settings.
-- This repository is authoritative only for its safe, public-facing inventory and documentation.
+## 各类信息的权威来源
 
-## Data flow
+- 代码以各项目原有的源代码仓库为准。
+- 凭据、密钥和部署配置以服务商控制台及其密钥管理设施为准。
+- 本仓库只对其中安全公开的集成清单、能力说明和文档负责。
 
-The registry contains manually curated metadata. It does not ingest private service traffic, account records, task content, or HAR files. Future automation must preserve this boundary and must not publish secrets or personal data.
+## 数据流与隐私边界
+
+Registry 中保存的是人工维护的元数据，不会采集私有服务流量、账号记录、任务内容或 HAR 文件。今后即使增加自动化更新，也必须保持这一边界，不得将密钥或个人数据发布到公开仓库。
+
+## 更新原则
+
+新增集成前，先确认其真实连接或部署状态；更新能力说明时，应区分工具已暴露、实际调用过和完成真实验收三种证据等级。未验证的能力必须标明限制，不能仅凭工具名称推断其已经可用。
