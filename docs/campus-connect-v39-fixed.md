@@ -1,6 +1,6 @@
 # 校园通 v39 修复版｜源码核对与发布状态
 
-> 源码依据：维护者上传的 `xiaoyuantong-mcp-v39-audit-fixed.zip`。该归档对应源码提交 `59c4cde`。本文件记录归档核对结果；该提交号属于校园通源码，不是 MCP Hub 的 Git 提交。
+> 源码依据：维护者上传的 `xiaoyuantong-mcp-v39-audit-fixed.zip`。该归档对应源码提交 `59c4cde`，压缩包大小为 80,878 字节，SHA-256：`fea44247e71009df9750c8fe408da808531cfc67f9a16a7ef9ad351ce6d94893`。本文件记录归档核对结果；该提交号属于校园通源码，不是 MCP Hub 的 Git 提交。
 
 ## 一、当前版本状态
 
