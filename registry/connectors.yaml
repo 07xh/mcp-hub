@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-12-08"
+updated_at: "2026-12-09"
 secrets_stored_here: false
 
 items:
@@ -8,35 +8,55 @@ items:
     type: "app-connector"
     status: "connected"
     capabilities:
-      - "Repository inspection"
-      - "Repository file creation and maintenance within granted permissions"
+      - "查看仓库、目录、分支、提交和文件"
+      - "搜索代码、文件及项目资料"
+      - "在授权范围内创建和更新仓库文件"
+      - "在工具权限允许时管理 Issue、Pull Request 和分支"
     verification:
       status: "verified"
-      last_checked: "2026-12-08"
-      evidence: "Authenticated account and repository access were confirmed during MCP Hub initialization."
+      last_checked: "2026-12-09"
+      evidence: "MCP Hub 初始化期间已确认授权账号可访问目标仓库；本次 README 更新已成功提交并重新读取核验。"
     secrets_stored_here: false
+    notes: "实际可执行操作受 GitHub 账号对目标仓库的权限约束。"
 
   - id: "ticktick"
     name: "滴答清单（TickTick）"
     type: "app-connector"
     status: "connected"
     capabilities:
-      - "Task and list workflows within granted permissions"
+      - "查询和管理任务、项目清单、项目分组与看板列"
+      - "按日期、关键词、优先级、标签和项目筛选任务"
+      - "创建、更新、完成、移动和批量整理任务"
+      - "管理习惯、习惯打卡、番茄钟和专注记录"
+      - "查询倒数日、标签、评论及任务附件信息"
+      - "查询已连接第三方日历中的日程事件"
     verification:
       status: "used"
-      evidence: "The connected integration has been used for task and list workflows."
+      evidence: "该连接器已用于真实任务、清单和计划整理工作流。"
+      limitations:
+        - "创建、更新、完成或删除操作会真实修改用户数据。"
+        - "第三方日历只可查询已经连接并授权的账号和日历。"
+        - "部分附件下载能力可能要求高级会员。"
     secrets_stored_here: false
+    notes: "本仓库不保存任务内容、日历个人数据或账号凭据。"
 
   - id: "firecrawl"
     name: "Firecrawl"
     type: "tool-integration"
     status: "connected"
     capabilities:
-      - "Web search"
-      - "Web page extraction"
+      - "搜索公开网页并提取搜索结果摘要"
+      - "读取指定网页正文、链接和结构化字段"
+      - "枚举网站 URL，并按范围抓取多个页面"
+      - "解析 PDF、Word、表格等受支持文档"
+      - "检索开发者资料、公开代码仓库和学术论文"
+      - "在工具支持范围内进行浏览器交互和网页变更监测"
     verification:
       status: "available"
-      evidence: "Firecrawl tools are available in the connected tool environment."
+      evidence: "Firecrawl 工具已在当前连接环境中开放。"
       limitations:
-        - "A separate live smoke test was not performed during this repository initialization."
+        - "本仓库初始化时未单独完成所有工具的实时冒烟测试。"
+        - "抓取效果受目标网站访问策略、页面结构和网络状态影响。"
+        - "部分搜索、抓取或数据提供方调用可能消耗额度。"
     secrets_stored_here: false
+    notes: "具体能力以当前已连接工具列表和服务商额度为准。"
