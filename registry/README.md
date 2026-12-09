@@ -1,34 +1,40 @@
-# Registry conventions
+# Registry 目录规范
 
-The YAML files in this directory are the machine-readable inventory of integrations that are already connected or deployed.
+本目录中的 YAML 文件是已连接或已部署集成的机器可读清单。
 
-## Status vocabulary
+## 状态枚举
 
-- `connected`: an account or service connection exists.
-- `deployed`: an owner-managed service has been deployed and is available.
-- `verified`: a representative, non-destructive capability check has succeeded.
-- `limited`: the integration exists, but one or more optional capabilities are unavailable or awaiting authorization.
+以下字段值属于 Registry 的固定状态标识，修改时请保留英文枚举，以免破坏后续程序读取：
 
-Do not mark a capability as verified merely because it appears in a tool list. Record the evidence level in the entry's `verification` field.
+- `connected`：账号或服务连接已经建立。
+- `deployed`：由维护者管理的服务已经部署并可用。
+- `verified`：有代表性的、非破坏性能力检查已经成功。
+- `limited`：集成已经存在，但部分可选能力不可用或仍在等待授权。
 
-## Required entry fields
+不要因为某项能力出现在工具列表中，就直接将其标记为已验证。必须在条目的 `verification` 字段中记录证据等级和已知限制。
 
-Each entry should include:
+## 必填字段
 
-- `id`: stable kebab-case identifier;
-- `name`: human-readable name;
-- `type`: integration category;
-- `status`: current connection/deployment status;
-- `capabilities`: capability-level descriptions only;
-- `verification`: what was actually checked and any known limitation;
-- `secrets_stored_here: false`: credentials never belong in this repository.
+每个条目应包含：
 
-Optional fields include `provider`, `transport`, `last_checked`, and `notes`. Do not add private endpoint URLs, account identifiers, tenant IDs, or secret references that reveal internal infrastructure.
+- `id`：稳定且使用 kebab-case 格式的唯一标识；
+- `name`：便于阅读的项目名称；
+- `type`：集成类别；
+- `status`：当前连接或部署状态；
+- `capabilities`：只描述能力范围，不暴露私有实现细节；
+- `verification`：记录实际检查过的内容和已知限制；
+- `secrets_stored_here: false`：明确表示本仓库不保存凭据。
 
-## Update rules
+可选字段包括 `provider`、`transport`、`last_checked` 和 `notes`。不要添加私有端点 URL、账号标识、租户 ID 或暴露内部基础设施的密钥引用。
 
-1. Add an entry only after a real connection or deployment exists.
-2. Use `limited` when authorization or optional modules remain incomplete.
-3. Keep planned and researched candidates out of these registries.
-4. Update the verification note when a real test changes the evidence level.
-5. Never store request/response dumps, personal data, or credentials.
+## 更新规则
+
+1. 只有真实连接或部署完成后，才能新增正式条目。
+2. 授权或可选模块尚未完成时，应使用 `limited`，并说明具体缺口。
+3. 尚在规划或调研中的候选项目不得进入正式 Registry。
+4. 真实测试改变了证据等级时，应同步更新验证说明和日期。
+5. 不得存储请求/响应转储、个人数据或任何凭据。
+
+## 机器可读字段与中文说明
+
+YAML 的字段名、稳定 ID、状态枚举和类型枚举保持英文，确保结构稳定；面向人的能力说明、证据、限制和备注使用中文。不要为了翻译而修改程序依赖的字段名或枚举值。
