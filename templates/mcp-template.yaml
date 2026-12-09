@@ -1,16 +1,16 @@
-# Copy this template into the appropriate registry only after the integration is connected.
+# 仅在集成已经真实连接或部署后，才将此模板复制到对应 Registry。
 schema_version: 1
 items:
   - id: "example-service"
-    name: "Example Service"
+    name: "示例服务"
     type: "owner-managed-mcp-site"
     status: "connected"
     capabilities:
-      - "Describe a capability without exposing private implementation details"
+      - "描述服务能力，但不要暴露私有实现细节"
     verification:
       status: "available"
       last_checked: null
-      evidence: "State what was actually checked."
+      evidence: "如实记录实际检查过的内容。"
       limitations: []
     secrets_stored_here: false
-    notes: "Never add credentials, private endpoints, account identifiers, or personal data."
+    notes: "不得添加凭据、私有端点、账号标识或个人数据。"
