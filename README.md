@@ -16,7 +16,7 @@
 | 名称 | 类型 | 当前状态 | 验证情况 |
 |---|---|---|---|
 | [12306助手](#1-12306助手) | 自建 MCP Site | 已部署 | 部分验证 |
-| [校园通](#2-校园通) | 自建 MCP Site | 已部署 | 已验证 |
+| [校园通](#2-校园通) | 自建 MCP Site | 已部署 | 线上 v39 已验收；修复版待托管验收 |
 | [万有引擎（EveryInfra）](#3-万有引擎everyinfra) | 第三方 MCP 服务 | 已连接 | 已实际使用 |
 | [GitHub](#4-github连接器) | 应用连接器 | 已连接 | 已验证 |
 | [滴答清单（TickTick）](#5-滴答清单ticktick连接器) | 应用连接器 | 已连接 | 已实际使用 |
@@ -66,7 +66,7 @@
 
 ### 2. 校园通
 
-**定位：学校公开信息与学习通资料读取助手。当前线上版本：v39。**
+**定位：学校公开信息与学习通资料读取助手。当前线上仍运行 v39；修复版源码提交为 `59c4cde`，待托管测试验收。**
 
 校园通是自建的私有 ChatGPT MCP Site。v39 采用 Cloudflare Worker 原生 JavaScript 运行时，将学习通只读查询、作业内容读取、附件处理和华水公开信息整合在一个 Site 中。
 
@@ -108,13 +108,15 @@
 - 9 个工具保持同名；进度查询由 `get_progress_overview` 调整为 `get_progress`；截止日期查询并入 `list_homework` 的 `include_deadlines` 参数。
 - 早期网关的 Bearer Token、外部 Python 后端和进程级锁，不应误认为在 v39 中原样保留。
 - 详细工具表、源码职责、版本差异和测试结果见[校园通 v39 源码核对报告](docs/campus-connect-v39.md)。
-- 16 项源码风险、逐项核对结论和三阶段修复门禁见[校园通 v39 代码审查与修复清单](docs/campus-connect-v39-audit.md)。
+- 原始 16 项风险与修复门禁见[校园通 v39 代码审查与修复清单](docs/campus-connect-v39-audit.md)。
+- 修复版的 16 项代码落点、24 项工具兼容性、测试结果及部署前置条件见[校园通 v39 修复版核对报告](docs/campus-connect-v39-fixed.md)。
 
 **验证与限制**
-- 此前线上验收记录覆盖教师附件下载和解析，以及学校公告与校历读取。
-- 本次源码静态检查识别到 24 项工具；12 个 JavaScript 模块语法检查通过，作业解析测试 4/4 通过。
-- 完整 npm 测试和构建尚未完成：源码的 `package.json` 与 `package-lock.json` 已声明并锁定 `unpdf@3.0.0`、`esbuild@0.28.2`，但本次审计环境未安装 node_modules，`npm ci` 执行超时；完整测试因 `unpdf` 无法加载，构建因 `esbuild` 无法加载而中止。
-- 24 项 MCP 工具均声明为只读；没有作业提交、成绩修改或课程写入工具。
+- 此前线上 v39 验收记录覆盖教师附件下载和解析，以及学校公告与校历读取；线上尚未部署修复版。
+- 维护者报告修复版源码提交 `59c4cde` 已通过 40 项测试和 Worker 构建；PDF 仍有标准字体警告，但文本提取断言通过。
+- 本次独立核对：14 个 `.mjs` 文件语法检查通过；原始版与修复版的 24 项工具名称、输入 Schema 和注解完全一致，全部仍为只读。
+- 本次隔离环境未安装 `node_modules`，因此未能独立重跑完整测试或构建；维护者报告与独立核对结果分开记录，详见修复版报告。
+- 下次部署前必须在目标 Site 私有环境变量中配置非空 `ALLOWED_USER_IDS`，并用真实账号验证 Sites 身份字段和白名单匹配。
 - 只能读取当前账号有权限访问的课程、任务和附件。遇到上游拒绝访问或人工验证时应停止，不绕过验证。
 - 源码归档包含私有部署标识和站点地址，因此不直接提交到公开 MCP Hub；公开仓库仅保留安全的能力和审计说明。
 
@@ -269,7 +271,8 @@ mcp-hub/
 │   ├── security.md
 │   ├── integration-guide.md
 │   ├── campus-connect-v39.md
-│   └── campus-connect-v39-audit.md
+│   ├── campus-connect-v39-audit.md
+│   └── campus-connect-v39-fixed.md
 └── templates/
     └── mcp-template.yaml
 ```
@@ -277,7 +280,7 @@ mcp-hub/
 - `registry/mcp-sites.yaml`：自建 MCP Site 目录。
 - `registry/third-party-mcp.yaml`：第三方 MCP 服务目录。
 - `registry/connectors.yaml`：应用和工具连接器目录。
-- `docs/`：架构、安全、接入维护说明，以及校园通 v39 源码核对与代码审查报告。
+- `docs/`：架构、安全、接入维护说明，以及校园通 v39 源码、审查和修复版核对报告。
 - `templates/`：新增集成时使用的模板。
 
 机器可读 Registry 负责记录当前状态和核验信息；本 README 负责用中文解释每项服务的作用、使用场景和边界。
