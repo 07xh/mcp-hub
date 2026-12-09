@@ -268,7 +268,8 @@ mcp-hub/
 │   ├── architecture.md
 │   ├── security.md
 │   ├── integration-guide.md
-│   └── campus-connect-v39.md
+│   ├── campus-connect-v39.md
+│   └── campus-connect-v39-audit.md
 └── templates/
     └── mcp-template.yaml
 ```
