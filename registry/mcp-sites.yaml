@@ -39,9 +39,10 @@ items:
       last_checked: "2026-12-09"
       evidence: "维护者提供的 v39 源码已完成静态结构核对，识别 24 项工具；此前线上验收记录覆盖附件下载解析、学校公告和校历读取。"
       limitations:
-        - "本次审计环境缺少 unpdf@3.0.0，完整 npm 测试及构建未完成；12 个 JavaScript 模块语法检查通过，作业解析测试 4/4 通过。"
+        - "package.json 与 package-lock.json 已声明并锁定 unpdf@3.0.0；本次审计环境尚未安装该依赖，npm ci 超时，完整 npm 测试及构建未完成；12 个 JavaScript 模块语法检查通过，homework.test.mjs 的 4/4 项通过。"
+        - "源码审查已确认 3 项 P0、8 项 P1、5 项 P2 的代码风险模式；修复尚未应用，不应将审计清单误认为已修复。"
         - "早期 FastAPI 网关的 Bearer Token、外部 Python 后端和进程级并发锁并未在 v39 中原样保留。"
         - "当前工具为只读查询；不包含作业提交、成绩修改或课程写入能力。"
         - "只能读取当前账号有权限访问的课程、任务和附件。"
     secrets_stored_here: false
-    notes: "以维护者提供的 v39 源码为当前版本核对依据；私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
+    notes: "以维护者提供的 v39 源码为当前版本核对依据；16 项风险与修复门禁见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
