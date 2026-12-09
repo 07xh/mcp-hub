@@ -166,9 +166,9 @@
 - 12 个 .mjs 文件均通过 node --check。
 - homework.test.mjs 的 4 个测试子项通过（4/4）。
 - 完整 npm test 未通过：attachments.test.mjs 与 mock.test.mjs 在模块加载阶段因本地未安装 unpdf 而失败；这不是测试断言失败。
-- package.json 和 package-lock.json 已声明 unpdf@3.0.0；本地 npm 缓存没有该包。
+- package.json 和 package-lock.json 已声明 unpdf@3.0.0 与 esbuild@0.28.2；本地 npm 缓存没有这些依赖。
 - npm ci 在当前执行环境中超时，因此未完成完整依赖安装。
-- 本次没有声称 npm run build 通过，也没有对线上 Site 执行部署。
+- 已尝试 npm run build，但因本地未安装 esbuild 而在模块加载阶段中止；没有对线上 Site 执行部署。
 
 ## 八、本次仓库操作边界
 
