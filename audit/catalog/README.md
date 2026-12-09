@@ -1,15 +1,15 @@
 # EveryInfra 能力目录快照
 
 - 快照日期：2026-12-09
-- 来源：当前已连接 EveryInfra MCP 的免费能力目录查询（list_capabilities）。
-- 覆盖：112 个非博彩平台、812 项接口能力。
-- 明确排除：Kalshi、Polymarket（博彩/预测市场类，不纳入本次接入清单）。
-- 本轮没有调用任何收费数据接口；所有记录的状态均为 `catalogued_not_live_tested`。因此这份清单是能力目录审计，不是线上接口验收报告。
+- 来源：当前已连接 EveryInfra MCP 的免费能力目录查询。
+- 覆盖：112 个平台、812 项接口能力。
+- 本轮没有调用任何收费数据接口；所有记录均为 `catalogued_not_live_tested`。这是目录级盘点，不是线上接口验收。
+- 精确返回字段名在目录有提供时收录；217 项接口未提供字段名清单，另有 61 项连字段数量也未提供。空值表示目录未公开，不代表接口没有返回数据。
 
 ## 文件
 
-- `../everyinfra-catalog.csv`：合并后的完整接口资产库，可用 Excel / WPS 直接打开。
-- `part-01.csv` 至 `part-14.csv`：按平台分组的分卷备份。
+- [合并后的完整接口资产库](../everyinfra-catalog.csv)：812 行接口记录，可直接用 Excel / WPS 打开。
+- `part-01.csv` 至 `part-14.csv`：按平台分卷备份。
 
 ## 字段说明
 
@@ -24,7 +24,7 @@
 | paginated | 是否标注 next_page_token 分页 |
 | async_mode_eligibility | 目录未提供逐接口异步适用性，统一标记为未说明；不能据此假设某个 action 一定适合异步 |
 | sort_options / parameter_types / enum_options | 排序值、类型及枚举说明 |
-| return_fields / return_field_count | 目录公开的返回字段与字段数量 |
+| return_fields / return_field_count | 目录公开的返回字段名与字段数量；未公开的留空 |
 | catalog_notes | 服务商目录中的字段缺失、数据范围和限制说明 |
 | price_risk_tier | 按单次目录价划分的内部成本提示：low ≤ $0.001；standard ≤ $0.005；elevated ≤ $0.01；high > $0.01。只是筛查标签，不代表真实账单或服务质量 |
 | audit_status | 本轮均为目录已收录、尚未执行付费实测 |
