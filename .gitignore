@@ -25,3 +25,9 @@ Thumbs.db
 *.log
 *.tmp
 *.swp
+
+# Build outputs for selected source modules
+projects/**/node_modules/
+projects/**/dist/
+projects/**/.env
+projects/**/.env.*

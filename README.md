@@ -1,12 +1,12 @@
 # MCP Hub｜个人 MCP 接入与能力目录
 
-> 一个公开、以实际接入证据为基础的 MCP 与工具集成目录，用来说明目前有哪些服务已经连接、它们能做什么，以及各自的验证范围和限制。
+> 一个公开、以实际接入证据为基础的 MCP 集成目录与精选可复用源码模块，记录已连接服务的能力与验证范围，并托管经过来源和安全审查、可独立构建的组件。
 
-**本仓库不是 MCP 服务本身，也不是把所有服务源码集中部署在一起的平台。** 它只负责记录和说明已经连接或部署的 MCP Site、第三方 MCP 服务，以及与 MCP 工作流配合使用的应用连接器。
+**本仓库不是 MCP 网关或部署平台，也不镜像完整私有 MCP Site 源码。** 除 Registry 和文档外，可在 `projects/` 中维护经过来源与安全审查的独立可复用模块；每个模块独立构建、测试，源码进入本仓库不代表已部署到对应 Site。
 
 - **维护者：** [07xh](https://github.com/07xh)
 - **仓库：** [07xh/mcp-hub](https://github.com/07xh/mcp-hub)
-- **最近整理：** 2026-12-09
+- **最近整理：** 2026-12-10
 - **密钥与隐私数据：** 不存放在本仓库
 
 ## 一、收录范围与状态
@@ -275,6 +275,12 @@ mcp-hub/
 │   ├── campus-connect-v39.md
 │   ├── campus-connect-v39-audit.md
 │   └── campus-connect-v39-fixed.md
+├── projects/
+│   ├── README.md
+│   └── 12306-rail-engine/
+│       ├── README.md
+│       ├── SOURCE_ARCHIVE.sha256
+│       └── source-parts/
 └── templates/
     └── mcp-template.yaml
 ```
@@ -282,10 +288,17 @@ mcp-hub/
 - `registry/mcp-sites.yaml`：自建 MCP Site 目录。
 - `registry/third-party-mcp.yaml`：第三方 MCP 服务目录。
 - `registry/connectors.yaml`：应用和工具连接器目录。
-- `docs/`：架构、安全、接入维护说明，以及校园通 v39 源码、审查和修复版核对报告。
+- `docs/`：架构、安全、接入维护说明，以及各集成的审查报告。
+- `projects/`：经过来源与安全审查的独立可复用源码模块；不存放完整私有 Site 源码。
 - `templates/`：新增集成时使用的模板。
 
 机器可读 Registry 负责记录当前状态和核验信息；本 README 负责用中文解释每项服务的作用、使用场景和边界。
+
+### 精选可复用源码模块
+
+- **12306 Rail Engine Adapter v0.1.7**：位于 `projects/12306-rail-engine/`，是独立、只读的 TypeScript 行程算法模块，包含源码、44 项自动化测试和集成说明。
+- 当前只完成源码归档与离线测试，**尚未合并或部署到生产 12306 MCP Site**；生产工具接口和站点状态不因本次提交而改变。
+- 该模块为 clean-room 独立实现，不包含 AstroRail 原始 APK、`libapp.so`、专有资源、登录凭据或证书绕过代码。尚未证明的字段映射和全局最优性仍明确标记为未完成。
 
 ## 五、未接入项目的处理原则
 
