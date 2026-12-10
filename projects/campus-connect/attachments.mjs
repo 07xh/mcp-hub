@@ -370,8 +370,8 @@ export async function parseAttachment(file, offset, limit, options = {}) {
   let document;
   try {
     document = await getDocumentProxy(file.bytes,{isEvalSupported:false,disableFontFace:true,
-      useSystemFonts:false,stopAtErrors:true,maxImageSize:16_777_216,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,
-      cMapUrl:'https://unpkg.com/pdfjs-dist@6.4.299/cmaps/',cMapPacked:true,useWorkerFetch:true});
+      stopAtErrors:true,maxImageSize:16_777_216,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,
+      cMapUrl:'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/',cMapPacked:true,useWorkerFetch:true});
     const items=[];
     let ocrUsed=false, ocrAttempted=false, ocrFailed=false;
     for (let i=offset+1;i<=Math.min(offset+limit,document.numPages);i++) {

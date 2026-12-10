@@ -6,8 +6,8 @@
 
 - 新增 `office.mjs`：原生 Worker ZIP/OOXML 读取器，支持 Store/Deflate，校验 CRC32，拒绝加密、ZIP64、多磁盘、重复路径、路径穿越和超限解压。
 - `attachments.mjs`：DOCX 表格行结构、XLSX 工作表行、PPTX 幻灯片文字/表格、CSV RFC4180 风格记录解析；保留既有 DOCX 段落、PDF 文本层、TXT/PY 分页返回形式。
-- PDF CJK：为 PDF.js 配置 CMap 资源路径，改善 Worker 环境中的中文字体映射。
-- OCR：新增显式 `ocr=true` 路径；对 PNG/JPEG 直接识别，对 PDF 仅在文本极少的页面尝试提取一张内嵌图像并识别；每次分页请求最多触发 5 次模型调用。未提供 `AI` binding 时返回 `ocr_not_configured`，不会自动发起模型调用。
+- PDF CJK：按锁定的 `unpdf@3.0.0` 文档，将 CMap 资源版本固定为 PDF.js `6.5.438`；使用 Worker Fetch 读取远程 CMap，避免与库内 PDF.js 版本错配。
+- OCR：新增显式 `ocr=true` 路径；对 PNG/JPEG 直接识别，对 PDF 仅在文本极少的页面尝试提取一张内嵌图像并识别；通过 `extractImages(..., {format:'png'})` 获取 PNG 字节，再传给视觉模型；每次分页请求最多触发 5 次模型调用。未提供 `AI` binding 时返回 `ocr_not_configured` 或 `ocr_status=not_configured`，不会自动发起模型调用。
 - `worker.mjs`：在原 `parse_homework_attachment` 工具增加可选 `ocr` 布尔参数；不增加新工具、不开放写入操作。
 - 不新增 npm 依赖。
 
@@ -46,14 +46,14 @@
 ### PDF 与图片限制
 
 - 已检查两份真实 PDF：一份文本型 PDF 为 2 页，文本层分别约 929、721 字符；一份扫描 PDF 为 1 页，仅有约 15 个可提取字符和 1 张页面图像。
-- 这两份真实 PDF 尚未通过 Worker 的 `unpdf` 路径完成旧/新解析器差分；本地运行环境没有安装该运行依赖。GitHub Actions 使用锁定真实依赖通过了生成式 PDF 单测，但不能代替这两份真实 PDF 验收。
-- 扫描 PDF 需要 OCR；本轮没有调用 Workers AI。目标 Site 的 `AI` binding 仍需单独核实，未配置时 OCR 不会运行。
+- 这两份真实 PDF 尚未通过 Worker 的 `unpdf` 路径完成旧/新解析器差分；当前本地运行环境提供的是明确标记的 `unpdf` 测试替身，不能用于声称真实 PDF.js 已在本机解析通过。GitHub Actions 使用锁定的真实 `unpdf@3.0.0` 依赖运行 PDF 测试，但生成式 PDF 样本仍不能完全代替这两份真实 PDF 验收。
+- 扫描 PDF 需要 OCR；本轮没有调用真实 Workers AI。新增的 CI 集成测试使用模拟 `AI.run` 验证 PDF 图像提取、PNG 数据 URL 和 OCR 返回路径，不代表真实模型识别质量。目标部署配置的 `AI` binding 仍需单独核实，未配置时 OCR 不会运行。
 - 本人提交的实验报告 DOCX 含 13 张内嵌图片。当前 RC1 仍只解析 DOCX 文本与表格，不提取这些图片，也不读取截图内文字；如需理解实验截图，需要另行实现并验收 DOCX 图片提取/OCR。
 
 ## 测试状态
 
 - GitHub Actions：Run [#48550154541](https://github.com/07xh/mcp-hub/actions/runs/48550154541) 在 Node 24 下完成，真实锁定依赖安装、`npm test`、`npm run build` 均成功。
-- 全量测试：54 项通过，0 失败。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
+- 上一轮全量测试：54 项通过，0 失败。新增扫描 PDF OCR 集成测试和无 AI binding 回归测试后，测试数量及结果以本轮 CI 为准。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
 - Worker 构建：`dist/server/index.js` 为 2,422,398 bytes，gzip 后 773,901 bytes。
 - CI 仍有非阻断提示：`TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`，以及依赖的 Node API 弃用警告。PDF 中文字体问题仍需真实 PDF 样本验收。
 - 8 MiB 原始附件上限、原有附件权限和只读工具边界保持不变。

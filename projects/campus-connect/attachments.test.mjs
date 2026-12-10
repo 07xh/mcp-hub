@@ -71,6 +71,34 @@ function pdfFixture() {
   return new TextEncoder().encode(pdf+'xref\n0 6\n'+offsets.join('')+
     'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n');
 }
+function pdfImageFixture() {
+  const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCABkAMgDASIAAhEBAxEB/8QAGwABAAICAwAAAAAAAAAAAAAAAAUGAQMEBwj/xAAkEAABBAICAgMBAQEAAAAAAAAAAQIDBAURBhIHIRMiMRQyFf/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD2WAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAClp5IwzIY8jboZOlgZpHRwZudsSU5FTel9SLI1ruqo17mNa71pfs3eJ/ItGphsjlclgM9j4aeInzEbbEMSPtVoWo56xo2RertOZ9JOjvum0TS6rmX8b57OePIPF+TmxkXGK8cddL8FiR1yWvCqLAxYljRrHIrI+zvkdvoukTt9ZfkGC57yXhOfwOWmwNV93j9rGxJWmkkZYsyx9GzyK6NHRNT39G9/8Aa+16psJiHm9BlfOyZjHZHCSYOk3IXYbiRPclZySKkrVhfI1yL8Mqa3vbF9e03puc8r0cBksrkOO56pJR+HVN0UT5rPzORkSRKyR0blc5euu6Ki/60mlXVj+H3MRZ5R/ybcbosrUhSpJkppr0jJ2tka5siyuVzodLGqM7/rpdI3e1ruJ8a5J+RiiuR0sLx7+mKy7EYjLWekUsUcrUdC9GxLEjnSscrGdUT+dipvu4C20eeYG7zSLi1dbDrE2DjzkVpWtSu+u+RzGoju2+/wBVdrWuvvfpdQ+D8qY7PY3DXcHxrkOQXLwX7EMEbK8cscdOwyCVXpJM1Pb5G9URVVUX2ifhVZ/EvI2pKylksdC2CnXxVB6zyq9lFkmRjVrl677trXYuvtdyQ+1RNKTuK8YyJlMY7JTo3H01z+46F+xWeqXsjHZhbuJWKrUjY5HtVddtaRye0C4cL5ZieXVLdvDLO+vXkhZ8sjEakqS1YLTHN9718diP9RF2jk16RV1cE5U7luIp5eDjuXxuPvU4rlWe66tqWORqObpsUz3IvVUXTkQjOMYPP8c5NnGY/FYNcBksjBYhc2/JFLWiZSrVuiQpArV0tdVRO6JpU/Di+F+K5ziHHMfhsvXrotPG16rp4eQW7rZHxMa1VZDNG1kLV0q6Yvr0mtJ6DsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/2Q==','base64');
+  const content=Buffer.from('q 200 0 0 100 0 0 cm /Im0 Do Q');
+  const image=Buffer.concat([
+    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 200 /Height 100 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
+    jpeg,
+    Buffer.from('\nendstream'),
+  ]);
+  const objects=[
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
+    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
+    image,
+    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`),content,Buffer.from('\nendstream')]),
+  ];
+  const chunks=[Buffer.from('%PDF-1.4\n')];
+  const offsets=[0];
+  let length=chunks[0].length;
+  for (const [i,object] of objects.entries()) {
+    offsets.push(length);
+    const prefix=Buffer.from(`${i+1} 0 obj\n`),suffix=Buffer.from('\nendobj\n');
+    chunks.push(prefix,object,suffix);
+    length+=prefix.length+object.length+suffix.length;
+  }
+  const xref=Buffer.from(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`);
+  return new Uint8Array(Buffer.concat([...chunks,xref]));
+}
+
 test('attachment discovery is scoped to visible question or student answer content',()=>{
   const html='<a href="https://d0.cldisk.com/unrelated.pdf">unrelated.pdf</a>'+
     '<div class="stuAnswerContent"><a href="https://d0.cldisk.com/file.pdf?sig=private">report.pdf</a>'+
@@ -88,6 +116,34 @@ test('decodes real ZIP and PDF bytes and paginates text',async()=>{
   assert.equal((await parseAttachment(file,0,1)).items[0].text,'Campus PDF sample');
   await assert.rejects(readAttachmentBytes(new Response('<html>登录</html>',{headers:{'content-type':'text/html'}}),{name:'fake.pdf'}),/未返回附件文件/);
   await assert.rejects(readAttachmentBytes(new Response('file',{headers:{'content-length':'8388609'}}),{name:'large.pdf'}),/限制/);
+});
+
+test('extracts scanned PDF images as PNG before calling the opt-in OCR binding',async()=>{
+  const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
+  const skipped=await parseAttachment(file,0,1);
+  assert.equal(skipped.status,'no_text');
+  let called=false;
+  const result=await parseAttachment(file,0,1,{ocr:true,ai:{run:async(model,input)=>{
+    called=true;
+    assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct');
+    const match=input.image.match(/^data:image\\/png;base64,(.+)$/);
+    assert.ok(match);
+    const png=Buffer.from(match[1],'base64');
+    assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+    return {response:'OCR fixture text'};
+  }}});
+  assert.equal(called,true);
+  assert.equal(result.ocr_status,'completed');
+  assert.equal(result.items[0].text,'OCR fixture text');
+  assert.equal(result.items[0].ocr_used,true);
+});
+
+test('reports PDF OCR as not configured without an AI binding and makes no model call',async()=>{
+  const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
+  const result=await parseAttachment(file,0,1,{ocr:true});
+  assert.equal(result.status,'no_text');
+  assert.equal(result.ocr_status,'not_configured');
+  assert.equal(result.items[0].text,'');
 });
 
 test('discovers official editor attachments by source and honors a disabled download setting',()=>{
