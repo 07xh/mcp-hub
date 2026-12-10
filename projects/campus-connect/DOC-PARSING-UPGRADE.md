@@ -8,7 +8,7 @@
 - `attachments.mjs`：DOCX 表格行结构、XLSX 工作表行、PPTX 幻灯片文字/表格、CSV RFC4180 风格记录解析；保留既有 DOCX 段落、PDF 文本层、TXT/PY 分页返回形式。
 - PDF CJK：按锁定的 `unpdf@3.0.0` 文档，将 CMap 资源版本固定为 PDF.js `6.5.438`；使用 Worker Fetch 读取远程 CMap，避免与库内 PDF.js 版本错配。
 - OCR 不在 MCP 内置：PNG/JPEG 直接标记 `ocr_required`；PDF 页面文本层少于 17 个字符时标记 `ocr_required`，并返回 `ocr_required_pages`。不调用 Workers AI、不读取 `AI` binding，也不增加模型费用依赖。
-- `worker.mjs`：`parse_homework_attachment` 保持原有分页参数，不增加 OCR 参数；不增加新工具、不开放写入操作。
+- `worker.mjs`：原有 `parse_homework_attachment` 增加可选 `include_images`、`image_offset`、`image_limit` 参数；不新增 MCP 工具、不开放写入操作，也不增加 OCR 参数。
 - 不新增 npm 依赖。
 
 ## 兼容性与安全边界
@@ -43,20 +43,28 @@
 - XLSX 曾发现空白自闭合单元格导致后续单元格列引用左移。已修复单元格 XML 匹配，并增加回归测试 `preserves XLSX cell coordinates after blank self-closing cells`。
 - PPTX：175 张幻灯片；与 python-pptx 提取文本逐页对照，175/175 页一致，0 项文本差异。该样本不含图片或表格。
 
-### PDF 与图片限制
+### 真实 PDF 样本检查与 Worker 验收边界
 
-- 已检查两份真实 PDF：一份文本型 PDF 为 2 页，文本层分别约 929、721 字符；一份扫描 PDF 为 1 页，仅有约 15 个可提取字符和 1 张页面图像。
-- 这两份真实 PDF 尚未通过 Worker 的 `unpdf` 路径完成旧/新解析器差分；当前本地运行环境提供的是明确标记的 `unpdf` 测试替身，不能用于声称真实 PDF.js 已在本机解析通过。GitHub Actions 使用锁定的真实 `unpdf@3.0.0` 依赖运行 PDF 测试，但生成式 PDF 样本仍不能完全代替这两份真实 PDF 验收。
-- 扫描 PDF 需要外部 OCR；MCP 不会调用 Workers AI，也不需要配置 `AI` binding。真实扫描 PDF 在解析时会保留可提取文本层，并把文本不足的页面标记为 `ocr_required`，供后续外部 OCR 处理。
-- 新增扫描 PDF 回归夹具：以含 FlateDecode RGB 图像 XObject 的单页 PDF 验证文本层不足时返回 `ocr_required` 和页码；独立 PNG/JPEG 也返回 `ocr_required`。测试确认解析器不生成 `ocr_used` 或 `ocr_status`，不触发模型调用。
-- 本人提交的实验报告 DOCX 含 13 张内嵌图片。当前 RC1 仍只解析 DOCX 文本与表格，不提取这些图片，也不读取截图内文字；如需理解实验截图，需要另行实现并验收 DOCX 图片提取/OCR。
+- 本轮在本地文件库中检查了一份 2 页文本型 PDF：使用 pypdf/Poppler 提取到第 1、2 页分别为 716、689 个字符，未发现页面图像对象。
+- 同时检查了一份 1 页扫描 PDF：文本层仅有 16 个字符，包含 1 张 JPEG 页面图像，尺寸为 1535×2048。
+- 上述是对真实文件的本地结构与文本层检查；原始 PDF 未提交到公开仓库。它们**尚未通过 RC1 Worker 的真实 `unpdf@3.0.0` 路径完成差分**，不能将 Poppler/pypdf 结果表述为 Worker 验收通过。
+- GitHub Actions 使用锁定的真实 `unpdf@3.0.0` 依赖运行 PDF.js 集成测试：文本 PDF 保持原生文本提取；扫描 PDF 文本层不足时返回 `ocr_required` 和页码。测试夹具为生成式 PDF，不替代上述真实文件的 Worker 差分。
+- 扫描 PDF 需要外部 OCR；MCP 不调用 Workers AI，也不需要配置 `AI` binding。文本层不足的页面保留原有可提取文字并标记 `ocr_required`，由外部 OCR 工具处理。
+
+### DOCX 内嵌图片提取
+
+- 在用户文件库中的真实实验报告 DOCX 做了本地 OOXML 检查：正文包含 13 个唯一图片关系，均为 PNG；图片总计 113,232 bytes，最大单张 15,560 bytes。按每次最多 3 张分页，实际最大一批为 32,273 bytes，低于 36 KiB 响应预算。原始 DOCX 和图片没有提交到公开仓库。
+- RC1 现已从 `word/document.xml` 中按引用顺序提取正文图片，只跟随内部关系读取 `word/media/` 项；忽略外部关系、路径穿越和不支持的格式。支持 PNG/JPEG/GIF/WebP；单张超过 20 KiB 的图片只返回元数据，不回传图像内容。
+- 仍使用原有 `parse_homework_attachment`，不增加 MCP 工具。默认只返回图片元数据；传入 `include_images=true` 后以标准 MCP image content blocks 返回图片，使用 `image_offset` / `image_limit` 分页，每次最多 3 张、累计图像原始字节不超过 36 KiB。
+- 图片提取不等于 OCR：MCP 不识别图片文字、不调用模型、不需要 AI binding。当前只解析 DOCX 正文中的图片关系，不处理页眉/页脚图片、SVG/EMF/WMF 或文档外部链接图片。
+- 新增合成 DOCX 回归夹具，验证两张 PNG 的分页、原生 MCP image block 转换，以及外部关系和路径穿越关系被忽略。真实 DOCX 的本地 OOXML 结构检查与 CI 合成夹具测试分开记录，不混写成真实 Worker 文件端到端验收。
 
 ## 测试状态
 
 - GitHub Actions：Run [#48550154541](https://github.com/07xh/mcp-hub/actions/runs/48550154541) 在 Node 24 下完成，真实锁定依赖安装、`npm test`、`npm run build` 均成功。
-- Node 24 真实依赖 CI：PR Run [#48565013222](https://github.com/07xh/mcp-hub/actions/runs/48565013222) 通过；56 项测试通过、0 失败，Worker 构建成功。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
-- Worker 构建：`dist/server/index.js` 为 1,499,233 bytes，gzip 后 477,739 bytes。移除 OCR 模型调用后，构建体积较前一候选明显下降。
-- 最新 CI 已不再出现 `TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`；仍有 `punycode`、`url.parse()` 依赖弃用提示及 GitHub Actions Node 20 兼容提示。真实 PDF 的 Worker 差分仍未完成。
+- Node 24 真实依赖 CI：PR Run [#48571976353](https://github.com/07xh/mcp-hub/actions/runs/48571976353) 通过；59 项测试通过、0 失败，Worker 构建成功。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
+- Worker 构建：`dist/server/index.js` 为 1,502,302 bytes，gzip 后 478,880 bytes。移除 OCR 模型调用后，构建体积较前一候选明显下降。
+- 最新 CI 已不再出现 `TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`；仍有 `punycode`、`url.parse()` 依赖弃用提示及 GitHub Actions Node 20 兼容提示。Registry 校验 [#48571975970](https://github.com/07xh/mcp-hub/actions/runs/48571975970) 通过；真实 PDF 文件的 Worker 差分仍未完成。
 - 8 MiB 原始附件上限、原有附件权限和只读工具边界保持不变。
 
 ## 当前发布状态
