@@ -24,6 +24,8 @@ Do not use this workflow to create or edit files, submit assignments, execute so
 
 2. **Discover runtime capabilities.** Inspect the connected server's tool descriptions for the `get_document_capabilities` tool. If available, call it before selecting a parser. Use its `parse_supported_extensions`, `optional_parse_extensions`, `max_size_bytes`, `response_formats`, `pagination`, and `supports_ocr` values. Keep discovery formats separate from formats the server can actually parse. Never infer support from a filename or a static Skill reference. If no capability tool exists, rely only on explicit tool descriptions and report uncertainty.
 
+Before using Campus tools, read `references/campus-adapter.md`. Read `references/content-block-v1.md` only when runtime metadata advertises that response contract.
+
 3. **Choose the authorized source.** For a connected course or assignment, use its attachment-listing tool first. Select the exact returned attachment ID, preserve any teacher/student/source labels, and call only the documented download or parse tool. A visible filename or download URL is not proof that file bytes were retrieved or parsed.
 
 4. **Choose one pagination contract.**
