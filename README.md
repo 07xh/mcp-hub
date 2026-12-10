@@ -76,7 +76,7 @@
 - 校历首次调用仍返回旧结构；复测已返回 `page_date`，并为全部 8 个附件返回 `academic_year`。
 - 本轮是针对公告、校历和连接状态的生产回归，不等于对所有工具重新完成全量验收。
 
-**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格、XLSX、PPTX、CSV 解析和显式 OCR opt-in。Node 24 真实依赖 CI 的 53 项测试与构建通过；真实附件验收和部署尚未完成，生产能力仍以当前 v47 Site 为准。OCR 需要单独配置 `AI` binding，默认不调用模型。
+**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格、XLSX、PPTX、CSV 解析和显式 OCR opt-in。Node 24 真实依赖 CI 的 54 项测试与构建通过；学习通 DOCX/PY/CSV/TXT 和补充 Office 样本差分通过，真实 PDF/OCR 验收和部署尚未完成，生产能力仍以当前 v47 Site 为准。OCR 需要单独配置 `AI` binding，默认不调用模型。
 
 **历史能力基线（v39/v39.1）**
 

@@ -19,13 +19,44 @@
 - `.openai/hosting.json` 没有 AI binding 配置；OCR 代码是可选接入点，生产是否可调用仍需在实际托管环境确认。Workers AI 视觉模型还需要接受模型许可。
 - 不支持旧版二进制 DOC/XLS/PPT、加密/ZIP64 Office 文件；XLSX 不做完整 Excel 样式/日期格式还原；PPTX 不解析图表底层数据；DOCX 内嵌图片暂不 OCR。
 
+## 真实样本差分验收（本地私有样本，不提交文件）
+
+### 已验证的学习通真实附件
+
+通过当前私有校园通只读 MCP 确认 Python 程序设计课程的「实验报告七（文件）」作业附件清单，包含本人提交 DOCX、教师 DOCX、Python 源码、两份 CSV 和 TXT。样本保留在本地，不上传公开仓库。
+
+| 格式 | v47 旧解析器 | RC1 | 结果 |
+|---|---:|---:|---|
+| 本人提交 DOCX | 26 段 | 26 段 | 全部文本逐项一致 |
+| 教师 DOCX | 24 段 | 24 段 | 全部文本逐项一致 |
+| PY | 13 行 | 13 行 | 全部文本逐项一致 |
+| CSV（样本 A） | 7 行 | 7 条记录 | 文本一致，4 列逐格一致 |
+| CSV（样本 B） | 73 行 | 73 条记录 | 文本一致，5 列逐格一致 |
+| TXT | 74 行 | 74 行 | 全部文本逐项一致 |
+
+旧生产 MCP 的首屏解析结果与本地 v47 基线样本相符。分页回归中所有条目编号连续、无重复、无遗漏，未出现截断。
+
+### Office 格式补充样本（来自用户文件库，非本次学习通作业附件）
+
+- DOCX 表格：两份真实 Word 文件分别识别 9 行和 7 行表格；与旧版段落输出对照，旧版全部文本片段均在新版结构化段落/表格行中找到，缺失片段为 0。
+- XLSX：2 个工作表、303 个非空行；与 openpyxl 对照后，303 行的工作表、行号、单元格引用和值全部一致，0 项差异。
+- XLSX 曾发现空白自闭合单元格导致后续单元格列引用左移。已修复单元格 XML 匹配，并增加回归测试 `preserves XLSX cell coordinates after blank self-closing cells`。
+- PPTX：175 张幻灯片；与 python-pptx 提取文本逐页对照，175/175 页一致，0 项文本差异。该样本不含图片或表格。
+
+### PDF 与图片限制
+
+- 已检查两份真实 PDF：一份文本型 PDF 为 2 页，文本层分别约 929、721 字符；一份扫描 PDF 为 1 页，仅有约 15 个可提取字符和 1 张页面图像。
+- 这两份真实 PDF 尚未通过 Worker 的 `unpdf` 路径完成旧/新解析器差分；本地运行环境没有安装该运行依赖。GitHub Actions 使用锁定真实依赖通过了生成式 PDF 单测，但不能代替这两份真实 PDF 验收。
+- 扫描 PDF 需要 OCR；本轮没有调用 Workers AI。目标 Site 的 `AI` binding 仍需单独核实，未配置时 OCR 不会运行。
+- 本人提交的实验报告 DOCX 含 13 张内嵌图片。当前 RC1 仍只解析 DOCX 文本与表格，不提取这些图片，也不读取截图内文字；如需理解实验截图，需要另行实现并验收 DOCX 图片提取/OCR。
+
 ## 测试状态
 
-- GitHub Actions 实际依赖 CI：Run [#48547099969](https://github.com/07xh/mcp-hub/actions/runs/48547099969) 在 Node 24 下完成，`npm ci`、`npm test`、`npm run build` 均成功。
-- 使用锁定的真实依赖执行 `npm test`：53 项通过，0 失败；不再使用临时 `unpdf` 替身作为本轮 CI 依据。
-- Worker 构建成功：`dist/server/index.js` 为 2,422,410 bytes，gzip 后 773,900 bytes。
-- CI 日志仍出现非阻断提示：`TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`，以及依赖的 Node API 弃用警告。测试与构建均通过，但 PDF 字体路径提示需要在真实 PDF 样本验收前继续调查。
-- 尚未完成学习通真实 DOCX/PDF/XLSX/PPTX 和扫描 PDF 差分验收；CI 通过不等于真实附件效果验收，也不等于生产部署。
+- GitHub Actions：Run [#48550154541](https://github.com/07xh/mcp-hub/actions/runs/48550154541) 在 Node 24 下完成，真实锁定依赖安装、`npm test`、`npm run build` 均成功。
+- 全量测试：54 项通过，0 失败。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
+- Worker 构建：`dist/server/index.js` 为 2,422,398 bytes，gzip 后 773,901 bytes。
+- CI 仍有非阻断提示：`TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`，以及依赖的 Node API 弃用警告。PDF 中文字体问题仍需真实 PDF 样本验收。
+- 8 MiB 原始附件上限、原有附件权限和只读工具边界保持不变。
 
 ## 当前发布状态
 

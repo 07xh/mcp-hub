@@ -19,7 +19,7 @@ items:
     status: "active"
     production_status: "deployed"
     status_document: "projects/campus-connect/README.md"
-    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 53 项测试和构建通过，真实附件验收与部署待完成。"
+    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 54 项测试和构建通过；学习通 DOCX/PY/CSV/TXT 与补充 Office 样本差分通过，真实 PDF/OCR 验收与部署待完成。"
 
   - id: "bilibili-study-mcp"
     name: "B站学习助手 Python MCP"
