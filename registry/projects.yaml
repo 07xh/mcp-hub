@@ -19,7 +19,7 @@ items:
     status: "active"
     production_status: "deployed"
     status_document: "projects/campus-connect/README.md"
-    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 54 项测试和构建通过；真实 PDF/OCR 验收与部署待完成。"
+    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 56 项测试和构建通过；真实 PDF/OCR 验收与部署待完成。"
 
   - id: "bilibili-study-site-worker"
     name: "B站学习助手 Site Worker"
