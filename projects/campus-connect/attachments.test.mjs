@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deflateRawSync} from 'node:zlib';
+import {deflateRawSync,deflateSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
 import {createOfficeZip} from './office.mjs';
 
@@ -72,30 +72,37 @@ function pdfFixture() {
     'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n');
 }
 function pdfImageFixture() {
-  const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAQACADASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAABAYCAwUH/8QAJBAAAgICAgICAgMAAAAAAAAAAQIDBBESBSEABhQxExUiMjP/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A6lc52OrZnhio27nxlDWHrqpEWRnBywJOO8KCcY67Ga4vZaliRWrwWJqbSrCLsaqYd2wAP7bHsgZC4BP30cQmo8tUvX5eMFR0vssjGxIymGQIseQAp3GqKcZXsHvvobg+C5P1+lBw1GWv+ugl3Wd2Jm0LbMmmuDklhtt0D9ZHgGVfY4bVyOD4VqFJrM1WKeQJpJJEXDAYYsP83IyB0PNjxc471qajfr3fy7SLdtyyq07sgjleRlKIf4q42QHAH2/Zz2x+B//Z','base64');
+  const raw=Buffer.alloc(32*16*3,255);
+  for (let y=4;y<12;y++) for (let x=4;x<28;x++) {
+    if ((x+y)%3!==0) {
+      const at=(y*32+x)*3;
+      raw[at]=raw[at+1]=raw[at+2]=0;
+    }
+  }
+  const packed=deflateSync(raw);
   const content=Buffer.from('q 32 0 0 16 0 0 cm /Im0 Do Q');
   const image=Buffer.concat([
-    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
-    jpeg,
-    Buffer.from('\nendstream'),
+    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${packed.length} >>\\nstream\\n`),
+    packed,
+    Buffer.from('\\nendstream'),
   ]);
   const objects=[
     Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
     Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
     Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 32 16] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
     image,
-    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`),content,Buffer.from('\nendstream')]),
+    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\\nstream\\n`),content,Buffer.from('\\nendstream')]),
   ];
-  const chunks=[Buffer.from('%PDF-1.4\n')];
+  const chunks=[Buffer.from('%PDF-1.4\\n')];
   const offsets=[0];
   let length=chunks[0].length;
   for (const [i,object] of objects.entries()) {
     offsets.push(length);
-    const prefix=Buffer.from(`${i+1} 0 obj\n`),suffix=Buffer.from('\nendobj\n');
+    const prefix=Buffer.from(`${i+1} 0 obj\\n`),suffix=Buffer.from('\\nendobj\\n');
     chunks.push(prefix,object,suffix);
     length+=prefix.length+object.length+suffix.length;
   }
-  const xref=Buffer.from(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`);
+  const xref=Buffer.from(`xref\\n0 6\\n0000000000 65535 f \\n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \\n').join('')}trailer\\n<< /Size 6 /Root 1 0 R >>\\nstartxref\\n${length}\\n%%EOF\\n`);
   return new Uint8Array(Buffer.concat([...chunks,xref]));
 }
 
