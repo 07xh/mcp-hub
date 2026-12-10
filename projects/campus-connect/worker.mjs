@@ -1,4 +1,5 @@
 import {parseAttachment} from './attachments.mjs';
+import {getDocumentCapabilities} from './document/capabilities.mjs';
 import {noticeSources, ncwuList, ncwuArticle, ncwuCalendar} from './ncwu.mjs';
 import {Campus, configured} from './upstream.mjs';
 import {CampusError} from './shared.mjs';
@@ -26,6 +27,7 @@ const publicOperations = {
   search_ncwu_notices: (a,f) => ncwuList(a.source,a.page ?? 1,a.keyword,a.pages ?? 2,f),
   get_ncwu_notice: (a,f) => ncwuArticle(a.url,f),
   get_ncwu_calendar: (a,f) => ncwuCalendar(f),
+  get_document_capabilities: (_a,_f,ctx) => getDocumentCapabilities(ctx?.env),
 };
 const attachmentKey = {...homeworkKey,attachment_id:string(24)};
 const attachmentArgs = ['course','index','attachment_id'];
@@ -50,6 +52,7 @@ const definitions = [
       const {item} = await selectedHomework(c,a);
       return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5,{ocr:a.ocr===true,ai:ctx?.env?.AI});
     }],
+  ['get_document_capabilities','读取当前 Worker 的文档解析能力元数据。只返回解析格式、文件限制、分页和可选 OCR 可用性，不读取学习通账户。',{},[],publicOperations.get_document_capabilities],
   ['list_ncwu_notices','查看华水公开公告。source 可选 school 学校官网、academic 教务处、student 学生工作处、jianghuai 江淮校区。page 是官网页号。',
     {source:noticeSource,page:integer(1,10),keyword:string()},[],publicOperations.list_ncwu_notices],
   ['search_ncwu_notices','按标题和官网列表摘要搜索华水公开公告。pages 指每个栏目扫描的页数。',
@@ -218,7 +221,7 @@ export function createWorker(fetcher = fetch) {
     };
     const normalized = Object.fromEntries(Object.entries(args).map(([k,v]) => [k,typeof v === 'string' ? v.trim() : v]));
     if (Object.hasOwn(publicOperations,name)) {
-      const data = await op.run(normalized,fetcher);
+      const data = await op.run(normalized,fetcher,{...context,env});
       if (data.sources?.length && data.sources.every(source=>source.error)) throw new CampusError(data.sources[0].error);
       return data;
     }
