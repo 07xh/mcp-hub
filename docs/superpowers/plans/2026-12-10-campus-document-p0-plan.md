@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Production baseline: `projects/campus-connect/`, v47 source commit `d3af070`.
-- P0 parent baseline: PR #7 branch `feat/campus-v47-doc-parsing-rc1`, commit `dde2b2540ddcf1e389a75c5f9e3e8d0c59e1a6a9`.
+- P0 parent baseline: frozen branch `feat/campus-document-p0-base`, commit `eb0cb31bc7364230236e5d83c54fbff90154529d` (stable RC1 snapshot; avoids following the actively changing PR #7 branch).
 - Preserve `list_homework_attachments`, `download_homework_attachment`, and `parse_homework_attachment`.
 - Preserve the current default `parse_homework_attachment` response shape and `offset/limit` behavior.
 - File limit remains 8 MiB (8,388,608 bytes).
@@ -47,23 +47,23 @@
 - Produces: `ATTACHMENT_LIMIT_BYTES`, `ATTACHMENT_DISCOVERY_EXTENSIONS`, `PARSE_SUPPORTED_EXTENSIONS`, and `OPTIONAL_PARSE_EXTENSIONS`
 - Consumes: the existing attachment discovery and parser branches in `attachments.mjs`
 
-- [ ] **Step 1: Add failing capability consistency tests**
+- [x] **Step 1: Add failing capability consistency tests**
 
   Test that:
   - the discovery list contains the extensions currently recognized by `attachmentExt`;
   - the base parse list contains `docx`, `pdf`, `txt`, `csv`, `py`, `xlsx`, and `pptx`;
   - optional OCR formats are `png` and `jpeg`;
   - the file limit is exactly 8,388,608 bytes;
-  - `supports_ocr` is false without `AI.run` and true with a callable `AI.run` binding;
+  - `supports_ocr` is false without `AI.run` and true with a callable `AI.run` binding; OCR budget is reported as one call per PDF page;
   - the metadata reports the current legacy pagination and legacy response format.
 
-- [ ] **Step 2: Run the focused tests and verify they fail**
+- [x] **Step 2: Run the focused tests and verify they fail**
 
   Run: `node --test document/capabilities.test.mjs attachments.test.mjs`
 
   Expected: FAIL because the shared capability module and exported metadata do not yet exist.
 
-- [ ] **Step 3: Implement the capability registry**
+- [x] **Step 3: Implement the capability registry**
 
   Move the 8 MiB limit and extension definitions into `document/capabilities.mjs`. Make the existing attachment discovery and parser support checks consume these shared definitions so the metadata cannot drift independently from parser behavior. Derive base parser formats from the implemented RC1 branches; keep image formats in the optional OCR registry.
 
@@ -74,18 +74,19 @@
   - `optional_parse_extensions`;
   - `max_size_bytes`;
   - `supports_ocr` (derived from `env.AI.run`);
+  - OCR budget of one model call per PDF page;
   - `supported_block_types` (empty or legacy-compatible in P0);
   - `response_formats` (legacy only in P0);
   - `pagination` (legacy offset/limit and current per-call maximum);
   - `parser_versions`.
 
-- [ ] **Step 4: Run the focused tests and verify they pass**
+- [x] **Step 4: Run the focused tests and verify they pass**
 
   Run: `node --test document/capabilities.test.mjs attachments.test.mjs`
 
   Expected: PASS with discovery, base parser, and optional OCR capabilities reported separately.
 
-- [ ] **Step 5: Commit the task**
+- [x] **Step 5: Commit the task**
 
   ```bash
   git add document/capabilities.mjs document/capabilities.test.mjs attachments.mjs attachments.test.mjs
@@ -102,7 +103,7 @@
 - Consumes: `getDocumentCapabilities(): DocumentCapabilities`
 - Produces: MCP tool `get_document_capabilities`, with no user-supplied arguments and a read-only description.
 
-- [ ] **Step 1: Add a failing Worker test**
+- [x] **Step 1: Add a failing Worker test**
 
   Assert that:
   - `tools/list` includes `get_document_capabilities`;
@@ -111,23 +112,23 @@
   - `supports_ocr` tracks callable `AI.run` availability;
   - the result contains no Site ID, account identifier, secret, cookie, credential, or binding value.
 
-- [ ] **Step 2: Run the focused test and verify it fails**
+- [x] **Step 2: Run the focused test and verify it fails**
 
   Run: `node --test mock.test.mjs`
 
   Expected: FAIL because the tool is not registered.
 
-- [ ] **Step 3: Register the tool**
+- [x] **Step 3: Register the tool**
 
   Import `getDocumentCapabilities` and register `get_document_capabilities` with an empty input schema. Route it through the existing no-upstream public operation path so it does not trigger a Learning Platform login; the global signed-in Site owner gate still applies. Pass only a boolean OCR availability signal into the metadata builder.
 
-- [ ] **Step 4: Run the focused test and verify it passes**
+- [x] **Step 4: Run the focused test and verify it passes**
 
   Run: `node --test mock.test.mjs`
 
   Expected: PASS; existing tools and authentication behavior remain unchanged.
 
-- [ ] **Step 5: Commit the task**
+- [x] **Step 5: Commit the task**
 
   ```bash
   git add worker.mjs mock.test.mjs
@@ -145,17 +146,17 @@
 - Supported P1 block types: `heading`, `paragraph`, `table`, `list`, and `code`.
 - P0 does not make the existing parser emit this schema yet.
 
-- [ ] **Step 1: Add schema contract tests**
+- [x] **Step 1: Add schema contract tests**
 
   Assert that the schema is valid JSON, declares version `1.0`, defines required document metadata, and restricts block types to the P1 MVP set.
 
-- [ ] **Step 2: Run the focused test and verify it fails**
+- [x] **Step 2: Run the focused test and verify it fails**
 
   Run: `node --test document/content-block.schema.test.mjs`
 
   Expected: FAIL because the schema file does not exist.
 
-- [ ] **Step 3: Add the schema**
+- [x] **Step 3: Add the schema**
 
   Define:
   - `schema_version`;
@@ -166,13 +167,13 @@
   - type-specific fields for headings, paragraphs, tables, lists, and code;
   - continuation metadata for split paragraphs and tables.
 
-- [ ] **Step 4: Run the schema test and verify it passes**
+- [x] **Step 4: Run the schema test and verify it passes**
 
   Run: `node --test document/content-block.schema.test.mjs`
 
   Expected: PASS; the schema is parseable and its required fields are pinned by tests.
 
-- [ ] **Step 5: Commit the task**
+- [x] **Step 5: Commit the task**
 
   ```bash
   git add document/content-block.schema.json document/content-block.schema.test.mjs
@@ -192,17 +193,17 @@
 - Consumes: runtime MCP capability metadata and connected MCP tool descriptions.
 - Campus adapter maps the existing three attachment tools and the new capability tool without making those names mandatory for other MCP servers.
 
-- [ ] **Step 1: Add failing Skill package checks**
+- [x] **Step 1: Add failing Skill package checks**
 
   Test frontmatter name and description, one-level portable path, reference-file existence, and absence of a hard-coded parse-format allowlist in the generic Skill instructions.
 
-- [ ] **Step 2: Run the focused test and verify it fails**
+- [x] **Step 2: Run the focused test and verify it fails**
 
   Run: `node --test tests/skills/document-reading.test.mjs`
 
   Expected: FAIL because the Skill files do not exist.
 
-- [ ] **Step 3: Write the Skill**
+- [x] **Step 3: Write the Skill**
 
   The generic Skill must:
   - discover a capability tool or inspect available tool descriptions;
@@ -217,13 +218,13 @@
 
   The Campus adapter reference maps `list_homework_attachments`, `download_homework_attachment`, `parse_homework_attachment`, and `get_document_capabilities`. It documents P0's legacy offset/limit behavior and is updated in P1 when block pagination is available.
 
-- [ ] **Step 4: Run the focused test and verify it passes**
+- [x] **Step 4: Run the focused test and verify it passes**
 
   Run: `node --test tests/skills/document-reading.test.mjs`
 
   Expected: PASS; the Skill is portable and has no hard-coded format allowlist.
 
-- [ ] **Step 5: Commit the task**
+- [x] **Step 5: Commit the task**
 
   ```bash
   git add skills/document-reading
@@ -239,37 +240,37 @@
 - Verify: `projects/campus-connect/document/`
 - Verify: `projects/campus-connect/tests/skills/`
 
-- [ ] **Step 1: Make the test script discover nested tests**
+- [x] **Step 1: Make the test script discover nested tests**
 
   Change the package script from `node --test *.test.mjs` to `node --test`. The Node test runner must discover both existing root tests and new nested tests under `document/` and `tests/`.
 
-- [ ] **Step 2: Reuse the existing Campus Worker CI workflow**
+- [x] **Step 2: Reuse the existing Campus Worker CI workflow**
 
   The parent PR #7 supplies `.github/workflows/campus-connect.yml` with Node 24, `npm ci`, `npm test`, and `npm run build`. Keep that workflow; do not add a duplicate or deployment credentials.
 
-- [ ] **Step 3: Install the lockfile dependencies**
+- [x] **Step 3: Install the lockfile dependencies**
 
   Run: `npm ci`
 
   Expected: dependencies install from the committed lockfile without changing package versions.
 
-- [ ] **Step 4: Run the full regression suite**
+- [x] **Step 4: Run the full regression suite**
 
   Run: `npm test`
 
   Expected: all existing and nested new tests pass. Record the actual runner test count; do not assume the production report's historical count equals this source snapshot's count.
 
-- [ ] **Step 5: Run the Worker build**
+- [x] **Step 5: Run the Worker build**
 
   Run: `npm run build`
 
   Expected: build succeeds and reports bundle sizes. Confirm no private Hosting metadata or environment values enter `dist/`.
 
-- [ ] **Step 6: Review the diff**
+- [x] **Step 6: Review the diff**
 
   Confirm that no parser response shape changed, no private configuration was added, and no production Site was deployed.
 
-- [ ] **Step 7: Commit any test-only fixes separately**
+- [x] **Step 7: Commit any test-only fixes separately**
 
   Use a focused commit message and rerun the full test/build checks.
 
@@ -283,26 +284,26 @@
 - Consumes: the existing Campus MCP plugin and its current Site connection.
 - Produces: the same plugin updated with the `document-reading` Skill; no duplicate plugin or MCP server.
 
-- [ ] **Step 1: Inspect the existing Campus plugin binding**
+- [x] **Step 1: Inspect the existing Campus plugin binding**
 
   Identify the existing plugin/app binding and confirm it points to the existing Campus Site. Preserve its server connection, authentication, sharing, and permissions.
 
-- [ ] **Step 2: Package the Skill source**
+- [x] **Step 2: Package the Skill source**
 
   Include `skills/document-reading/SKILL.md` and its referenced files in the existing plugin update package. Do not add a public `mcp.json` containing the private Site endpoint, and do not package credentials or Hosting metadata.
 
-- [ ] **Step 3: Update the existing plugin**
+- [x] **Step 3: Update the existing plugin**
 
   Use the plugin update workflow for the existing Campus plugin. Do not create a second Campus plugin or redeploy the Site.
 
-- [ ] **Step 4: Verify Skill availability and invocation**
+- [ ] **Step 4: Verify live Skill invocation (deferred)**
 
-  Confirm the Skill is loaded by the supported client. Test a natural request such as “读取我的实验报告并总结”，and verify the Agent discovers the capability metadata and selects Campus MCP tools without requiring the user to name a tool. If the client does not support implicit Skill invocation, document the explicit activation fallback rather than claiming universal automatic invocation.
+  Plugin package files and the onboarding Skill path are verified, but the current production Site is still v47 and does not expose `get_document_capabilities`. The Skill's adapter therefore documents a safe fallback to live tool descriptions. Do not deploy the Worker as part of this task. Complete a natural-language invocation test only after the P0 Worker is separately deployed and the supported client has refreshed the plugin. If implicit invocation is unsupported, retain explicit activation instructions.
 
-- [ ] **Step 5: Record the packaging result**
+- [x] **Step 5: Record the packaging result**
 
   Record the existing plugin identity, Skill version, and test result without publishing private endpoint or account details.
 
 ## P0 Completion Gate
 
-P0 is complete only when capability metadata, Skill files, schema contract, all regression tests, and Worker build pass. P0 does not include production deployment. P1 cannot begin until this plan's interfaces and tests are accepted.
+P0 source implementation and plugin packaging are complete when capability metadata, Skill files, schema contract, regression tests, and Worker build pass. Current source CI: 69/69 tests and Worker build passed. The existing Campus plugin was updated to version 1.0.2; its original `.app.json` binding was preserved. Live Skill invocation and `get_document_capabilities` against production remain deferred because the production Site is still v47. Production deployment requires a separate release decision. P1 can begin after this plan's interfaces and tests are accepted.
