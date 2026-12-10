@@ -49,11 +49,11 @@ export function getDocumentCapabilities(env = {}) {
       offset_max: 10000,
     },
     parser_versions: {...DOCUMENT_PARSER_REGISTRY},
-    optional_parser_versions: {...OPTIONAL_PARSER_REGISTRY},
+    optional_parser_versions: supportsOcr ? {...OPTIONAL_PARSER_REGISTRY} : {},
     ocr: {
       available: supportsOcr,
       requires_explicit_request: true,
-      max_calls_per_page: 5,
+      max_calls_per_page: 1,
     },
   };
 }
