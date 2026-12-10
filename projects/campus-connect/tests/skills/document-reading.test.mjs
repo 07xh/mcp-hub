@@ -67,6 +67,8 @@ test('Campus adapter maps the real tools and preserves authorization boundaries'
     'parse_homework_attachment',
   ]) assert.ok(adapter.includes(tool), tool);
   assert.match(adapter, /signed-in|owner gate|所有者/);
+  assert.match(adapter, /production Site is still v47/i);
+  assert.match(adapter, /Until the P0 Worker code is separately deployed/i);
   assert.match(adapter, /next_offset/);
   assert.match(adapter, /ocr=true/);
 });
