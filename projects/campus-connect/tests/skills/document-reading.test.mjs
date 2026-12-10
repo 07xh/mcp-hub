@@ -20,6 +20,8 @@ test('document-reading Skill has portable frontmatter and a discovery-focused de
   assert.match(description ?? '', /^Use when\b/);
   assert.ok((description ?? '').length <= 500);
   assert.ok(skill.split('\n').length < 500);
+  assert.match(skill, /references\/campus-adapter\.md/);
+  assert.match(skill, /references\/content-block-v1\.md/);
 });
 
 test('generic Skill discovers actual parser capabilities instead of hard-coding file formats', async () => {
