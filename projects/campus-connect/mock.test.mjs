@@ -105,8 +105,28 @@ const rpc = (method,params,authorized=true,values=env) => worker.fetch(new Reque
 test('MCP discovery and strict read-only allowlist',async () => {
   assert.deepEqual((await rpc('server/discover')).result.supportedVersions,['2026-07-28']);
   const tools = (await rpc('tools/list')).result.tools;
-  assert.equal(tools.length,24);
+  assert.equal(tools.length,25);
   assert.ok(tools.every(t=>t.annotations.readOnlyHint));
+  const capabilityTool=tools.find(tool=>tool.name==='get_document_capabilities');
+  assert.ok(capabilityTool);
+  assert.deepEqual(capabilityTool.inputSchema.properties,{});
+  assert.deepEqual(capabilityTool.inputSchema.required,[]);
+  assert.equal((await rpc('tools/call',{name:'get_document_capabilities'},false,{ALLOWED_USER_IDS:'mock-user'})).error.code,-32001);
+  const noAi=await rpc('tools/call',{name:'get_document_capabilities'},true,{ALLOWED_USER_IDS:'mock-user'});
+  assert.equal(noAi.result.isError,undefined);
+  const metadata=JSON.parse(noAi.result.content[0].text);
+  assert.deepEqual(metadata.parse_supported_extensions,['docx','pdf','txt','csv','py','xlsx','pptx']);
+  assert.deepEqual(metadata.optional_parse_extensions,[]);
+  assert.equal(metadata.max_size_bytes,8*1024*1024);
+  assert.equal(metadata.supports_ocr,false);
+  assert.equal(metadata.ocr.requires_explicit_request,true);
+  assert.doesNotMatch(JSON.stringify(metadata),/mock-phone|mock-password|MOCK-SESSION|ALLOWED_USER_IDS/);
+  const withAi=await rpc('tools/call',{name:'get_document_capabilities'},true,{
+    ALLOWED_USER_IDS:'mock-user',AI:{run:async()=>({response:'ok'})},
+  });
+  const aiMetadata=JSON.parse(withAi.result.content[0].text);
+  assert.equal(aiMetadata.supports_ocr,true);
+  assert.deepEqual(aiMetadata.optional_parse_extensions,['png','jpeg']);
   const parser=tools.find(tool=>tool.name==='parse_homework_attachment');
   assert.equal(parser.inputSchema.properties.ocr.type,'boolean');
   assert.ok(!parser.inputSchema.required.includes('ocr'));

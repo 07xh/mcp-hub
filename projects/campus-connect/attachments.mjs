@@ -2,12 +2,12 @@ import {homeworkTree, homeworkNodes, homeworkText, renderedHomeworkHeading} from
 import {decode, CampusError} from './shared.mjs';
 import {getDocumentProxy, extractImages} from 'unpdf';
 import {createOfficeZip, parsePptx, parseXlsx, decodeXml, decodeOfficeXml} from './office.mjs';
+import {ATTACHMENT_EXTENSION_PATTERN as attachmentExt, ATTACHMENT_LIMIT_BYTES as attachmentLimit,
+  OFFICE_PARSER_EXTENSIONS, OPTIONAL_PARSE_EXTENSIONS, PARSE_SUPPORTED_EXTENSIONS, TEXT_LINE_EXTENSIONS} from './document/capabilities.mjs';
 
-const attachmentLimit = 8 * 1024 * 1024;
 const attachmentPageOrigins = new Set(['https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com','https://mooc1-1.chaoxing.com']);
 const attachmentFileOrigins = new Set(['https://d0.cldisk.com','https://d1.cldisk.com','https://pan-yz.cldisk.com','https://d0.ananas.chaoxing.com','https://d1.ananas.chaoxing.com']);
 const attachmentFail = message => { throw new CampusError(message); };
-const attachmentExt = /\.(docx|pdf|doc|xlsx?|pptx?|txt|zip|rar|png|jpe?g|csv|py)$/i;
 
 export function attachmentTarget(value, base) {
   try {
@@ -204,12 +204,12 @@ export async function readAttachmentBytes(response, file) {
     attachmentFail('学习通返回的文件与附件格式不符。');
   }
   const zipMagic = magic.startsWith('PK\x03\x04');
-  if (['docx','xlsx','pptx'].includes(expected) && !zipMagic) attachmentFail('学习通返回的 Office 文件与附件格式不符。');
+  if (OFFICE_PARSER_EXTENSIONS.includes(expected) && !zipMagic) attachmentFail('学习通返回的 Office 文件与附件格式不符。');
   const pngMagic = bytes.length >= 8 && bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4e && bytes[3]===0x47 &&
     bytes[4]===0x0d && bytes[5]===0x0a && bytes[6]===0x1a && bytes[7]===0x0a;
   const jpegMagic = bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff;
-  const format = magic.startsWith('%PDF-') ? 'pdf' : zipMagic && ['docx','xlsx','pptx'].includes(extension) ? extension :
-    pngMagic ? 'png' : jpegMagic ? 'jpeg' : ['txt','csv','py'].includes(extension) ? extension : null;
+  const format = magic.startsWith('%PDF-') ? 'pdf' : zipMagic && OFFICE_PARSER_EXTENSIONS.includes(extension) ? extension :
+    pngMagic ? 'png' : jpegMagic ? 'jpeg' : TEXT_LINE_EXTENSIONS.includes(extension) ? extension : null;
   return {bytes,name,format};
 }
 function decodeAttachmentName(value) {
@@ -319,6 +319,9 @@ async function runOcr(ai, bytes, mime) {
 export async function parseAttachment(file, offset, limit, options = {}) {
   const ocrRequested = options.ocr === true;
   const ai = options.ai;
+  if (!PARSE_SUPPORTED_EXTENSIONS.includes(file.format) && !OPTIONAL_PARSE_EXTENSIONS.includes(file.format)) {
+    attachmentFail('当前不支持该附件格式；可解析 DOCX、PDF、TXT、CSV、PY、XLSX、PPTX，图片 OCR 需单独配置。');
+  }
   if (file.format==='docx') {
     const xml = await documentXml(file.bytes);
     const blocks = docxBlocks(xml);
@@ -335,7 +338,7 @@ export async function parseAttachment(file, offset, limit, options = {}) {
     try { return {...await parsePptx(file.bytes,offset,limit),name:file.name}; }
     catch (error) { attachmentFail(error instanceof Error?error.message:'PPTX 无法解析。'); }
   }
-  if (['png','jpeg'].includes(file.format)) {
+  if (OPTIONAL_PARSE_EXTENSIONS.includes(file.format)) {
     if (!ocrRequested) return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_not_requested'};
     if (!ai || typeof ai.run!=='function') return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_not_configured'};
     try {
@@ -343,7 +346,7 @@ export async function parseAttachment(file, offset, limit, options = {}) {
       return {name:file.name,format:file.format,unit:'image',total:1,offset,items:text?[{number:1,text,truncated:false}]:[],next_offset:null,status:text?'ok':'no_text',ocr_used:Boolean(text)};
     } catch { return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_failed',ocr_used:false}; }
   }
-  if (['txt','csv','py'].includes(file.format)) {
+  if (TEXT_LINE_EXTENSIONS.includes(file.format)) {
     const [first,second] = file.bytes;
     const encoding = first===0xff && second===0xfe ? 'utf-16le' : first===0xfe && second===0xff ? 'utf-16be' : 'utf-8';
     let value;
