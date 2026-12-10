@@ -72,31 +72,7 @@ function pdfFixture() {
     'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n');
 }
 function pdfImageFixture() {
-  const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAQACADASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAABAYCAwUH/8QAJBAAAgICAgICAgMAAAAAAAAAAQIDBBESBSEABhQxExUiMjP/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A6lc52OrZnhio27nxlDWHrqpEWRnBywJOO8KCcY67Ga4vZaliRWrwWJqbSrCLsaqYd2wAP7bHsgZC4BP30cQmo8tUvX5eMFR0vssjGxIymGQIseQAp3GqKcZXsHvvobg+C5P1+lBw1GWv+ugl3Wd2Jm0LbMmmuDklhtt0D9ZHgGVfY4bVyOD4VqFJrM1WKeQJpJJEXDAYYsP83IyB0PNjxc471qajfr3fy7SLdtyyq07sgjleRlKIf4q42QHAH2/Zz2x+B//Z','base64');
-  const content=Buffer.from('q 32 0 0 16 0 0 cm /Im0 Do Q');
-  const image=Buffer.concat([
-    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
-    jpeg,
-    Buffer.from('\nendstream'),
-  ]);
-  const objects=[
-    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
-    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 32 16] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
-    image,
-    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`),content,Buffer.from('\nendstream')]),
-  ];
-  const chunks=[Buffer.from('%PDF-1.4\n')];
-  const offsets=[0];
-  let length=chunks[0].length;
-  for (const [i,object] of objects.entries()) {
-    offsets.push(length);
-    const prefix=Buffer.from(`${i+1} 0 obj\n`),suffix=Buffer.from('\nendobj\n');
-    chunks.push(prefix,object,suffix);
-    length+=prefix.length+object.length+suffix.length;
-  }
-  const xref=Buffer.from(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`);
-  return new Uint8Array(Buffer.concat([...chunks,xref]));
+  return new Uint8Array(Buffer.from('JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL0JpdHNQZXJDb21wb25lbnQgOCAvQ29sb3JTcGFjZSAvRGV2aWNlUkdCIC9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRENURGVjb2RlIF0gL0hlaWdodCAxNiAvTGVuZ3RoIDU4NSAvU3VidHlwZSAvSW1hZ2UgCiAgL1R5cGUgL1hPYmplY3QgL1dpZHRoIDMyCj4+CnN0cmVhbQpzNElBMCEiX2FsOE9gW1whPDwqIyEhKiciczRbTkAhIiZyOSNSOlBAI1JDXEQkNDcuTihfQC9kJTFYQm4oKGhCLishaTBWKyFNalQubFQrLi41V0lzK3R1OzsxY1tXXTUhQzhGNnFLYS44MmlbcTQ5KyU4Nk5JTiUkUCFVVSoiV1okNCIpOiQ0JCxNYzQkLE1jNCQsTWM0JCxNYzQkLE1jNCQsTWM0JCxNYzQkLE1jNCQsTWM0JCxNYzQkLE1jNCQsTWM0JDNKWCEiZko6Ji0qZ1QhP3FMRiZITXRHIVdVKDwpI3NYPCFzJkIlenohISEtKyFXclQyczI0bV8mLSliNSFXaUUpIVdyRSZ6ISEqLSciOyk3TStUTV1cMGJZOUcxLEpzSyEjLEc3enp6enMyNG1PJkhNazN6enohISomUSEiOHIxISEzYDcmSEcjcWw7cCF1bEloYUdXOCJsUVBWbjYhV15LdS1fOTJtVDQyUVNoTms2MTMwNGgrbDc7RDxvUltacFJNbTk6TEdBSTdEW2A+Wlg2SnJPT2REUkIsYj5jMCg/OCw/I148N2A/JmksaGIjZE5GalZmQV5jYGBLQmtuIkk2VCReOjhbOmlPb3FZUFJIL2guTG1YRCR0MSVWUlNXNEw+LWVcZWprNyU/WG5pQGFQY2hvVGgyPzE8W20pOVVsbixOMEduOTpyN202XmQuOmJkYzknVVNVT0tvNmJJITFOZ3AzdFVtIi42KDdULCVsTVJfPT9eYFJMSmNZUyU4czRJfj5lbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwKL0NvbnRlbnRzIDggMCBSIC9NZWRpYUJveCBbIDAgMCAzMiAxNiBdIC9QYXJlbnQgNyAwIFIgL1Jlc291cmNlcyA8PAovRm9udCAxIDAgUiAvUHJvY1NldCBbIC9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUkgXSAvWE9iamVjdCA8PAovRm9ybVhvYi4xYWEwN2RkYTg1OWZkMjRmYTVkYjIxMTU4ZjNjZTk4ZCAzIDAgUgo+Pgo+PiAvUm90YXRlIDAgL1RyYW5zIDw8Cgo+PiAKICAvVHlwZSAvUGFnZQo+PgplbmRvYmoKNSAwIG9iago8PAovUGFnZU1vZGUgL1VzZU5vbmUgL1BhZ2VzIDcgMCBSIC9UeXBlIC9DYXRhbG9nCj4+CmVuZG9iago2IDAgb2JqCjw8Ci9BdXRob3IgKGFub255bW91cykgL0NyZWF0aW9uRGF0ZSAoRDoyMDI2MTIxMDEzMjcyMyswMCcwMCcpIC9DcmVhdG9yIChhbm9ueW1vdXMpIC9LZXl3b3JkcyAoKSAvTW9kRGF0ZSAoRDoyMDI2MTIxMDEzMjcyMyswMCcwMCcpIC9Qcm9kdWNlciAoUmVwb3J0TGFiIFBERiBMaWJyYXJ5IC0gXChvcGVuc291cmNlXCkpIAogIC9TdWJqZWN0ICh1bnNwZWNpZmllZCkgL1RpdGxlICh1bnRpdGxlZCkgL1RyYXBwZWQgL0ZhbHNlCj4+CmVuZG9iago3IDAgb2JqCjw8Ci9Db3VudCAxIC9LaWRzIFsgNCAwIFIgXSAvVHlwZSAvUGFnZXMKPj4KZW5kb2JqCjggMCBvYmoKPDwKL0ZpbHRlciBbIC9BU0NJSTg1RGVjb2RlIC9GbGF0ZURlY29kZSBdIC9MZW5ndGggMTI2Cj4+CnN0cmVhbQpHYXBBLlltcyNRJ0xxJ1s1L21PKUQvWmkzLltWY00lYj5aQ1BEOGZSI11jKGFJMTVfY24kYERfLDRycmFNalY9VTNRKTRrVW0hOypkSkM+SmEpVzFuPVZbaUYpTmJfXVMmTXQvXVdARlBMS25cQylbKFNfUjZXXEROPltFfj5lbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA5CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDA2MSAwMDAwMCBuIAowMDAwMDAwMDkyIDAwMDAwIG4gCjAwMDAwMDAxOTkgMDAwMDAgbiAKMDAwMDAwMDk3MCAwMDAwMCBuIAowMDAwMDAxMjI0IDAwMDAwIG4gCjAwMDAwMDEyOTIgMDAwMDAgbiAKMDAwMDAwMTU1MyAwMDAwMCBuIAowMDAwMDAxNjEyIDAwMDAwIG4gCnRyYWlsZXIKPDwKL0lEIApbPDAyNDY4OGRhMGYyMzVjNTE3MWE3ZGI5YjA1N2NkODVmPjwwMjQ2ODhkYTBmMjM1YzUxNzFhN2RiOWIwNTdjZDg1Zj5dCiUgUmVwb3J0TGFiIGdlbmVyYXRlZCBQREYgZG9jdW1lbnQgLS0gZGlnZXN0IChvcGVuc291cmNlKQoKL0luZm8gNiAwIFIKL1Jvb3QgNSAwIFIKL1NpemUgOQo+PgpzdGFydHhyZWYKMTgyOAolJUVPRgo=','base64'));
 }
 
 test('attachment discovery is scoped to visible question or student answer content',()=>{
