@@ -1,0 +1,57 @@
+name: MCP Hub Registry Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "registry/**"
+      - "scripts/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "projects/README.md"
+      - ".github/workflows/registry-validation.yml"
+  pull_request:
+    paths:
+      - "registry/**"
+      - "scripts/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "projects/README.md"
+      - ".github/workflows/registry-validation.yml"
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Registry and project status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validator dependency
+        run: python -m pip install --disable-pip-version-check "PyYAML==6.0.2"
+
+      - name: Run validator unit tests
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Validate registries, links, and live GitHub project status
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/validate_registry.py --check-live

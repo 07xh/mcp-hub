@@ -306,15 +306,24 @@ mcp-hub/
 ├── README.md
 ├── CHANGELOG.md
 ├── .gitignore
+├── .github/
+│   └── workflows/
+│       ├── 12306-rail-engine.yml
+│       └── registry-validation.yml
+├── scripts/
+│   ├── validate_registry.py
+│   └── test_validate_registry.py
 ├── registry/
 │   ├── README.md
 │   ├── mcp-sites.yaml
 │   ├── third-party-mcp.yaml
-│   └── connectors.yaml
+│   ├── connectors.yaml
+│   └── projects.yaml
 ├── docs/
 │   ├── architecture.md
 │   ├── security.md
 │   ├── integration-guide.md
+│   ├── automation.md
 │   ├── campus-connect-v39.md
 │   ├── campus-connect-v39-audit.md
 │   ├── campus-connect-v39-fixed.md
@@ -334,6 +343,7 @@ mcp-hub/
 - `registry/mcp-sites.yaml`：自建 MCP Site 目录。
 - `registry/third-party-mcp.yaml`：第三方 MCP 服务目录。
 - `registry/connectors.yaml`：应用和工具连接器目录。
+- `registry/projects.yaml`：Hub 内精选源码模块及需要跟踪的外部 GitHub 项目状态。
 - `docs/`：架构、安全、接入维护说明，以及各集成的审查报告。
 - `projects/`：经过来源与安全审查的独立可复用源码模块；不存放完整私有 Site 源码。
 - `templates/`：新增集成时使用的模板。
@@ -378,8 +388,31 @@ mcp-hub/
 3. 更新对应 YAML 文件，记录能力范围、状态和核验日期。
 4. 对未授权、未测试或暂不可用的模块明确说明。
 5. 检查提交差异，确保没有密钥、私有地址或个人数据。
+6. 如涉及精选源码模块或外部 GitHub 项目，同步更新 `registry/projects.yaml` 和对应状态文档。
+7. 提交后等待 Registry Validation 工作流完成；若外部 PR 状态已变化，先核对并更新记录。
 
 详细流程见[接入维护指南](docs/integration-guide.md)，状态定义见[Registry 维护规范](registry/README.md)。
+
+## 八、自动校验与项目状态检查
+
+仓库已配置 GitHub Actions：`.github/workflows/registry-validation.yml`。
+
+- Push / Pull Request 修改 Registry、脚本、README 或文档时自动运行。
+- 每天北京时间 **09:00** 定时核对一次外部 GitHub 项目状态，也支持手动触发。
+- 校验 YAML 格式、必填字段、状态枚举、重复 ID、验证证据和明显凭据模式。
+- 检查 README 中已登记集成是否有索引，并验证 Markdown 本地链接、项目目录和状态文档。
+- 通过只读 GitHub API 检查登记项目的默认分支，以及被跟踪 PR 的 Open/Closed、Draft、目标分支和来源分支；发现状态漂移时让 Actions 失败并给出差异。
+- 不自动改写 Registry、不合并 PR、不部署 MCP，也不探测私有 Site。GitHub 元数据检查不等于生产服务健康检查。
+
+本地也可运行：
+
+```bash
+python -m pip install PyYAML==6.0.2
+python -m unittest discover -s scripts -p 'test_*.py' -v
+python scripts/validate_registry.py
+```
+
+需要同时检查外部 GitHub 项目时，运行 `python scripts/validate_registry.py --check-live`（CI 会自动提供只读 `GITHUB_TOKEN`）。详细说明见[自动校验文档](docs/automation.md)。
 
 ## 许可证
 

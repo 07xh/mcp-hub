@@ -9,6 +9,12 @@
 - MCP Hub 的范围扩展为“集成目录 + 精选可复用源码模块”，但不收录完整私有 MCP Site 源码；12306 算法模块尚未接入生产 Site。
 - 增加该模块的独立 GitHub Actions 测试工作流，并记录来源、许可和安全边界；未提交 APK、libapp.so、密钥、Cookie、HAR 或私有部署配置。
 
+- 新增 `registry/projects.yaml`，分别登记 Hub 内精选源码模块和外部 GitHub 项目；跟踪 B站学习助手仓库的默认分支及 PR #1/#2/#3 状态。
+- 新增 `scripts/validate_registry.py`，校验 YAML 结构、必填字段、状态枚举、重复 ID、README 索引、本地 Markdown 链接、项目目录及明显凭据模式。
+- 新增 `scripts/test_validate_registry.py`，覆盖有效 Registry、非法状态和外部 PR 状态漂移；3 项单元测试通过。
+- 新增 `registry-validation.yml`：Push / Pull Request 自动检查，每日北京时间 09:00 核对外部 GitHub 仓库和 PR，也支持手动触发。
+- 新增 `docs/automation.md` 和 Registry 项目目录规范；CI 使用只读 GitHub Token，不自动修改项目、合并 PR 或部署私有 Site。
+
 # 更新日志
 
 ## 2026-12-09

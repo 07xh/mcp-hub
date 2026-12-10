@@ -1,0 +1,39 @@
+schema_version: 1
+updated_at: "2026-12-10"
+secrets_stored_here: false
+
+items:
+  - id: "12306-rail-engine-adapter"
+    name: "12306 Rail Engine Adapter"
+    source: "local"
+    path: "projects/12306-rail-engine"
+    status: "archived-and-tested"
+    production_status: "not-integrated"
+    status_document: "projects/12306-rail-engine/README.md"
+    summary: "v0.1.7 独立只读 TypeScript 行程算法模块；源码归档与离线测试通过，尚未接入生产 12306 MCP Site。"
+
+  - id: "bilibili-study-mcp"
+    name: "B站学习助手 Python MCP"
+    source: "github"
+    repository: "07xh/bilibili-study-mcp"
+    default_branch: "main"
+    status: "active"
+    production_status: "separate-site-worker"
+    status_document: "docs/bilibili-study-mcp-status.md"
+    summary: "独立 Python MCP 仓库与 ChatGPT 私有 Worker v5 分开维护；Python PR 尚未部署到该 Site。"
+    tracked_pull_requests:
+      - number: 1
+        state: "open"
+        draft: false
+        base_branch: "main"
+        head_branch: "feat/subtitle-track-selection"
+      - number: 2
+        state: "open"
+        draft: true
+        base_branch: "feat/subtitle-track-selection"
+        head_branch: "feat/dm-view-native-subtitles"
+      - number: 3
+        state: "open"
+        draft: true
+        base_branch: "feat/dm-view-native-subtitles"
+        head_branch: "feat/account-readonly"
