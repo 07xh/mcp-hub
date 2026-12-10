@@ -353,7 +353,7 @@ mcp-hub/
 ### 精选可复用源码模块
 
 - **12306 Rail Engine Adapter v0.1.7**：位于 `projects/12306-rail-engine/`，是独立、只读的 TypeScript 行程算法模块，包含源码、44 项自动化测试和集成说明。
-- **Campus Attachment Intelligence v0.1.0**：位于 `projects/campus-attachment-intelligence/`，提供 DOCX/PDF/CSV/TXT/PY 结构化归一、语义区域提示、ContentBlock 校验和有序 Word 回填计划；24 项 Node.js 测试通过，尚未接入私有校园通生产 Site。
+- **Campus Attachment Intelligence v0.1.0**：位于 `projects/campus-attachment-intelligence/`，提供 DOCX/PDF/CSV/TXT/PY 结构化归一、语义区域提示、ContentBlock 校验和有序 Word 回填计划；27 项 Node.js 测试通过，尚未接入私有校园通生产 Site。
 - 当前只完成源码归档与离线测试，**尚未合并或部署到生产 12306 MCP Site**；生产工具接口和站点状态不因本次提交而改变。
 - 该模块为 clean-room 独立实现，不包含 AstroRail 原始 APK、`libapp.so`、专有资源、登录凭据或证书绕过代码。尚未证明的字段映射和全局最优性仍明确标记为未完成。
 
