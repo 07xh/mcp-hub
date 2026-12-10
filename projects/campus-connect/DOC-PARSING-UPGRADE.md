@@ -21,7 +21,12 @@
 
 ## 测试状态
 
-- 新增覆盖 XLSX 共享字符串/内联字符串/公式、PPTX 幻灯片/表格、DOCX 表格行、CSV 引号与跨行字段、图片 OCR opt-in 的测试。
-- 在离线环境下使用临时 `unpdf` 测试替身运行 `node --test *.test.mjs`：53 项通过。此结果验证了其余 Worker 与 Office 解析逻辑，但 PDF 测试替身只模拟文本层返回，**不能替代真实 `unpdf@3.0.0` 集成测试**。
-- 使用 `openpyxl`、`python-pptx`、`python-docx` 生成的真实 XLSX/PPTX/DOCX 样本完成离线冒烟测试：工作表数据/公式、幻灯片文字/表格、Word 段落/表格均可读。该样本验证不等于学习通真实附件验收。
-- `npm ci` 在当前环境超时，未获得真实依赖；`npm run build` 已尝试，但因 `esbuild` 未安装而失败。因此本候选版尚未达到生产部署门槛。部署前必须在可安装锁定依赖的 Node 24 环境重新执行 `npm ci`、`npm test`、`npm run build`，再用真实 DOCX/PDF/XLSX/PPTX/扫描 PDF 样本验收。
+- GitHub Actions 实际依赖 CI：Run [#48547099969](https://github.com/07xh/mcp-hub/actions/runs/48547099969) 在 Node 24 下完成，`npm ci`、`npm test`、`npm run build` 均成功。
+- 使用锁定的真实依赖执行 `npm test`：53 项通过，0 失败；不再使用临时 `unpdf` 替身作为本轮 CI 依据。
+- Worker 构建成功：`dist/server/index.js` 为 2,422,410 bytes，gzip 后 773,900 bytes。
+- CI 日志仍出现非阻断提示：`TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`，以及依赖的 Node API 弃用警告。测试与构建均通过，但 PDF 字体路径提示需要在真实 PDF 样本验收前继续调查。
+- 尚未完成学习通真实 DOCX/PDF/XLSX/PPTX 和扫描 PDF 差分验收；CI 通过不等于真实附件效果验收，也不等于生产部署。
+
+## 当前发布状态
+
+RC1 源码已提交到公开仓库分支 `feat/campus-v47-doc-parsing-rc1`，对应 Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)。私有生产 Site 仍运行 v47 原部署；OCR 还需要单独确认/配置 `AI` binding，默认关闭。

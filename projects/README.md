@@ -9,6 +9,6 @@
 
 ## 项目索引
 
-- **校园通 MCP v47**：[查看源码归档](campus-connect/README.md)。当前生产部署保留在原私有 Site；文档解析升级 RC1 在 `feat/campus-v47-doc-parsing-rc1` 分支开发，尚未部署。
+- **校园通 MCP v47**：[查看源码归档](campus-connect/README.md)。当前生产部署保留在原私有 Site；文档解析升级 RC1 在 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 开发；Node 24 CI 的 53 项测试和构建通过，真实附件验收与生产部署仍待完成。
 
 - **B站学习助手**：[07xh/bilibili-study-mcp](https://github.com/07xh/bilibili-study-mcp) 是独立维护的完整 MCP 项目，不复制到本目录。Hub 只记录线上 Site、Python 主分支和未合并 PR 的交付状态，见 [状态与验收记录](../docs/bilibili-study-mcp-status.md)。
