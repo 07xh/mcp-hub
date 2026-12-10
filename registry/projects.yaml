@@ -20,7 +20,7 @@ items:
     status: "active"
     production_status: "separate-site-worker"
     status_document: "docs/bilibili-study-mcp-status.md"
-    summary: "独立 Python MCP 仓库与 ChatGPT 私有 Worker v5 分开维护；Python PR 尚未部署到该 Site。"
+    summary: "独立 Python MCP 仓库和 ChatGPT 私有 Worker v8 分开维护，各自记录发布和验收状态。"
     tracked_pull_requests:
       - number: 1
         state: "open"

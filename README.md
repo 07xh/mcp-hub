@@ -17,7 +17,7 @@
 |---|---|---|---|
 | [12306助手](#1-12306助手) | 自建 MCP Site | 已部署 | 部分验证 |
 | [校园通](#2-校园通) | 自建 MCP Site | 已部署 | 私有生产 Site v47；47 项回归与构建通过 |
-| [B站学习助手](#7-b站学习助手) | 自建 MCP Site | 已部署 | Worker v5；字幕导入通过，原生字幕仍待线上集成 |
+| [B站学习助手](#7-b站学习助手) | 自建 MCP Site | 已部署 | Worker v8；BCC 导入通过，样本在线读取遇到 HTTP 412 |
 | [万有引擎（EveryInfra）](#3-万有引擎everyinfra) | 第三方 MCP 服务 | 已连接 | 已实际使用 |
 | [GitHub](#4-github连接器) | 应用连接器 | 已连接 | 已验证 |
 | [滴答清单（TickTick）](#5-滴答清单ticktick连接器) | 应用连接器 | 已连接 | 已实际使用 |
@@ -255,24 +255,23 @@ Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结�
 
 ### 7. B站学习助手
 
-**定位：B站公开视频与课程视频的字幕学习助手。当前 ChatGPT 私有 Site 已部署 Worker v5；另有独立 Python MCP 项目维护在公开 GitHub 仓库。**
+**定位：B站公开视频与课程视频的字幕学习助手。当前 ChatGPT 私有 Site 已部署 Worker v8；另有独立 Python MCP 项目维护在公开 GitHub 仓库。**
 
-**线上私有 Site（Worker v5）**
-- Worker 提交：`54c517f`；原有 10 项工具保留。
-- 已增加字幕轨道 ID 选择和分页；8 项 Worker 测试通过。
-- 线上 MCP 已成功解析带时间戳的字幕导入示例。
-- 对一高数公开视频进行线上直接读取时曾收到 B 站 HTTP 412；当前 Worker v5 尚未集成下文的 `dm-view` 原生字幕读取分支。
+**线上私有 Site（Worker v8）**
+- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。
+- 离线字幕导入支持 SRT、WebVTT 和 BCC JSON，输入上限为 120,000 字符。线上已验证 BCC 导入。
+- 本机运行 v8 Worker，从公开视频 `BV1Y2DGYoEEw` P1 免登录读取 1,296 段字幕。线上 Site 对同一视频的元数据请求返回 HTTP 412，尚未到达字幕接口。
 
 **独立 Python MCP 项目**
 - 源码仓库：[07xh/bilibili-study-mcp](https://github.com/07xh/bilibili-study-mcp)，与私有 Site 分开维护，不把本机 HTTP 原型误认为已部署的远程 Site。
 - `main` 当前为 v0.6.0，注册 14 项工具；Python 3.11、3.12、3.13 各 83 项测试通过，stdio 和本机 Streamable HTTP 集成通过。
 - [PR #1](https://github.com/07xh/bilibili-study-mcp/pull/1) 增加字幕轨道 ID 选择，84 项测试通过，尚未合并。
 
-**原生 AI 字幕实测（尚未进入线上 Worker）**
+**独立 Python 项目的原生 AI 字幕实测**
 - [PR #2](https://github.com/07xh/bilibili-study-mcp/pull/2) 为独立 Python MCP 接入匿名 `dm-view` 原生字幕读取，当前为 Draft，93 项测试通过。
 - 对公开视频 `BV1Y2DGYoEEw` 的 P1 分 P 完成匿名读取，取得 1296 段原生 AI 字幕；与万有引擎字幕结果逐段对照，1296/1296 段文字及起止时间一致。
 - 这证明两种读取结果在该样本上完全一致，不代表字幕相对音频没有识别错误，也不证明第三方服务内部具体使用了哪条接口。
-- PR #2 仍待合并和 Python 客户端端到端、多 P 验收；生产 Worker v5 未部署该改动。
+- PR #2 仍待合并及 Python 客户端端到端、多 P 验收。
 
 **账号收藏与点赞只读能力**
 - [PR #3](https://github.com/07xh/bilibili-study-mcp/pull/3) 为 Python MCP 增加扫码登录、本人收藏夹/收藏视频和最近点赞视频的只读读取，106 项自动化测试通过。

@@ -54,15 +54,16 @@ items:
     capabilities:
       - "保留原有 10 项线上工具，提供公开视频学习相关查询"
       - "字幕轨道 ID 选择与分页读取"
-      - "解析用户提供的带时间戳字幕导入内容"
+      - "可显式选择匿名 dm-view 查找原生字幕轨道"
+      - "导入 SRT、WebVTT 和 BCC JSON 字幕，保留时间戳"
     verification:
       status: "partially-verified"
       last_checked: "2026-12-10"
-      evidence: "线上 Worker v5（提交 54c517f）已部署，8 项 Worker 测试通过；线上 MCP 成功解析带时间戳的字幕导入示例。独立 Python PR #2 已对 BV1Y2DGYoEEw P1 完成匿名 dm-view 实测，取得 1296 段原生 AI 字幕，并与万有引擎结果逐段比对，1296/1296 段文字和起止时间一致；该实现尚未部署到线上 Worker。"
+      evidence: "线上 Worker v8（提交 c9dba0f）已部署，17 项本地测试和构建通过；线上 BCC 导入通过。本机运行 v8 Worker，通过匿名 dm-view 从 BV1Y2DGYoEEw P1 读到 1296 段原生 AI 字幕。"
       limitations:
-        - "当前线上 Worker v5 尚未集成 dm-view 原生字幕读取；一次公开视频直接读取返回 HTTP 412。"
+        - "线上 v8 对同一视频的元数据请求返回 HTTP 412，未进入字幕轨道查询。"
         - "独立 Python 仓库的 PR #1、PR #2 和 PR #3 尚未合并；PR 分支测试不能作为线上 Worker 验收证据。"
         - "PR #3 的扫码登录、本人收藏夹和最近点赞视频读取仍未完成真实账号扫码端到端验收，也未部署；仅计划只读，不包含点赞、投币或收藏写操作。"
         - "B站字幕与第三方结果一致不代表转写内容相对原始音频无误；平台拒绝访问时不自动切换端点规避限制。"
     secrets_stored_here: false
-    notes: "独立 Python MCP 源码见 https://github.com/07xh/bilibili-study-mcp；PR #1/#2/#3 和生产 Worker v5 的差异见 docs/bilibili-study-mcp-status.md。不得在公开 Hub 保存 Cookie、SESSDATA、私有 Site 地址或账号数据。"
+    notes: "独立 Python MCP 源码见 https://github.com/07xh/bilibili-study-mcp；PR #1/#2/#3 和生产 Worker v8 的验收情况见 docs/bilibili-study-mcp-status.md。不得在公开 Hub 保存 Cookie、SESSDATA、私有 Site 地址或账号数据。"
