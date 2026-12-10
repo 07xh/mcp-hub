@@ -1,6 +1,6 @@
 # 校园通 MCP v47
 
-此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。当前开发分支加入文档解析升级 RC1 候选（Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)）；Node 24 下真实依赖 CI 已通过（56/56 测试及 Worker 构建）。学习通真实 DOCX/PY/CSV/TXT 样本与补充 Office 样本已完成差分；真实 PDF 的 Worker 解析、扫描件 OCR 和 DOCX 内嵌图片读取仍未验收。生产 Site 仍以原 v47 部署为准。
+此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。当前开发分支加入文档解析升级 RC1 候选（Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)）；Node 24 下真实依赖 CI 已通过（56/56 测试及 Worker 构建）。学习通真实 DOCX/PY/CSV/TXT 样本与补充 Office 样本已完成差分；真实 PDF 的 Worker 解析和 DOCX 内嵌图片读取仍未验收；扫描件仅标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。生产 Site 仍以原 v47 部署为准。
 
 面向站点所有者的学习通只读查询。部署目标为 ChatGPT Sites 的 Cloudflare Worker。Sites 原生部署产物为 JavaScript ES 模块，无法直接启动上游 Python 3.10+、requests、PyCryptodome 与 FastMCP 的进程。保留原始 HTTP 客户端及 MIT 许可证作为移植来源，Worker 不加载 Python 文件。若使用原版客户端，需单独的受支持 Python 进程和 HTTPS 托管，并为私有 Site 与该服务建立鉴权；本站采用原生 Worker，无需额外服务器。
 

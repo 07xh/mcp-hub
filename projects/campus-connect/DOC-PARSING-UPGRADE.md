@@ -7,7 +7,7 @@
 - 新增 `office.mjs`：原生 Worker ZIP/OOXML 读取器，支持 Store/Deflate，校验 CRC32，拒绝加密、ZIP64、多磁盘、重复路径、路径穿越和超限解压。
 - `attachments.mjs`：DOCX 表格行结构、XLSX 工作表行、PPTX 幻灯片文字/表格、CSV RFC4180 风格记录解析；保留既有 DOCX 段落、PDF 文本层、TXT/PY 分页返回形式。
 - PDF CJK：按锁定的 `unpdf@3.0.0` 文档，将 CMap 资源版本固定为 PDF.js `6.5.438`；使用 Worker Fetch 读取远程 CMap，避免与库内 PDF.js 版本错配。
-- OCR 不在 MCP 内置：PNG/JPEG 直接标记 `ocr_required`；PDF 页面文本层少于 20 个字符时标记 `ocr_required`，并返回 `ocr_required_pages`。不调用 Workers AI、不读取 `AI` binding，也不增加模型费用依赖。
+- OCR 不在 MCP 内置：PNG/JPEG 直接标记 `ocr_required`；PDF 页面文本层少于 17 个字符时标记 `ocr_required`，并返回 `ocr_required_pages`。不调用 Workers AI、不读取 `AI` binding，也不增加模型费用依赖。
 - `worker.mjs`：`parse_homework_attachment` 保持原有分页参数，不增加 OCR 参数；不增加新工具、不开放写入操作。
 - 不新增 npm 依赖。
 
@@ -54,8 +54,8 @@
 ## 测试状态
 
 - GitHub Actions：Run [#48550154541](https://github.com/07xh/mcp-hub/actions/runs/48550154541) 在 Node 24 下完成，真实锁定依赖安装、`npm test`、`npm run build` 均成功。
-- Node 24 真实依赖 CI：PR Run [#48557469691](https://github.com/07xh/mcp-hub/actions/runs/48557469691) 与 Push Run [#48557458505](https://github.com/07xh/mcp-hub/actions/runs/48557458505) 均通过；56 项测试通过、0 失败，Worker 构建成功。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
-- Worker 构建：`dist/server/index.js` 为 2,422,380 bytes，gzip 后 773,899 bytes。
+- Node 24 真实依赖 CI：PR Run [#48565013222](https://github.com/07xh/mcp-hub/actions/runs/48565013222) 通过；56 项测试通过、0 失败，Worker 构建成功。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
+- Worker 构建：`dist/server/index.js` 为 1,499,233 bytes，gzip 后 477,739 bytes。移除 OCR 模型调用后，构建体积较前一候选明显下降。
 - 最新 CI 已不再出现 `TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`；仍有 `punycode`、`url.parse()` 依赖弃用提示及 GitHub Actions Node 20 兼容提示。真实 PDF 的 Worker 差分仍未完成。
 - 8 MiB 原始附件上限、原有附件权限和只读工具边界保持不变。
 
