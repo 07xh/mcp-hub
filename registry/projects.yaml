@@ -19,7 +19,7 @@ items:
     status: "in-development"
     production_status: "not-integrated"
     status_document: "projects/campus-attachment-intelligence/README.md"
-    summary: "v0.1.0 无依赖 JavaScript 附件结构归一、CSV 解析、语义区域提示、ContentBlock 校验和 DOCX 有序回填计划；24 项单测通过，尚未接入私有校园通生产 Site。"
+    summary: "v0.1.0 无依赖 JavaScript 附件结构归一、CSV 解析、语义区域提示、ContentBlock 校验和 DOCX 有序回填计划；27 项单测通过，尚未接入私有校园通生产 Site。"
 
   - id: "bilibili-study-mcp"
     name: "B站学习助手 Python MCP"
