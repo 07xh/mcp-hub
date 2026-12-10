@@ -1,0 +1,7 @@
+dist/
+.env*
+__pycache__/
+
+node_modules/
+
+.openai/hosting.json

@@ -1,0 +1,390 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorker} from './worker.mjs';
+import {Campus} from './upstream.mjs';
+
+const session = 'MOCK-SESSION-SENTINEL';
+const workUrl = 'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/task?enc=MOCK-SIGNATURE%26part%3Da';
+const assignedUrl = 'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/task?enc=MOCK-SIGNATURE&courseId=1&classId=2&workId=42';
+const assignedRedirect = '/mooc-ans/mooc2/work/dowork?enc=MOCK-SIGNATURE&courseId=1&classId=2&workid=42';
+const cloudFrame = '<iframe class="attach-iframe" src="/ananas/common-modules/attachment/insertCloud.html" objectid="fixture-embedded" filename="课堂材料.csv"></iframe>';
+const peerUrl = 'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/eval-list?courseId=1&classId=2&cpi=3&workId=4&answerId=5&enc=MOCK-SIGNATURE';
+const course = '模拟课程';
+const env = {ALLOWED_USER_IDS:'mock-user',CHAOXING_PHONE:'mock-phone',CHAOXING_PASSWORD:'mock-password'};
+const notices = {status:true,notices:{list:[{title:'模拟通知',content:'<b>模拟正文</b>',isread:'0'}],lastPage:true}};
+const pages = new Map([
+  ['/base',`var uid = '1'; var fid = '42'`],
+  ['/mooc2-ans/visit/courselistdata',`<a href="stucoursemiddle?courseid=1&clazzid=2&cpi=3"></a><span class="course-name" title="${course}"></span>`],
+  ['/visit/stucoursemiddle','<input id="enc" value="base"><input id="workEnc" value="work"><input id="openc" value="open">'],
+  ['/mooc2/work/list',`<li onclick="goTask(this);" data="${workUrl}"><p class="overHidden2 fl">模拟作业</p><p class="status fl">已完成</p></li>
+    <li onclick="goTask(this);" data="https://mooc1.chaoxing.com/mooc2/work/task"><p class="overHidden2 fl">残缺条目</p></li>
+    <li onclick="goTask(this);" data="${peerUrl}"><p class="overHidden2 fl">模拟互评</p><p class="status fl">已互评</p></li>
+    <li onclick="goTask(this);" data="${peerUrl.replace('courseId=1','courseId=9')}"><p class="overHidden2 fl">外课程互评</p><p class="status fl">已互评</p></li>
+    <li onclick="goTask(this);" data="${assignedUrl}"><p class="overHidden2 fl">未提交作业</p><p class="status fl">未交</p></li>
+    <li onclick="goTask(this);" data="${assignedUrl.replace('workId=42','workId=43')}"><p class="overHidden2 fl">错误跳转作业</p><p class="status fl">未交</p></li>
+    <li onclick="goTask(this);" data="${assignedUrl.replace('workId=42','workId=44')}"><p class="overHidden2 fl">双层入口作业</p><p class="status fl">待批阅</p></li>
+    <li onclick="goTask(this);" data="${assignedUrl.replace('workId=42','workId=45')}"><p class="overHidden2 fl">显示已交内容的待批阅作业</p><p class="status fl">待批阅</p></li>
+    ${Array.from({length:11},(_,i)=>`<li onclick="goTask(this);" data="${workUrl}"><p class="overHidden2 fl">更多作业 ${i+1}</p><p class="status fl">已完成</p></li>`).join('')}`],
+  ['/mooc-ans/mooc2/work/eval-list','<h2 class="taskTitle">互评</h2><div class="dataHead"></div><div class="dataBody"><div class="dataBody_td">fixture-private-classmate</div></div>'],
+  ['/mooc-ans/mooc2/work/view','作业详情 模拟作业 题量：3 满分：100 作答时间：12-07 09:00 至 12-10 12:00 得分：0 分 <div class="stuAnswerContent"><a href="https://d0.cldisk.com/report.txt?sig=MOCK-SIGNATURE">报告.txt</a></div><div class="questionLi">成绩 99 分</div>'],
+  ['/exam-ans/exam/test/examcode/examlist','<tr class="dataTr"><td>1</td><td>模拟考试</td><td>12-10</td><td>90</td><td>未考</td><td></td><td></td><td>线上</td><td></td></tr>'],
+  ['/mooc2-ans/mycourse/studentcourse','已完成任务点: <span>1</span>/2<div class="chapter_item" title="模拟小节"><span class="catalog_sbar">1.1</span><span class="catalog_points_yi">1</span></li>'],
+  ['/mooc2-ans/coursedata/stu-datalist',`<dt onclick="toOpen('模拟讲义','pdf',4,'','','',0,0,'','MOCK-SIGNATURE'">`],
+  ['/pc/curriculum/getMyLessons',JSON.stringify({result:1,data:{curriculum:{firstWeekDate:1796572800000,currentWeek:1},lessonArray:[{name:course,dayOfWeek:1,beginNumber:1,length:2}]}})],
+  ['/pc/notice/getNoticeList',JSON.stringify(notices)],
+]);
+const post = new Set(['/pc/curriculum/getMyLessons','/pc/notice/getNoticeList']);
+let fileReads = 0;
+const worker = createWorker(async function (target,init) {
+  assert.equal(this,undefined);
+  const url = new URL(target);
+  assert.equal(init.redirect,'manual');
+  if (url.pathname === '/login') return new Response('<title>用户登录</title>', {
+    headers:{'set-cookie':'prelogin=mock; Path=/; Secure'}
+  });
+  if (url.pathname === '/fanyalogin') {
+    assert.equal(init.headers.get('cookie'),'prelogin=mock');
+    assert.equal(init.method,'POST');
+    const form = new URLSearchParams(init.body);
+    assert.notEqual(form.get('password'),env.CHAOXING_PASSWORD);
+    assert.equal(form.get('independentNameId'),'0');
+    return new Response('{"status":true}',{headers:{'set-cookie':`s=${session}; Domain=.chaoxing.com; Path=/; Secure`}});
+  }
+  assert.equal(init.method,post.has(url.pathname)?'POST':'GET');
+  if (url.hostname==='d0.cldisk.com') {
+    fileReads++;
+    assert.equal(init.headers.has('cookie'),false);
+    assert.equal(init.headers.get('referer'),'https://mooc1.chaoxing.com/');
+    if (url.pathname==='/download/fixture-embedded') return new Response('列一,列二\n一,二');
+    return new Response('fixture attachment');
+  }
+  assert.equal(init.headers.get('cookie'),`s=${session}`);
+  if (url.pathname==='/ananas/status/fixture-embedded') {
+    assert.match(init.headers.get('referer'),/\/work\/dowork\?/);
+    return Response.json({status:'success',download:'http://d0.cldisk.com/download/fixture-embedded?sig=MOCK-SIGNATURE'});
+  }
+  if (url.pathname === '/visit/stucoursemiddle') return new Response(null,{
+    status:302,headers:{location:'https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/stu'+url.search}
+  });
+  if (url.pathname === '/mooc2-ans/mycourse/stu') return new Response(pages.get('/visit/stucoursemiddle'));
+  if (url.pathname === '/mooc-ans/mooc2/work/task' && ['42','43'].includes(url.searchParams.get('workId'))) {
+    return new Response(null,{status:302,headers:{location:assignedRedirect}});
+  }
+  if (url.pathname === '/mooc-ans/mooc2/work/task') {
+    if (!url.searchParams.has('workId')) assert.equal(url.searchParams.get('enc'),'MOCK-SIGNATURE&part=a');
+    return new Response(null,{status:302,headers:{location:'/mooc-ans/mooc2/work/view'+url.search}});
+  }
+  if (url.pathname === '/mooc-ans/mooc2/work/view' && url.searchParams.get('workId')==='44') {
+    return new Response(`<a href="${assignedRedirect.replace('workid=42','workid=44')}">开始作业</a>`);
+  }
+  if (url.pathname === '/mooc-ans/mooc2/work/view' && url.searchParams.get('workId')==='45') {
+    return new Response(`<a href="${assignedRedirect.replace('workid=42','workid=45')}">查看题面</a>
+    <div class="mark_table"><div class="mark_item"><div class="questionLi">
+      <div class="qtContent">实验题目</div>
+      <div class="stuAnswerContent">本人提交正文<a href="https://d0.cldisk.com/report.txt?sig=MOCK-SIGNATURE">已交报告.txt</a></div>
+      <div class="rightAnswerContent"><a href="https://d0.cldisk.com/answer.txt">参考答案.txt</a></div>
+    </div></div></div>`);
+  }
+  if (url.pathname === '/mooc-ans/mooc2/work/dowork') {
+    return new Response(`<input id="allowDownloadAttachment" value="1"><script src="/mooc-ans/space/work/js/preview-attach.js"></script>
+    <form id="submitForm" method="post" action="/mooc-ans/mooc2/work/save"><div class="mark_table ans-cc"><div class="questionLi"><h3 class="mark_name">
+      <a href="https://d0.cldisk.com/teacher.txt?sig=MOCK-SIGNATURE">教师材料.txt</a>
+      ${cloudFrame}
+      <div class="stem_answer">${cloudFrame.replace('课堂材料.csv','草稿.csv').replace('fixture-embedded','private-draft')}</div>
+      <div class="stuAnswerContent"><a href="https://d0.cldisk.com/editor.txt">编辑区草稿.txt</a></div>
+      <div class="rightAnswerContent"><a href="https://d0.cldisk.com/answer.txt">参考答案.txt</a></div>
+      <a href="/mooc-ans/mooc2/work/save" download="save.txt">未授权入口</a>
+    </h3></div></div></form>`);
+  }
+  assert.ok(pages.has(url.pathname));
+  return new Response(pages.get(url.pathname));
+});
+const identity = {'oai-authenticated-user-id':'mock-user'};
+const rpc = (method,params,authorized=true,values=env) => worker.fetch(new Request('https://campus.test/mcp',
+  {method:'POST',headers:authorized?identity:{},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),values).then(r=>r.json());
+test('MCP discovery and strict read-only allowlist',async () => {
+  assert.deepEqual((await rpc('server/discover')).result.supportedVersions,['2026-07-28']);
+  const tools = (await rpc('tools/list')).result.tools;
+  assert.equal(tools.length,24);
+  assert.ok(tools.every(t=>t.annotations.readOnlyHint));
+  assert.equal((await rpc('tools/call',{name:'login'})).result.isError,true);
+  assert.equal((await rpc('tools/call',{name:'list_courses'},false)).error.code,-32001);
+  assert.equal((await rpc('tools/call',{name:'list_courses'},true,{ALLOWED_USER_IDS:'mock-user'})).result.isError,true);
+});
+for (const [name,args,check] of [
+  ['connection_status',{verify:true},v=>v.connection==='connected'],
+  ['list_courses',{},v=>v[0].name===course],
+  ['get_schedule',{week:2},v=>v.week===2 && v.lessons[0].name===course],
+  ['list_homework',{course,include_deadlines:true},v=>v.items[0].deadline==='12-10 12:00' && v.items[1].title==='模拟互评'],
+  ['get_homework_detail',{course,index:1},v=>v.question_count===3 && v.score===0],
+  ['list_exams',{},v=>v[0].name==='模拟考试'],
+  ['get_progress',{course},v=>v.progress.completed===1],
+  ['list_chapters',{course},v=>v.nodes[0].status==='1 个待完成'],
+  ['list_notices',{unread_only:true},v=>v[0].summary==='模拟正文'],
+  ['list_materials',{course},v=>v[0].name==='模拟讲义'],
+  ['find_materials',{course,keyword:'讲义'},v=>v.items[0].path==='模拟讲义'],
+]) test('模拟 ' + name,async () => {
+  const {result} = await rpc('tools/call',{name,arguments:args});
+  assert.equal(result.isError,undefined,result.content[0].text);
+  const data = result.content[0].text;
+  assert.doesNotMatch(data,/MOCK-SESSION-SENTINEL|MOCK-SIGNATURE|mock-password|mock-phone/);
+  assert.ok(check(JSON.parse(data)));
+});
+test('private status and same-origin connection test',async () => {
+  const request = (path,init,values=env) => worker.fetch(new Request('https://campus.test'+path,init),values);
+  assert.equal((await request('/')).status,401);
+  assert.match(await (await request('/',{headers:identity})).text(),/授权与连接/);
+  assert.equal((await (await request('/api/status',{headers:identity},{ALLOWED_USER_IDS:'mock-user'})).json()).authorization,'missing');
+  assert.equal((await request('/api/test',{method:'POST',headers:identity})).status,403);
+  const res=await request('/api/test',{method:'POST',headers:{...identity,origin:'https://campus.test'}});
+  assert.equal((await res.json()).connection,'connected');
+});
+
+test('login failures report safe categories', async () => {
+  for (const [reply, expected] of [
+    [{status:false,msg2:'需要短信验证码 MOCK-PRIVATE'}, /要求人工验证/],
+    [{status:false,msg2:'账号或密码错误 MOCK-PRIVATE'}, /账号或密码错误/],
+    [{status:false,msg2:'MOCK-PRIVATE'}, /未提供可识别的原因/],
+    [{status:true,containTwoFactorLogin:true}, /二次验证/],
+    [{status:true}, /没有收到有效的会话 Cookie/],
+  ]) {
+    const isolated = createWorker(async url => new URL(url).pathname === '/login' ? new Response('login') : Response.json(reply));
+    const response = await isolated.fetch(new Request('https://campus.test/mcp',{
+      method:'POST',headers:identity,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',
+        params:{name:'connection_status',arguments:{verify:true}}})
+    }),env);
+    const {result} = await response.json();
+    assert.equal(result.isError,true);
+    assert.match(result.content[0].text,expected);
+    assert.doesNotMatch(result.content[0].text,/MOCK-PRIVATE/);
+  }
+});
+
+test('peer links are scoped to the listed course and never return classmates’ rows',async () => {
+  const name = 'get_homework_peer_review';
+  const ok = (await rpc('tools/call',{name,arguments:{course,index:2}})).result;
+  assert.equal(ok.isError,undefined,ok.content[0].text);
+  assert.equal(JSON.parse(ok.content[0].text).entry_verified,true);
+  assert.doesNotMatch(ok.content[0].text,/fixture-private-classmate|MOCK-SIGNATURE/);
+  const invalid = (await rpc('tools/call',{name,arguments:{course,index:3}})).result;
+  assert.equal(invalid.isError,true);
+  assert.match(invalid.content[0].text,/与当前课程不匹配/);
+});
+
+test('authenticated attachment listing and download keep upstream signatures server-side',async () => {
+  const listed = (await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:1}})).result;
+  assert.equal(listed.isError,undefined,listed.content[0].text);
+  assert.doesNotMatch(listed.content[0].text,/MOCK-SIGNATURE|cldisk/);
+  const [file] = JSON.parse(listed.content[0].text).items;
+  assert.equal(file.name,'报告.txt');
+  const before = fileReads;
+  const result = (await worker.fetch(new Request('https://preview.test/mcp',{
+    method:'POST',headers:identity,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',
+      params:{name:'download_homework_attachment',arguments:{course,index:1,attachment_id:file.attachment_id}}})
+  }),env).then(r=>r.json())).result;
+  assert.equal(fileReads,before);
+  assert.equal(result.isError,undefined,result.content[0].text);
+  const {download_url} = JSON.parse(result.content[0].text);
+  assert.doesNotMatch(download_url,/MOCK-SIGNATURE|cldisk/);
+  assert.equal(new URL(download_url).origin,'https://preview.test');
+  assert.equal((await worker.fetch(new Request(download_url),env)).status,401);
+  const response=await worker.fetch(new Request(download_url,{headers:identity}),env);
+  assert.equal(response.status,200);
+  assert.equal(await response.text(),'fixture attachment');
+  assert.equal(fileReads,before+1);
+});
+
+test('unsubmitted homework exposes only teacher question attachments',async () => {
+  const assignment = {course,index:4};
+  const listed = (await rpc('tools/call',{name:'list_homework_attachments',arguments:assignment})).result;
+  assert.equal(listed.isError,undefined,listed.content[0].text);
+  const {items} = JSON.parse(listed.content[0].text);
+  assert.equal(items.length,2);
+  const [file] = items;
+  assert.equal(file.name,'教师材料.txt');
+  assert.equal(file.source,'teacher_question');
+  assert.doesNotMatch(listed.content[0].text,/草稿|参考答案|save\.txt|MOCK-SIGNATURE/);
+  const download = (await rpc('tools/call',{name:'download_homework_attachment',arguments:{...assignment,attachment_id:file.attachment_id}})).result;
+  assert.equal(download.isError,undefined,download.content[0].text);
+  const {download_url} = JSON.parse(download.content[0].text);
+  assert.equal((await worker.fetch(new Request(download_url),env)).status,401);
+  const accessible = await worker.fetch(new Request(download_url,{headers:identity}),env);
+  assert.equal(await accessible.text(),'fixture attachment');
+  const embedded = (await rpc('tools/call',{name:'parse_homework_attachment',arguments:{...assignment,attachment_id:items[1].attachment_id,limit:1}})).result;
+  assert.equal(embedded.isError,undefined,embedded.content[0].text);
+  assert.equal(JSON.parse(embedded.content[0].text).items[0].text,'列一,列二');
+  const answers = (await rpc('tools/call',{name:'list_homework_answers',arguments:assignment})).result;
+  assert.equal(answers.isError,true);
+  const mismatched = (await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:5}})).result;
+  assert.equal(mismatched.isError,true);
+  assert.match(mismatched.content[0].text,/课程或作业不匹配/);
+  const linkPage = (await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:6}})).result;
+  assert.equal(linkPage.isError,undefined,linkPage.content[0].text);
+  const pending = JSON.parse(linkPage.content[0].text);
+  assert.deepEqual(pending.items.map(file=>file.name),['教师材料.txt','课堂材料.csv']);
+  assert.equal(pending.submission_status,'submission_attachments_not_exposed');
+});
+
+test('authorizes owner identities precisely and verifies session reuse and refresh',async()=>{
+  let logins = 0;
+  let requests = 0;
+  let matchSession = 1;
+  const protectedWorker = createWorker(async (target,init)=>{
+    requests++;
+    const {pathname} = new URL(target);
+    if (pathname==='/login') return new Response('登录');
+    if (pathname==='/fanyalogin') {
+      logins++;
+      return Response.json({status:true},{headers:{'set-cookie':`session=${logins}; Domain=.chaoxing.com; Path=/`}});
+    }
+    const cookie = init.headers.get('cookie');
+    if (cookie!==`session=${matchSession}`) return new Response(null,{status:401});
+    if (pathname==='/base') return new Response(pages.get(pathname));
+    return new Response(pages.get(pathname));
+  });
+  const call = async (values,user='mock-user',name='list_courses')=>{
+    const data = await protectedWorker.fetch(new Request('https://owner.test/mcp',{method:'POST',
+      headers:{'oai-authenticated-user-id':user},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{}}})}),values);
+    return data.json();
+  };
+  for (const values of [{}, {ALLOWED_USER_IDS:' , '},env]) {
+    const wrong = await call(values,'mock-user-other');
+    assert.equal(wrong.error.code,-32001);
+  }
+  assert.equal((await call({})).error.code,-32001);
+  assert.equal(requests,0);
+  assert.equal((await call(env)).result.isError,undefined);
+  assert.equal((await call(env)).result.isError,undefined);
+  assert.equal(logins,1);
+  matchSession=2;
+  assert.equal((await call(env)).result.isError,undefined);
+  assert.equal(logins,2);
+  matchSession=3;
+  assert.equal((await call({...env,CHAOXING_PASSWORD:'changed-password'})).result.isError,undefined);
+  assert.equal(logins,3);
+  matchSession=5;
+  assert.equal((await call(env)).result.isError,true);
+  assert.equal(logins,4);
+});
+
+
+test('uses the verified assigned page to read pending homework questions only',async()=>{
+  const result = (await rpc('tools/call',{name:'list_homework_questions',arguments:{course,index:6}})).result;
+  assert.equal(result.isError,undefined,result.content[0].text);
+  const {items} = JSON.parse(result.content[0].text);
+  assert.equal(items.length,1);
+  assert.match(items[0].stem,/教师材料/);
+  assert.doesNotMatch(items[0].stem,/参考答案|草稿/);
+  const answers = (await rpc('tools/call',{name:'list_homework_answers',arguments:{course,index:6}})).result;
+  const unavailable = JSON.parse(answers.content[0].text);
+  assert.equal(unavailable.total,0);
+  assert.match(unavailable.attempt_scope,/未提供可确认的本人作答正文/);
+});
+test('keeps visible pending submissions from the verified detail page alongside teacher files',async()=>{
+  const assignment = {course,index:7};
+  const call = async (name,args=assignment)=>{
+    const {result} = await rpc('tools/call',{name,arguments:args});
+    assert.equal(result.isError,undefined,result.content[0].text);
+    return JSON.parse(result.content[0].text);
+  };
+  const attachments = await call('list_homework_attachments');
+  assert.deepEqual(attachments.items.map(({name,source})=>[name,source]),[
+    ['教师材料.txt','teacher_question'],['课堂材料.csv','teacher_question'],['已交报告.txt','student_submission']
+  ]);
+  assert.doesNotMatch(JSON.stringify(attachments),/MOCK-SIGNATURE|草稿|参考答案/);
+  const submitted = attachments.items.at(-1);
+  const file = await call('parse_homework_attachment',{...assignment,attachment_id:submitted.attachment_id});
+  assert.equal(file.items[0].text,'fixture attachment');
+  const answers = await call('list_homework_answers');
+  assert.equal(answers.total,1);
+  assert.match(answers.items[0].answer.text,/本人提交正文/);
+  assert.equal((await call('list_published_homework_answers')).total,0);
+  assert.equal((await call('get_homework_detail')).available_content.student_answers,1);
+});
+test('caps deadline enrichment at eight and keeps the next offset accurate',async()=>{
+  const result = (await rpc('tools/call',{name:'list_homework',arguments:{course,limit:20,include_deadlines:true}})).result;
+  assert.equal(result.isError,undefined,result.content[0].text);
+  const {items,total,next_offset} = JSON.parse(result.content[0].text);
+  assert.equal(total,18);
+  assert.equal(items.length,8);
+  assert.equal(next_offset,8);
+});
+
+test('returns specific errors when learning-tool JSON is malformed',async()=>{
+  const badWorker = createWorker(async target=>{
+    const {pathname} = new URL(target);
+    if (pathname==='/login') return new Response('登录');
+    if (pathname==='/fanyalogin') return Response.json({status:true},{headers:{'set-cookie':'mock=1; Domain=.chaoxing.com; Path=/'}});
+    if (pathname==='/base') return new Response(pages.get(pathname));
+    return new Response('<html>unexpected fixture</html>');
+  });
+  for (const [name,label] of [['get_schedule','课表接口'],['list_notices','通知接口']]) {
+    const response = await badWorker.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:identity,
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{}}})}),env);
+    const {result} = await response.json();
+    assert.equal(result.isError,true);
+    assert.equal(result.content[0].text,label+'未返回有效 JSON。');
+  }
+});
+
+test('keeps Cookie expiry in snapshots and filters cookies both on restore and before sending',async t=>{
+  const start = Date.UTC(2026,11,9);
+  let now = start;
+  t.mock.method(Date,'now',()=>now);
+  const received = [];
+  const fetcher = async (target,init)=>{
+    received.push(init.headers.get('cookie'));
+    if (new URL(target).pathname==='/base') {
+      const headers = new Headers();
+      headers.append('set-cookie','short=1; Path=/; Max-Age=1; Expires=Wed, 09 Dec 2020 00:00:00 GMT');
+      headers.append('set-cookie','long=2; Path=/; Expires='+new Date(start+5000).toUTCString());
+      headers.append('set-cookie','deleted=3; Path=/; Max-Age=0; Expires='+new Date(start+90000).toUTCString());
+      headers.append('set-cookie','invalidAge=4; Path=/; Max-Age=bogus; Expires='+new Date(start+2000).toUTCString());
+      headers.append('set-cookie','session=5; Path=/');
+      return new Response("var fid = '1'",{headers});
+    }
+    return new Response('');
+  };
+  const writer = new Campus(fetcher);
+  await writer.verifySession();
+  const snapshot = writer.snapshot();
+  assert.deepEqual(snapshot.cookies.map(([,cookie])=>[cookie.pair,cookie.expiresAt]),[
+    ['short=1',start+1000],['long=2',start+5000],['invalidAge=4',start+2000],['session=5',null]]);
+  now+=1000;
+  const reader = new Campus(fetcher);
+  assert.equal(reader.restore(snapshot),true);
+  assert.equal(reader.snapshot().cookies.some(([,cookie])=>cookie.pair==='short=1'),false);
+  now+=4000;
+  await reader.request('base');
+  assert.equal(received.at(-1),'session=5');
+});
+
+test('renews an expired snapshot before making a query and isolates identities and origins',async t=>{
+  let now = Date.now(), logins=0;
+  t.mock.method(Date,'now',()=>now);
+  const upstream = createWorker(async (target,init)=>{
+    const {pathname} = new URL(target);
+    if (pathname==='/login') return new Response('登录');
+    if (pathname==='/fanyalogin') return Response.json({status:true},{headers:{
+      'set-cookie':`session=${++logins}; Domain=.chaoxing.com; Path=/; Max-Age=1`}});
+    assert.ok(init.headers.has('cookie'),'expired session must be renewed before upstream access');
+    return new Response(pages.get(pathname));
+  });
+  const values = {...env,ALLOWED_USER_IDS:'mock-user,second-owner'};
+  const call = async (user,origin='https://campus.test')=>{
+    const res=await upstream.fetch(new Request(origin+'/mcp',{method:'POST',
+      headers:{'oai-authenticated-user-id':user},body:JSON.stringify({
+        jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_courses',arguments:{}}
+      })}),values);
+    assert.equal((await res.json()).result.isError,undefined);
+  };
+  await call('mock-user');
+  await call('second-owner');
+  await call('mock-user','https://another-campus.test');
+  await call('mock-user');
+  assert.equal(logins,3);
+  now+=1000;
+  await call('mock-user');
+  assert.equal(logins,4);
+});

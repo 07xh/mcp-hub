@@ -1,0 +1,241 @@
+// Parse inert HTML into a small tree. Only explicit record checks need input fields.
+const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+export function homeworkTree(html, includeRecordFields = false) {
+  const root = {tag:'#root', attrs:{}, children:[]};
+  const stack = [root];
+  const sanitized = html.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+  const tokens = /<\/?[a-zA-Z][\w:-]*(?:[^<>"']|"[^"]*"|'[^']*')*>|[^<]+|</g;
+  const textareaEnd = /<\/textarea\s*>/gi;
+  for (let match; (match = tokens.exec(sanitized));) {
+    const token = match[0];
+    const opening = token.match(/^<(\/?)([a-z][\w:-]*)/i);
+    if (!opening) {
+      stack.at(-1).children.push(token);
+      continue;
+    }
+    const tag = opening[2].toLowerCase();
+    if (opening[1]) {
+      const close = stack.findLastIndex(node => node.tag === tag);
+      if (close > 0) stack.length = close;
+      continue;
+    }
+    if (tag === 'input' && !includeRecordFields) continue;
+    if (tag === 'li') {
+      const list = stack.findLastIndex(node => node.tag==='ul' || node.tag==='ol' || node.tag==='menu');
+      const previous = stack.findLastIndex(node => node.tag==='li');
+      if (previous>list) stack.length = previous;
+    }
+    const attrs = Object.create(null);
+    for (const attr of token.slice(opening[0].length,-1).matchAll(/([^\s=/<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+      attrs[attr[1].toLowerCase()] = attr[2] ?? attr[3] ?? attr[4] ?? '';
+    }
+    if (tag==='input' && ![attrs.id,attrs.name].some(name=>name==='workId' || name==='workAnswerId')) continue;
+    const node = {tag,attrs,children:[]};
+    stack.at(-1).children.push(node);
+    if (tag==='textarea') {
+      textareaEnd.lastIndex = tokens.lastIndex;
+      const closing = textareaEnd.exec(sanitized);
+      if (closing) {
+        node.children.push(sanitized.slice(tokens.lastIndex,closing.index));
+        tokens.lastIndex = textareaEnd.lastIndex;
+        continue;
+      }
+    }
+    if (!voidTags.has(tag) && !token.endsWith('/>') && stack.length < 100) stack.push(node);
+  }
+  return root;
+}
+const hasClass = (node, name) => (node.attrs.class ?? '').split(/\s+/).includes(name);
+const isHomeworkHidden = node => Object.hasOwn(node.attrs,'hidden') || node.attrs['aria-hidden'] === 'true' ||
+  ['element-invisible-hidden','hidden','hide','displayNone'].some(name => hasClass(node,name)) ||
+  /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(node.attrs.style ?? '');
+export function* homeworkNodes(node, omit) {
+  if (!node || typeof node === 'string' || isHomeworkHidden(node) || omit?.(node)) return;
+  yield node;
+  for (const child of node.children) yield* homeworkNodes(child,omit);
+}
+const homeworkFind = (node, predicate) => [...homeworkNodes(node)].find(predicate);
+export function homeworkText(node, entityDecoder, omit = () => false) {
+  if (!node) return '';
+  if (typeof node === 'string') return entityDecoder(node);
+  if (isHomeworkHidden(node) || omit(node)) return '';
+  if (node.tag === 'br') return '\n';
+  const lines = ['p','div','li','tr','section'].includes(node.tag);
+  const result = node.children.map(child => homeworkText(child,entityDecoder,omit)).join('');
+  return lines ? '\n'+result+'\n' : result;
+}
+const cleanHomeworkText = value => value.replace(/[^\S\n]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+const homeworkImageOrigins = new Set(['https://p.ananas.chaoxing.com','https://img1.chaoxing.com','https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com']);
+function homeworkMedia(node, entityDecoder, omit) {
+  const images = [];
+  const formulas = [];
+  for (const child of homeworkNodes(node,omit)) {
+    if (child.tag === 'img') {
+      const alt = entityDecoder(child.attrs.alt ?? '').slice(0,500);
+      try {
+        const url = new URL(entityDecoder(child.attrs['data-original'] ?? child.attrs.src ?? ''),'https://mooc1.chaoxing.com');
+        if (homeworkImageOrigins.has(url.origin) && !url.username && !url.password && !url.search && !url.hash &&
+            /^\/(?:star3\/|mooc-ans\/image\/|upload\/|images?\/)/.test(url.pathname)) {
+          images.push({url:url.href,alt});
+        } else if (alt) images.push({alt});
+      } catch { if (alt) images.push({alt}); }
+      if (/\\[a-zA-Z]+|^\$/.test(alt)) formulas.push({format:'latex',expression:alt});
+    }
+    if (child.tag === 'math' || hasClass(child,'math-tex')) {
+      const text = cleanHomeworkText(homeworkText(child,entityDecoder,omit)).slice(0,1200);
+      if (text) formulas.push({format:child.tag === 'math' ? 'mathml_text' : 'latex',expression:text});
+    }
+  }
+  return {images,formulas};
+}
+
+const classNode = (node, name) => node && homeworkFind(node, candidate => hasClass(candidate,name));
+const gradedStatus = status => /^(?:已完成|已批阅|已批改)$/.test(status);
+export function renderedHomeworkHeading(node) {
+  if (typeof node==='string' || node.tag!=='h3' || !hasClass(node,'mark_name') || !hasClass(node,'workTextWrap') ||
+      node.attrs['aria-hidden']!=='true' || /(?:^|\s)(?:sr-only|sr_only|visually-hidden)(?:\s|$)/.test(node.attrs.class ?? '')) return null;
+  const attrs = {...node.attrs};
+  delete attrs['aria-hidden'];
+  const heading = {...node,attrs};
+  return isHomeworkHidden(heading) ? null : heading;
+}
+function numberIn(text, pattern) {
+  const value = text.match(pattern)?.[1];
+  return value == null ? null : Number(value);
+}
+function questionMarks(row, heading, score, text, singleQuestionGrade) {
+  const scoreText = text(classNode(score ?? row,'totalScore'));
+  const fraction = scoreText.match(/(?:得分\s*[:：]\s*)?(\d+(?:\.\d+)?)\s*(?:分\s*)?[\/／]\s*(\d+(?:\.\d+)?)/);
+  const explicitPoints = numberIn(text(classNode(heading ?? row,'colorShallow')),/(\d+(?:\.\d+)?)\s*分/) ??
+    numberIn(text(heading),/(?:满分|本题分值|分值)\s*[:：]\s*(\d+(?:\.\d+)?)/);
+  const points = explicitPoints ?? (fraction ? Number(fraction[2]) : singleQuestionGrade?.full_score ?? null);
+  const numericScore = fraction ? Number(fraction[1]) :
+    numberIn(scoreText,/^(?:得分\s*[:：]?\s*)?(\d+(?:\.\d+)?)\s*分?$/) ?? singleQuestionGrade?.score ?? null;
+  const marks = score ? [...homeworkNodes(score)] : [];
+  const hasMark = (...names) => marks.some(node => names.some(name => hasClass(node,name)));
+  let verdict = null;
+  if (hasMark('marking_bandui','marking_banDui','marking_half')) verdict = 'partial';
+  else if (hasMark('marking_cuo')) verdict = 'incorrect';
+  else if (hasMark('marking_dui')) verdict = 'correct';
+  if (points > 0 && numericScore != null && numericScore < points) {
+    verdict = numericScore > 0 ? 'partial' : 'incorrect';
+  } else if (!verdict && points > 0 && numericScore === points) {
+    verdict = 'correct';
+  }
+  return {points,score:numericScore,verdict};
+}
+export function homeworkQuestions(html, entityDecoder, status, metadata) {
+  const tree = homeworkTree(html);
+  const markTable = classNode(tree,'mark_table');
+  if (!markTable) return null;
+  const text = node => cleanHomeworkText(homeworkText(node,entityDecoder));
+  const questions = [];
+  const visibleRows = [...homeworkNodes(markTable)].filter(n => hasClass(n,'questionLi'));
+  const singleQuestionGrade = gradedStatus(status) && visibleRows.length === 1 && metadata?.question_count === 1 ?
+    {full_score:metadata.full_score,score:metadata.score == null ? null : Number(metadata.score)} : null;
+  for (const group of [...homeworkNodes(markTable)].filter(n => hasClass(n,'mark_item'))) {
+    const groupText = text(classNode(group,'type_tit'));
+    const type = groupText.match(/单选题|多选题|不定项选择题|判断题|填空题|简答题|论述题|计算题|编程题|程序题|名词解释|匹配题|阅读理解|复合题|其他题/)?.[0] ?? null;
+    for (const row of [...homeworkNodes(group)].filter(n => hasClass(n,'questionLi'))) {
+      const stem = classNode(row,'qtContent');
+      if (!stem) continue;
+      const name = classNode(row,'mark_name');
+      const score = classNode(row,'mark_score');
+      const optionsNode = classNode(row,'qtDetail');
+      const options = [];
+      for (const option of optionsNode?.children ?? []) {
+        if (typeof option === 'string' || isHomeworkHidden(option)) continue;
+        const value = text(option);
+        const m = value.match(/^([A-Z])(?:[.．、:：]|\s)\s*([\s\S]*)$/);
+        const media = homeworkMedia(option,entityDecoder);
+        if (value || media.images.length || media.formulas.length) options.push({label:m?.[1] ?? null,text:m?.[2] ?? value,...media});
+      }
+      const marks = questionMarks(row,name,score,text,singleQuestionGrade);
+      const studentAnswer = classNode(row,'stuAnswerContent');
+      const publicAnswer = classNode(row,'rightAnswerContent');
+      const published = gradedStatus(status) && publicAnswer && [...homeworkNodes(row)].some(n =>
+        (hasClass(n,'colorGreen') || hasClass(n,'fontWeight')) &&
+        /^(?:正确答案|参考答案)\s*[:：]/.test(text(n)));
+      const released = published ? {text:text(publicAnswer),...homeworkMedia(publicAnswer,entityDecoder)} : null;
+      const feedback = [...homeworkNodes(row)].filter(n => hasClass(n,'pcon')).map(text).filter(Boolean);
+      questions.push({
+        number:questions.length+1,type,stem:text(stem),
+        points:marks.points,
+        options,...homeworkMedia(stem,entityDecoder),
+        student_answer:studentAnswer ? {text:text(studentAnswer),...homeworkMedia(studentAnswer,entityDecoder)} : null,
+        published_answer:released && (released.text || released.images.length || released.formulas.length) ? released : null,
+        grading:{verdict:marks.verdict,score:marks.score,feedback},
+      });
+    }
+  }
+  return questions;
+}
+
+function pendingSubmissionForm(tree,record) {
+  if (!record) return null;
+  const forms = [...homeworkNodes(tree)].filter(node=>node.tag==='form' &&
+    (node.attrs.id==='submitForm' || node.attrs.name==='submitForm'));
+  if (forms.length!==1) return null;
+  const fields = [...homeworkNodes(tree)].filter(node=>node.tag==='input');
+  const hasRecordField = (key,value)=>{
+    const matches = fields.filter(node=>node.attrs.id===key || node.attrs.name===key);
+    return matches.length===1 && matches[0].attrs.value===value;
+  };
+  return hasRecordField('workId',record.workId) && hasRecordField('workAnswerId',record.answerId) ? forms[0] : null;
+}
+export function pendingHomeworkContent(html,entityDecoder,record) {
+  const tree = homeworkTree(html,Boolean(record));
+  const submissionForm = pendingSubmissionForm(tree,record);
+  const table = homeworkFind(tree,node=>hasClass(node,'mark_table') && hasClass(node,'ans-cc'));
+  const questions = [];
+  const submissions = [];
+  if (!table) return {questions,submissions};
+  const omit = node=>['stem_answer','stuAnswerContent','rightAnswerContent','teacherAnswerContent',
+    'referenceAnswer','answerBg','answer','analysis','rightAnswer','correctAnswer','correct']
+    .some(name=>hasClass(node,name));
+  const omitReferences = node=>['rightAnswerContent','teacherAnswerContent','referenceAnswer','analysis','correctAnswer']
+    .some(name=>hasClass(node,name));
+  const answers = new Map();
+  if (submissionForm) {
+    for (const area of homeworkNodes(submissionForm,omitReferences)) {
+      if (!hasClass(area,'stem_answer')) continue;
+      const editors = [...homeworkNodes(area,omitReferences)].filter(node=>node.tag==='textarea' &&
+        [node.attrs.id,node.attrs.name].some(name=>/^answer\d+$/i.test(name??'')));
+      if (editors.length!==1) continue;
+      const payload = entityDecoder(editors[0].children.join('')).trim();
+      if (!payload) continue;
+      const answer = homeworkTree(payload);
+      answers.set(editors[0],answer);
+      submissions.push(answer);
+    }
+  }
+  const rows = [...homeworkNodes(table,omit)].filter(node=>hasClass(node,'questionLi'));
+  for (const row of rows) {
+    const matched = [...homeworkNodes(row,omitReferences)].filter(node=>answers.has(node));
+    const answer = matched.length===1 ? answers.get(matched[0]) : null;
+    const heading = row.children.map(renderedHomeworkHeading).find(Boolean) ??
+      [...homeworkNodes(row,omit)].find(node=>node.tag==='h3' && hasClass(node,'mark_name'));
+    if (!heading || omit(heading)) continue;
+    const stem = cleanHomeworkText(homeworkText(heading,entityDecoder,omit));
+    const media = homeworkMedia(heading,entityDecoder,omit);
+    if (!stem && !media.images.length && !media.formulas.length) continue;
+    const student_answer = answer ? {text:cleanHomeworkText(homeworkText(answer,entityDecoder)),...homeworkMedia(answer,entityDecoder)} : null;
+    questions.push({number:questions.length+1,type:null,stem,points:null,options:[],...media,student_answer,published_answer:null,
+      grading:{verdict:null,score:null,feedback:[]}});
+  }
+  return {questions,submissions};
+}
+
+export function pendingHomeworkQuestions(html,entityDecoder) {
+  return pendingHomeworkContent(html,entityDecoder).questions;
+}
+
+export function homeworkPage(items, offset = 0, limit = 10) {
+  return {total:items.length,offset,items:items.slice(offset,offset+limit),
+    next_offset:offset+limit<items.length ? offset+limit : null};
+}
+
+export function hasHomeworkPeerPage(html) {
+  const tree = homeworkTree(html);
+  return Boolean(classNode(tree,'taskTitle') && classNode(tree,'dataBody') && classNode(tree,'dataHead'));
+}
