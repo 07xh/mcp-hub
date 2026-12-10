@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Campus ContentBlock v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "doc_meta", "blocks"],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "doc_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_name",
+        "detected_type",
+        "parse_status",
+        "parser_version",
+        "total_blocks",
+        "returned_range",
+        "next_cursor",
+        "truncated_reason",
+        "warnings"
+      ],
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detected_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parse_status": {
+          "type": "string",
+          "enum": [
+            "SUCCESS",
+            "SCANNED_NO_TEXT",
+            "LOW_CONFIDENCE_TEXT",
+            "UNSUPPORTED_ENCODING",
+            "PARTIAL",
+            "FAILED"
+          ]
+        },
+        "parser_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "total_blocks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "returned_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start_block_index",
+            "end_block_index_exclusive"
+          ],
+          "properties": {
+            "start_block_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_block_index_exclusive": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "next_cursor": {
+          "type": ["string", "null"]
+        },
+        "truncated_reason": {
+          "type": ["string", "null"]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "index", "type", "level", "text"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "index": {"type": "integer", "minimum": 0},
+              "type": {"const": "heading"},
+              "level": {"type": "integer", "minimum": 1, "maximum": 6},
+              "text": {"type": "string"},
+              "source_location": {"$ref": "#/$defs/source_location"},
+              "continuation": {"$ref": "#/$defs/continuation"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "index", "type", "text"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "index": {"type": "integer", "minimum": 0},
+              "type": {"const": "paragraph"},
+              "text": {"type": "string"},
+              "source_location": {"$ref": "#/$defs/source_location"},
+              "continuation": {"$ref": "#/$defs/continuation"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "index", "type", "headers", "rows"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "index": {"type": "integer", "minimum": 0},
+              "type": {"const": "table"},
+              "headers": {
+                "type": "array",
+                "items": {"type": "string"}
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                }
+              },
+              "source_location": {"$ref": "#/$defs/source_location"},
+              "continuation": {"$ref": "#/$defs/continuation"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "index", "type", "ordered", "items"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "index": {"type": "integer", "minimum": 0},
+              "type": {"const": "list"},
+              "ordered": {"type": "boolean"},
+              "items": {
+                "type": "array",
+                "items": {"type": "string"}
+              },
+              "source_location": {"$ref": "#/$defs/source_location"},
+              "continuation": {"$ref": "#/$defs/continuation"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "index", "type", "text"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "index": {"type": "integer", "minimum": 0},
+              "type": {"const": "code"},
+              "text": {"type": "string"},
+              "language": {"type": ["string", "null"]},
+              "source_location": {"$ref": "#/$defs/source_location"},
+              "continuation": {"$ref": "#/$defs/continuation"}
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "source_location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": {"type": "integer", "minimum": 1},
+        "paragraph": {"type": "integer", "minimum": 0},
+        "table": {"type": "integer", "minimum": 0},
+        "row": {"type": "integer", "minimum": 0},
+        "column": {"type": "integer", "minimum": 0},
+        "sheet": {"type": "string"},
+        "slide": {"type": "integer", "minimum": 1},
+        "path": {"type": "string"}
+      }
+    },
+    "continuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["group_id", "part_index", "has_more"],
+      "properties": {
+        "group_id": {"type": "string", "minLength": 1},
+        "part_index": {"type": "integer", "minimum": 0},
+        "part_count": {"type": ["integer", "null"], "minimum": 1},
+        "has_more": {"type": "boolean"},
+        "row_start": {"type": "integer", "minimum": 0},
+        "row_end_exclusive": {"type": "integer", "minimum": 0},
+        "char_start": {"type": "integer", "minimum": 0},
+        "char_end_exclusive": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}
