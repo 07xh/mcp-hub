@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {deflateRawSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
 import {createOfficeZip} from './office.mjs';
+import {getDocumentProxy,extractImages} from 'unpdf';
 
 function crc32(bytes) {
   let crc=0xffffffff;
@@ -120,6 +121,14 @@ test('decodes real ZIP and PDF bytes and paginates text',async()=>{
 
 test('extracts scanned PDF images as PNG before calling the opt-in OCR binding',async()=>{
   const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
+  const document=await getDocumentProxy(file.bytes,{isEvalSupported:false,disableFontFace:true,
+    stopAtErrors:true,maxImageSize:16_777_216,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,
+    cMapUrl:'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/',cMapPacked:true,useWorkerFetch:true});
+  try {
+    const images=await extractImages(document,1,{format:'png'});
+    assert.equal(images.length,1);
+    assert.deepEqual([...images[0].data.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  } finally { await document.loadingTask.destroy(); }
   const skipped=await parseAttachment(file,0,1);
   assert.equal(skipped.status,'no_text');
   let called=false;
