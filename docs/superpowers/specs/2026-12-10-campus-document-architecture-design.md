@@ -1,11 +1,12 @@
 # 校园通文档读取架构设计 v1.0
 
-- 状态：已获用户确认的架构基线；待实施计划评审
+- 状态：P0 源码实现与插件 Skill 打包已完成；生产部署和端到端自动调用验收待后续独立发布
 - 日期：2026-12-10
 - 适用项目：校园通 MCP（Cloudflare Workers / ChatGPT Sites）
-- 公开源码基线：`07xh/mcp-hub/projects/campus-connect/`，归档版本 v47，源提交短 SHA `d3af070`
+- 生产源码基线：`07xh/mcp-hub/projects/campus-connect/`，v47，源提交短 SHA `d3af070`
+- P0 冻结父基线：`feat/campus-document-p0-base@eb0cb31bc7364230236e5d83c54fbff90154529d`，为 RC1 候选的稳定快照
 - 本设计所在仓库：`07xh/mcp-hub`
-- 本次设计分支基于：`main@5ef116cafb06bb10a12cf05b667d2b8006fd69f7`
+- P0 开发分支：`docs/campus-document-architecture-v1`，Draft PR #6
 
 > 本文针对 MCP Hub 中可公开维护的 v47 源码快照制定。它不是私有 Site 的 Hosting 配置，也不包含私有端点、环境变量实际值、Cookie、令牌或个人学习数据。文档和代码在公开快照中的变更，不代表已经同步到私有生产源码或部署到生产 Site。
 
@@ -42,7 +43,7 @@ P0 以 Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7) 的 \`feat/campus-v
 - PPTX：幻灯片文本与表格。
 - CSV：引号、转义引号和跨行记录解析。
 - PDF：为 \`unpdf\` 配置 CMap 资源路径。
-- OCR：仅在用户显式传入 \`ocr=true\` 且运行环境提供 \`AI.run\` 时使用；图片或低文本 PDF 页面最多受每页请求 5 次模型调用限制。没有 AI binding 时返回未配置状态，不自动调用模型。
+- OCR：仅在用户显式传入 \`ocr=true\` 且运行环境提供 \`AI.run\` 时使用；图片或低文本 PDF 页面最多受每个 PDF 页最多 1 次 OCR 模型调用。没有 AI binding 时返回未配置状态，不自动调用模型。
 
 RC1 已有 Node 24 真实依赖 CI 记录：53 项测试通过，Worker 构建通过。真实学习通 DOCX/PDF/XLSX/PPTX/扫描 PDF 差分验收仍未完成；该候选尚未部署到生产 Site。
 
