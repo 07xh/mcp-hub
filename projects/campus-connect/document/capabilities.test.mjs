@@ -57,11 +57,12 @@ test('OCR capability is advertised only when a callable AI binding exists', () =
   const available = getDocumentCapabilities({AI:{run:async()=>({response:'ok'})}});
   assert.equal(unavailable.supports_ocr, false);
   assert.deepEqual(unavailable.optional_parse_extensions, []);
+  assert.deepEqual(unavailable.optional_parser_versions, {});
   assert.equal(available.supports_ocr, true);
   assert.deepEqual(available.optional_parse_extensions, ['png','jpeg']);
   assert.deepEqual(Object.keys(available.optional_parser_versions), ['png','jpeg']);
   assert.equal(available.ocr.requires_explicit_request, true);
-  assert.equal(available.ocr.max_calls_per_page, 5);
+  assert.equal(available.ocr.max_calls_per_page, 1);
 });
 
 test('capability responses are fresh serializable values and cannot mutate the registry', () => {
