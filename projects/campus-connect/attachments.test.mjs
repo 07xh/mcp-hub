@@ -82,27 +82,27 @@ function pdfImageFixture() {
   const packed=deflateSync(raw);
   const content=Buffer.from('q 32 0 0 16 0 0 cm /Im0 Do Q');
   const image=Buffer.concat([
-    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${packed.length} >>\\nstream\\n`),
+    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`),
     packed,
-    Buffer.from('\\nendstream'),
+    Buffer.from('\nendstream'),
   ]);
   const objects=[
     Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
     Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
     Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 32 16] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
     image,
-    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\\nstream\\n`),content,Buffer.from('\\nendstream')]),
+    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`),content,Buffer.from('\nendstream')]),
   ];
-  const chunks=[Buffer.from('%PDF-1.4\\n')];
+  const chunks=[Buffer.from('%PDF-1.4\n')];
   const offsets=[0];
   let length=chunks[0].length;
   for (const [i,object] of objects.entries()) {
     offsets.push(length);
-    const prefix=Buffer.from(`${i+1} 0 obj\\n`),suffix=Buffer.from('\\nendobj\\n');
+    const prefix=Buffer.from(`${i+1} 0 obj\n`),suffix=Buffer.from('\nendobj\n');
     chunks.push(prefix,object,suffix);
     length+=prefix.length+object.length+suffix.length;
   }
-  const xref=Buffer.from(`xref\\n0 6\\n0000000000 65535 f \\n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \\n').join('')}trailer\\n<< /Size 6 /Root 1 0 R >>\\nstartxref\\n${length}\\n%%EOF\\n`);
+  const xref=Buffer.from(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`);
   return new Uint8Array(Buffer.concat([...chunks,xref]));
 }
 
