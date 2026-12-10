@@ -320,7 +320,7 @@ export async function parseAttachment(file, offset, limit, options = {}) {
   const ocrRequested = options.ocr === true;
   const ai = options.ai;
   if (!PARSE_SUPPORTED_EXTENSIONS.includes(file.format) && !OPTIONAL_PARSE_EXTENSIONS.includes(file.format)) {
-    attachmentFail('当前不支持该附件格式；可解析 DOCX、PDF、TXT、CSV、PY、XLSX、PPTX，图片 OCR 需单独配置。');
+    attachmentFail('当前不支持该附件格式；基础解析支持：' + PARSE_SUPPORTED_EXTENSIONS.join('、') + '。图片 OCR 需显式请求且运行环境可用。');
   }
   if (file.format==='docx') {
     const xml = await documentXml(file.bytes);
