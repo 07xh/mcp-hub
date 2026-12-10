@@ -38,6 +38,13 @@ test("CSV parser handles tab delimiter and duplicate headers", () => {
   assert.deepEqual(parsed.rows[0], ["A", "B", "C"]);
 });
 
+test("empty CSV returns no phantom header row", () => {
+  const parsed = parseCsv("\\uFEFF\\r\\n");
+  assert.equal(parsed.rowCount, 0);
+  assert.deepEqual(parsed.headers, []);
+  assert.ok(parsed.warnings.includes("empty-csv"));
+});
+
 test("CSV parser reports inconsistent columns and unterminated quotes", () => {
   const parsed = parseCsv('a,b\n1\n2,"open');
   assert.ok(parsed.warnings.includes("inconsistent-column-count"));
@@ -64,6 +71,7 @@ test("DOCX body preserves paragraph and table interleaving", () => {
   assert.equal(doc.structure, "ordered-body");
   assert.deepEqual(doc.blocks.map((block) => block.type), ["TEXT", "TABLE", "TEXT"]);
   assert.equal(doc.blocks[1].rows[1][1], "通过");
+  assert.equal(doc.tables.length, 1);
 });
 
 test("DOCX fallback reports lost paragraph/table interleaving", () => {
@@ -104,6 +112,11 @@ test("semantic detector finds code, screenshot, summary and question headings", 
   assert.deepEqual(regions.map((region) => region.targetIndex), [1, 3, 5, 7]);
 });
 
+test("inline filled heading text is not treated as a blank placeholder", () => {
+  const regions = detectSemanticRegions(["实验总结：本次实验完成了文件读写", ""]);
+  assert.deepEqual(regions, []);
+});
+
 test("teacher comments are marked ignored and never become fill regions", () => {
   const regions = detectSemanticRegions(["教师评语", "", "实验总结", ""]);
   assert.equal(regions[0].status, "ignored");
@@ -132,6 +145,15 @@ test("semantic regions take priority over generic blank regions", () => {
   assert.equal(merged[0].type, "CODE");
   assert.equal(merged[0].origin, "semantic");
   assert.equal(merged[1].origin, "blank-detector");
+});
+
+test("semantic collision keeps the higher-confidence classification", () => {
+  const merged = mergeFillRegions([], [
+    { type: "CODE", targetIndex: 3, confidence: 0.8, status: "blank-target-found" },
+    { type: "IMAGE", targetIndex: 3, confidence: 0.95, status: "blank-target-found" },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].type, "IMAGE");
 });
 
 test("content block validation accepts supported text, code and table blocks", () => {
