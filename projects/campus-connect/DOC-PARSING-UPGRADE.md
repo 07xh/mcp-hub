@@ -48,15 +48,15 @@
 - 已检查两份真实 PDF：一份文本型 PDF 为 2 页，文本层分别约 929、721 字符；一份扫描 PDF 为 1 页，仅有约 15 个可提取字符和 1 张页面图像。
 - 这两份真实 PDF 尚未通过 Worker 的 `unpdf` 路径完成旧/新解析器差分；当前本地运行环境提供的是明确标记的 `unpdf` 测试替身，不能用于声称真实 PDF.js 已在本机解析通过。GitHub Actions 使用锁定的真实 `unpdf@3.0.0` 依赖运行 PDF 测试，但生成式 PDF 样本仍不能完全代替这两份真实 PDF 验收。
 - 扫描 PDF 需要 OCR；本轮没有调用真实 Workers AI。新增的 CI 集成测试使用模拟 `AI.run` 验证 PDF 图像提取、PNG 数据 URL 和 OCR 返回路径，不代表真实模型识别质量。目标部署配置的 `AI` binding 仍需单独核实，未配置时 OCR 不会运行。
-- 新增扫描 PDF 回归夹具：以含 JPEG 图像 XObject 的单页 PDF 验证默认不触发 OCR、`ocr=true` 时由 PDF.js 提取 PNG 并传入模拟 AI binding，以及缺少 `AI` binding 时明确返回 `not_configured`。该测试验证调用链，不代表真实模型识别质量。
+- 新增扫描 PDF 回归夹具：以含 FlateDecode RGB 图像 XObject 的单页 PDF 验证默认不触发 OCR、`ocr=true` 时由 PDF.js 提取 PNG 并传入模拟 AI binding，以及缺少 `AI` binding 时明确返回 `not_configured`。该测试验证调用链，不代表真实模型识别质量。
 - 本人提交的实验报告 DOCX 含 13 张内嵌图片。当前 RC1 仍只解析 DOCX 文本与表格，不提取这些图片，也不读取截图内文字；如需理解实验截图，需要另行实现并验收 DOCX 图片提取/OCR。
 
 ## 测试状态
 
 - GitHub Actions：Run [#48550154541](https://github.com/07xh/mcp-hub/actions/runs/48550154541) 在 Node 24 下完成，真实锁定依赖安装、`npm test`、`npm run build` 均成功。
-- 上一轮全量测试：54 项通过，0 失败。新增扫描 PDF OCR 集成测试和无 AI binding 回归测试后，测试数量及结果以本轮 CI 为准。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
-- Worker 构建：`dist/server/index.js` 为 2,422,398 bytes，gzip 后 773,901 bytes。
-- CI 仍有非阻断提示：`TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`，以及依赖的 Node API 弃用警告。PDF 中文字体问题仍需真实 PDF 样本验收。
+- Node 24 真实依赖 CI：PR Run [#48557469691](https://github.com/07xh/mcp-hub/actions/runs/48557469691) 与 Push Run [#48557458505](https://github.com/07xh/mcp-hub/actions/runs/48557458505) 均通过；56 项测试通过、0 失败，Worker 构建成功。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
+- Worker 构建：`dist/server/index.js` 为 2,422,380 bytes，gzip 后 773,899 bytes。
+- 最新 CI 已不再出现 `TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`；仍有 `punycode`、`url.parse()` 依赖弃用提示及 GitHub Actions Node 20 兼容提示。真实 PDF 的 Worker 差分仍未完成。
 - 8 MiB 原始附件上限、原有附件权限和只读工具边界保持不变。
 
 ## 当前发布状态
