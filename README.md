@@ -258,7 +258,7 @@ Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结�
 **定位：B站公开视频与课程视频的字幕学习助手。当前 ChatGPT 私有 Site 已部署 Worker v8；另有独立 Python MCP 项目维护在公开 GitHub 仓库。**
 
 **线上私有 Site（Worker v8）**
-- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。
+- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。[查看 v8 Site 源码](projects/bilibili-study-site/README.md)。
 - 离线字幕导入支持 SRT、WebVTT 和 BCC JSON，输入上限为 120,000 字符。线上已验证 BCC 导入。
 - 本机运行 v8 Worker，从公开视频 `BV1Y2DGYoEEw` P1 免登录读取 1,296 段字幕。线上 Site 对同一视频的元数据请求返回 HTTP 412，尚未到达字幕接口。
 
@@ -331,10 +331,9 @@ mcp-hub/
 │   └── bilibili-study-mcp-status.md
 ├── projects/
 │   ├── README.md
-│   └── 12306-rail-engine/
-│       ├── README.md
-│       ├── SOURCE_ARCHIVE.sha256
-│       └── source-parts/
+│   ├── 12306-rail-engine/
+│   ├── campus-connect/
+│   └── bilibili-study-site/
 └── templates/
     └── mcp-template.yaml
 ```

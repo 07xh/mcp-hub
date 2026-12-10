@@ -12,6 +12,15 @@ items:
     status_document: "projects/12306-rail-engine/README.md"
     summary: "v0.1.7 独立只读 TypeScript 行程算法模块；源码归档与离线测试通过，尚未接入生产 12306 MCP Site。"
 
+  - id: "bilibili-study-site-worker"
+    name: "B站学习助手 Site Worker"
+    source: "local"
+    path: "projects/bilibili-study-site"
+    status: "archived-and-tested"
+    production_status: "deployed"
+    status_document: "docs/bilibili-study-mcp-status.md"
+    summary: "已部署 v8 Worker 源码归档，源提交 c9dba0f。生产 Hosting 配置由原私有 Site 管理。"
+
   - id: "bilibili-study-mcp"
     name: "B站学习助手 Python MCP"
     source: "github"

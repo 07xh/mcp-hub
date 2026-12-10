@@ -66,4 +66,4 @@ items:
         - "PR #3 的扫码登录、本人收藏夹和最近点赞视频读取仍未完成真实账号扫码端到端验收，也未部署；仅计划只读，不包含点赞、投币或收藏写操作。"
         - "B站字幕与第三方结果一致不代表转写内容相对原始音频无误；平台拒绝访问时不自动切换端点规避限制。"
     secrets_stored_here: false
-    notes: "独立 Python MCP 源码见 https://github.com/07xh/bilibili-study-mcp；PR #1/#2/#3 和生产 Worker v8 的验收情况见 docs/bilibili-study-mcp-status.md。不得在公开 Hub 保存 Cookie、SESSDATA、私有 Site 地址或账号数据。"
+    notes: "已部署 Worker v8 的公开源码见 projects/bilibili-study-site/；独立 Python MCP 源码见 https://github.com/07xh/bilibili-study-mcp；PR #1/#2/#3 和生产 Worker v8 的验收情况见 docs/bilibili-study-mcp-status.md。不得在公开 Hub 保存 Cookie、SESSDATA、私有 Site 地址或账号数据。"
