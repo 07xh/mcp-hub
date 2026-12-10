@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {deflateRawSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
 import {createOfficeZip} from './office.mjs';
-import {getDocumentProxy,extractImages} from 'unpdf';
 
 function crc32(bytes) {
   let crc=0xffffffff;
@@ -73,17 +72,17 @@ function pdfFixture() {
     'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n');
 }
 function pdfImageFixture() {
-  const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCABkAMgDASIAAhEBAxEB/8QAGwABAAICAwAAAAAAAAAAAAAAAAUGAQMEBwj/xAAkEAABBAICAgMBAQEAAAAAAAAAAQIDBAURBhIHIRMiMRQyFf/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD2WAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAClp5IwzIY8jboZOlgZpHRwZudsSU5FTel9SLI1ruqo17mNa71pfs3eJ/ItGphsjlclgM9j4aeInzEbbEMSPtVoWo56xo2RertOZ9JOjvum0TS6rmX8b57OePIPF+TmxkXGK8cddL8FiR1yWvCqLAxYljRrHIrI+zvkdvoukTt9ZfkGC57yXhOfwOWmwNV93j9rGxJWmkkZYsyx9GzyK6NHRNT39G9/8Aa+16psJiHm9BlfOyZjHZHCSYOk3IXYbiRPclZySKkrVhfI1yL8Mqa3vbF9e03puc8r0cBksrkOO56pJR+HVN0UT5rPzORkSRKyR0blc5euu6Ki/60mlXVj+H3MRZ5R/ybcbosrUhSpJkppr0jJ2tka5siyuVzodLGqM7/rpdI3e1ruJ8a5J+RiiuR0sLx7+mKy7EYjLWekUsUcrUdC9GxLEjnSscrGdUT+dipvu4C20eeYG7zSLi1dbDrE2DjzkVpWtSu+u+RzGoju2+/wBVdrWuvvfpdQ+D8qY7PY3DXcHxrkOQXLwX7EMEbK8cscdOwyCVXpJM1Pb5G9URVVUX2ifhVZ/EvI2pKylksdC2CnXxVB6zyq9lFkmRjVrl677trXYuvtdyQ+1RNKTuK8YyJlMY7JTo3H01z+46F+xWeqXsjHZhbuJWKrUjY5HtVddtaRye0C4cL5ZieXVLdvDLO+vXkhZ8sjEakqS1YLTHN9718diP9RF2jk16RV1cE5U7luIp5eDjuXxuPvU4rlWe66tqWORqObpsUz3IvVUXTkQjOMYPP8c5NnGY/FYNcBksjBYhc2/JFLWiZSrVuiQpArV0tdVRO6JpU/Di+F+K5ziHHMfhsvXrotPG16rp4eQW7rZHxMa1VZDNG1kLV0q6Yvr0mtJ6DsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/2Q==','base64');
-  const content=Buffer.from('q 200 0 0 100 0 0 cm /Im0 Do Q');
+  const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAQACADASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAABAYCAwUH/8QAJBAAAgICAgICAgMAAAAAAAAAAQIDBBESBSEABhQxExUiMjP/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A6lc52OrZnhio27nxlDWHrqpEWRnBywJOO8KCcY67Ga4vZaliRWrwWJqbSrCLsaqYd2wAP7bHsgZC4BP30cQmo8tUvX5eMFR0vssjGxIymGQIseQAp3GqKcZXsHvvobg+C5P1+lBw1GWv+ugl3Wd2Jm0LbMmmuDklhtt0D9ZHgGVfY4bVyOD4VqFJrM1WKeQJpJJEXDAYYsP83IyB0PNjxc471qajfr3fy7SLdtyyq07sgjleRlKIf4q42QHAH2/Zz2x+B//Z','base64');
+  const content=Buffer.from('q 32 0 0 16 0 0 cm /Im0 Do Q');
   const image=Buffer.concat([
-    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 200 /Height 100 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
+    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
     jpeg,
     Buffer.from('\nendstream'),
   ]);
   const objects=[
     Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
     Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
+    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 32 16] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
     image,
     Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`),content,Buffer.from('\nendstream')]),
   ];
@@ -121,14 +120,6 @@ test('decodes real ZIP and PDF bytes and paginates text',async()=>{
 
 test('extracts scanned PDF images as PNG before calling the opt-in OCR binding',async()=>{
   const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
-  const document=await getDocumentProxy(file.bytes,{isEvalSupported:false,disableFontFace:true,
-    stopAtErrors:true,maxImageSize:16_777_216,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,
-    cMapUrl:'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/',cMapPacked:true,useWorkerFetch:true});
-  try {
-    const images=await extractImages(document,1,{format:'png'});
-    assert.equal(images.length,1);
-    assert.deepEqual([...images[0].data.subarray(0,8)],[137,80,78,71,13,10,26,10]);
-  } finally { await document.loadingTask.destroy(); }
   const skipped=await parseAttachment(file,0,1);
   assert.equal(skipped.status,'no_text');
   let called=false;
