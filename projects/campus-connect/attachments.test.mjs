@@ -128,8 +128,6 @@ test('extracts scanned PDF images as PNG before calling the opt-in OCR binding',
     assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct');
     assert.ok(input.image.startsWith('data:image/png;base64,'));
     const png=Buffer.from(input.image.slice('data:image/png;base64,'.length),'base64');
-    assert.ok(match);
-    const png=Buffer.from(match[1],'base64');
     assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
     return {response:'OCR fixture text'};
   }}});
