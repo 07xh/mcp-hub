@@ -115,6 +115,8 @@ function uniqueHeaders(headers) {
 }
 
 export function parseCsv(text, options = {}) {
+  const normalizedInput = normalizeNewlines(text).replace(/^\\uFEFF/, "");
+  if (!normalizedInput.trim()) return { delimiter: options.delimiter ?? ",", headers: [], rows: [], records: [], rowCount: 0, columnCount: 0, warnings: ["empty-csv"] };
   const delimiter = options.delimiter ?? detectDelimiter(text);
   const parsed = parseCsvRows(text, delimiter);
   const warnings = [];
@@ -141,6 +143,7 @@ function normalizeDocx(input, base) {
   const body = Array.isArray(input.body) ? input.body : null;
   const paragraphs = (input.paragraphs ?? []).map(normalizeParagraph);
   const tables = (input.tables ?? []).map(normalizeTable);
+  const bodyTables = body ? body.filter((item) => item?.type === "table" || item?.rows).map((item, index) => normalizeTable(item, item?.index ?? index)) : [];
   const warnings = [];
   let blocks;
   if (body) {
@@ -159,7 +162,7 @@ function normalizeDocx(input, base) {
     ...base,
     structure: body ? "ordered-body" : (paragraphs.length || tables.length ? "partial-structure" : "text-only"),
     paragraphs: paragraphs.length ? paragraphs : blocks.filter((block) => block.type === "TEXT").map((block, index) => ({ text: block.content, style: block.style ?? "", source: block.source ?? sourceRef("paragraph", index) })),
-    tables,
+    tables: tables.length ? tables : bodyTables,
     blocks,
     warnings,
   };
@@ -253,6 +256,8 @@ function isChapterHeading(text) {
 
 function isHeadingLike(text, style) {
   const value = text.trim();
+  const colonIndex = value.search(/[：:]/);
+  if (colonIndex >= 0 && value.slice(colonIndex + 1).trim()) return false;
   if (!value || isChapterHeading(value)) return true;
   if (/heading|标题/i.test(style)) return true;
   return value.length <= 42 && !/[。！？!?；;].{8,}/.test(value);
@@ -297,7 +302,12 @@ export function mergeFillRegions(blankRegions = [], semanticRegions = []) {
   const byIndex = new Map();
   for (const region of semanticRegions) {
     if (region.type === "TEACHER_COMMENT" || region.status === "ignored") continue;
-    if (Number.isInteger(region.targetIndex)) byIndex.set(region.targetIndex, { ...region, paragraphIndex: region.targetIndex, placeholderId: region.placeholderId ?? `${region.type.toLowerCase()}_${region.targetIndex}`, origin: "semantic" });
+    if (Number.isInteger(region.targetIndex)) {
+      const existing = byIndex.get(region.targetIndex);
+      if (!existing || (region.confidence ?? 0) > (existing.confidence ?? 0)) {
+        byIndex.set(region.targetIndex, { ...region, paragraphIndex: region.targetIndex, placeholderId: region.placeholderId ?? `${region.type.toLowerCase()}_${region.targetIndex}`, origin: "semantic" });
+      }
+    }
   }
   for (const blank of blankRegions) {
     const index = blank.paragraphIndex ?? blank.paragraph_index;
