@@ -11,4 +11,4 @@
 
 - **B站学习助手**：[07xh/bilibili-study-mcp](https://github.com/07xh/bilibili-study-mcp) 是独立维护的完整 MCP 项目，不复制到本目录。Hub 只记录线上 Site、Python 主分支和未合并 PR 的交付状态，见 [状态与验收记录](../docs/bilibili-study-mcp-status.md)。
 
-- **Campus Attachment Intelligence v0.1.0**：位于 `campus-attachment-intelligence/`，为校园通附件解析提供无依赖的结构化归一、语义区域提示、内容块校验和 Word 回填计划；当前为隔离原型，未接入私有生产 Site。详见 [项目说明](campus-attachment-intelligence/README.md) 与 [集成门禁](campus-attachment-intelligence/TECHNICAL_NOTES.md)。
+- **Campus Attachment Intelligence v0.2.0**：位于 `campus-attachment-intelligence/`，新增无依赖 DOCX/XLSX/PPTX OOXML 解析、结构化归一、语义区域提示、内容块校验和 Word 回填计划；仍为隔离模块，未接入私有生产 Site。详见 [项目说明](campus-attachment-intelligence/README.md) 与 [集成门禁](campus-attachment-intelligence/TECHNICAL_NOTES.md)。

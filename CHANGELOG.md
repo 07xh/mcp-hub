@@ -1,5 +1,10 @@
 ## 2026-12-10
 
+- 将 `projects/campus-attachment-intelligence/` 升级至 v0.2.0：新增可复用 OOXML ZIP/解析模块，支持 DOCX 段落与表格行、XLSX 工作表/单元格/公式、PPTX 幻灯片与表格分页。
+- 将 DOCX/XLSX/PPTX 解析结果接入统一 ContentBlock 归一层；补充 ZIP 路径穿越、CRC、XML 实体声明防护与 Office 专项测试。
+- GitHub Actions 测试矩阵扩展至 Node 20/22/24；本次只提交通用解析模块，不镜像私有 v47 Worker、不包含 Site Hosting 标识或凭据，也不代表已部署生产。
+
+
 - 新增 `projects/campus-attachment-intelligence/` 独立 JavaScript 原型：实现 DOCX/PDF/CSV/TXT/PY 结构化归一、CSV 引号与多行字段解析、语义区域候选检测、ContentBlock 校验及多块 DOCX 有序插入计划。
 - 增加 27 项 Node.js 自动化测试和独立 GitHub Actions 工作流；本地 Node.js 22.16.0 下 24/24 通过。
 - 明确该模块不负责 DOCX 解包/OCR/Word 文件写入/学习通登录或提交作业；不接入、不部署校园通私有生产 Site，等待 v47 私有源码适配和真实附件差分验收。

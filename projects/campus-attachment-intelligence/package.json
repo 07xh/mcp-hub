@@ -1,9 +1,9 @@
 {
   "name": "@07xh/campus-attachment-intelligence",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Dependency-free structured attachment normalization and semantic fill-region detection for campus MCP adapters.",
+  "description": "Dependency-free DOCX/XLSX/PPTX OOXML parsing, structured attachment normalization and semantic fill-region detection for campus MCP adapters.",
   "scripts": {
     "test": "node --test",
     "check": "node --check src/index.mjs && node --test"

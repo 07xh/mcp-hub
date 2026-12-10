@@ -1,4 +1,4 @@
-const FILE_TYPES = new Set(["docx", "doc", "pdf", "csv", "txt", "py"]);
+const FILE_TYPES = new Set(["docx", "doc", "pdf", "xlsx", "pptx", "csv", "txt", "py"]);
 
 export const CONTENT_BLOCK_TYPES = Object.freeze(["TEXT", "CODE", "IMAGE", "TABLE", "FORMULA"]);
 export const REGION_TYPES = Object.freeze([
@@ -140,13 +140,31 @@ export function parseCsv(text, options = {}) {
 }
 
 function normalizeDocx(input, base) {
+  const parsedItems = Array.isArray(input.items) ? input.items : null;
   const body = Array.isArray(input.body) ? input.body : null;
   const paragraphs = (input.paragraphs ?? []).map(normalizeParagraph);
   const tables = (input.tables ?? []).map(normalizeTable);
   const bodyTables = body ? body.filter((item) => item?.type === "table" || item?.rows).map((item, index) => normalizeTable(item, item?.index ?? index)) : [];
   const warnings = [];
   let blocks;
-  if (body) {
+  if (parsedItems) {
+    blocks = parsedItems.map((item, index) => {
+      if (item?.kind === "table_row" || Array.isArray(item?.cells)) {
+        const cells = (item.cells ?? []).map(asText);
+        return {
+          type: "TABLE",
+          rows: [cells],
+          source: sourceRef("table-row", item?.number ?? index + 1, { table: item?.table ?? null, row: item?.row ?? null }),
+          ...(item?.truncated ? { truncated: true } : {}),
+        };
+      }
+      const paragraph = normalizeParagraph({
+        text: item?.text ?? item?.content,
+        source: item?.source ?? sourceRef("paragraph", item?.number ?? index + 1),
+      }, index);
+      return makeTextBlock(paragraph.text, paragraph.source, item?.truncated ? { truncated: true } : {});
+    });
+  } else if (body) {
     blocks = body.map((item, index) => {
       if (item?.type === "table" || item?.rows) return normalizeTable(item, item?.index ?? index);
       const paragraph = normalizeParagraph(item, item?.index ?? index);
@@ -160,9 +178,11 @@ function normalizeDocx(input, base) {
   }
   return {
     ...base,
-    structure: body ? "ordered-body" : (paragraphs.length || tables.length ? "partial-structure" : "text-only"),
-    paragraphs: paragraphs.length ? paragraphs : blocks.filter((block) => block.type === "TEXT").map((block, index) => ({ text: block.content, style: block.style ?? "", source: block.source ?? sourceRef("paragraph", index) })),
-    tables: tables.length ? tables : bodyTables,
+    structure: parsedItems ? "parsed-blocks" : body ? "ordered-body" : (paragraphs.length || tables.length ? "partial-structure" : "text-only"),
+    paragraphs: parsedItems
+      ? blocks.filter((block) => block.type === "TEXT").map((block, index) => ({ text: block.content, style: block.style ?? "", source: block.source ?? sourceRef("paragraph", index) }))
+      : paragraphs.length ? paragraphs : blocks.filter((block) => block.type === "TEXT").map((block, index) => ({ text: block.content, style: block.style ?? "", source: block.source ?? sourceRef("paragraph", index) })),
+    tables: parsedItems ? blocks.filter((block) => block.type === "TABLE") : tables.length ? tables : bodyTables,
     blocks,
     warnings,
   };
@@ -192,6 +212,44 @@ export function normalizeAttachment(input = {}) {
   if (fileType === "docx" || fileType === "doc") {
     const normalized = normalizeDocx(input, base);
     return { ...normalized, text, warnings: [...normalized.warnings] };
+  }
+  if (fileType === "xlsx") {
+    const items = Array.isArray(input.items) ? input.items : Array.isArray(input.rows) ? input.rows : [];
+    const blocks = items.map((item, index) => {
+      const cells = Array.isArray(item?.cells) ? item.cells.map((cell) => {
+        const object = cell !== null && typeof cell === "object";
+        const ref = object ? asText(cell.ref) : "";
+        const value = asText(object ? (cell.value ?? cell.text ?? cell.content) : cell);
+        const formula = object ? asText(cell.formula) : "";
+        return `${ref ? `${ref}=` : ""}${value}${formula ? ` (${formula})` : ""}`;
+      }) : [asText(item?.text)];
+      return {
+        type: "TABLE",
+        rows: [cells],
+        source: sourceRef("sheet-row", item?.row ?? item?.number ?? index + 1, { sheet: asText(item?.sheet) }),
+      };
+    });
+    return { ...base, structure: "tabular", rows: items, blocks, warnings: items.length ? [] : ["no-rows-in-current-page"] };
+  }
+  if (fileType === "pptx") {
+    const slides = Array.isArray(input.items) ? input.items : Array.isArray(input.slides) ? input.slides : [];
+    const blocks = slides.map((slide, index) => makeTextBlock(
+      slide?.text ?? "",
+      sourceRef("slide", slide?.number ?? index + 1),
+      {
+        imageCount: Number.isInteger(slide?.image_count) ? slide.image_count : 0,
+        tableCount: Number.isInteger(slide?.table_count) ? slide.table_count : 0,
+        truncated: Boolean(slide?.truncated),
+      },
+    ));
+    return {
+      ...base,
+      structure: "slide-aware",
+      slides,
+      text: slides.map((slide) => asText(slide?.text)).join("\n\n"),
+      blocks,
+      warnings: slides.length ? [] : ["no-slides-in-current-page"],
+    };
   }
   if (fileType === "pdf") {
     const pages = Array.isArray(input.pages) ? input.pages : [];
@@ -401,3 +459,5 @@ export function summarizeDocument(document) {
     parseSuccess: document?.parseSuccess !== false,
   };
 }
+
+export { createOfficeZip, decodeOfficeXml, decodeXml, xmlAttributes, xmlTagText, parseDocx, parsePptx, parseXlsx } from "./office.mjs";

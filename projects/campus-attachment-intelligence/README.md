@@ -1,24 +1,28 @@
 # Campus Attachment Intelligence
 
-- Version: `0.1.0`
+- Version: `0.2.0`
 - Runtime target: JavaScript ES modules; Node.js 20+ for tests; dependency-free core suitable for adapter integration in Cloudflare Workers.
-- Status: isolated prototype; not connected to the private Campus MCP Site and not deployed to production.
+- Status: isolated reusable parser module; not connected to the private Campus MCP Site and not deployed to production.
 
 ## Purpose
 
-Provide a small, deterministic layer between the existing attachment parsers and downstream learning assistance. It normalizes parser output into structured blocks, preserves source locations where the upstream parser supplies them, detects likely fill regions without changing the source document, and produces a safe DOCX insertion plan.
+Provide a deterministic layer between authorized attachment retrieval, document parsing, and downstream learning assistance. It normalizes parser output into structured blocks, preserves source locations, detects likely fill regions without changing source documents, and produces a safe DOCX insertion plan.
 
-This project does **not** implement Chaoxing login, attachment download, authorization, PDF OCR, DOCX ZIP extraction, Word file mutation, LLM calls, screenshot generation, or assignment submission. Existing Campus MCP parsers remain the source of file bytes and parser truth.
+This repository contains reusable parser and adapter code only. It does not mirror the complete private v47 Worker or any private Site deployment configuration.
 
 ## Capabilities
 
 | Input | Current behavior | Important limitation |
 |---|---|---|
-| DOCX/DOC | Normalize ordered paragraphs and tables into `TEXT`/`TABLE` blocks | Requires the upstream adapter to supply `body[]` in document order; does not unzip or parse OOXML itself |
-| PDF | Preserve page-level text and page numbers when supplied | Does not invent page boundaries when upstream returns flat text; no OCR |
+| DOCX | OOXML ZIP parsing; ordered paragraphs and table rows; paginated blocks | Does not parse headers/footers, footnotes, comments, embedded images, or preserve Word run styling |
+| XLSX | Worksheet names, rows/cells, shared and inline strings, formulas, paginated rows | Does not reproduce Excel styles, locale-specific date/currency formatting, charts, macros, or calculation results |
+| PPTX | Slide text and table rows, slide-aware pagination | Does not extract chart data, speaker notes, embedded media, or OCR slide images |
+| PDF | Normalize upstream page-level text and page numbers | PDF extraction remains upstream; this module does not render pages or provide OCR |
 | CSV | Parse quoted fields, escaped quotes, embedded newlines, BOM, CRLF, common delimiters and duplicate headers | Assumes decoded text; does not infer locale-specific number/date types |
 | TXT | Preserve line numbers and blank lines after newline normalization | Character decoding remains the upstream parser's responsibility |
 | PY | Represent source as a Python `CODE` block | Never executes source code |
+
+The OOXML ZIP reader accepts Store/Deflate entries and validates central/local headers, CRC32, paths, entry counts, per-entry/total expanded size and compression ratio. It rejects encrypted, ZIP64, multi-disk, duplicate-path, traversal and XML entity/DOCTYPE payloads.
 
 Semantic detection is conservative and advisory. It labels likely code, image, summary, question-answer, result-analysis and teacher-comment regions. It never fills a document or overwrites an existing answer. Teacher-comment regions are excluded from fill candidates.
 
@@ -29,23 +33,23 @@ Content blocks support `TEXT`, `CODE`, `IMAGE`, `TABLE` and `FORMULA`. Image blo
 ```js
 import {
   normalizeAttachment,
-  parseCsv,
+  parseDocx,
+  parseXlsx,
+  parsePptx,
   detectSemanticRegions,
   mergeFillRegions,
   validateContentBlocks,
   buildDocxRenderPlan,
   summarizeDocument,
 } from "./src/index.mjs";
+
+const page = await parseXlsx(bytes, 0, 20);
+const document = normalizeAttachment({ fileName: "scores.xlsx", items: page.items });
 ```
 
-`normalizeAttachment()` accepts the normalized parser adapter shape:
+DOCX/XLSX/PPTX parsers return paginated `items[]` with source locators. Pass those items to `normalizeAttachment()` to obtain `TEXT` and `TABLE` blocks. PDF remains an upstream parser input using `pages[]`.
 
-- DOCX: `body: [{type: "paragraph", text, style, source}, {type: "table", rows}]` in original order; alternatively `paragraphs[]` and `tables[]`, with an explicit warning that interleaving order is unavailable.
-- PDF: `pages: [{pageNumber, text}]`; flat `text` is accepted but marked `text-only`.
-- CSV/TXT/PY: decoded `text`.
-- All formats: `fileName`, optional `fileType`, `parseSuccess`, `encoding`, `parser`, and `parserVersion`.
-
-`buildDocxRenderPlan()` returns ordered operations only. A future DOCX adapter must apply them with a real document library and preserve run styles, tables, headers/footers, hyperlinks, images, and relationships. This prototype intentionally does not claim to edit Word files.
+`buildDocxRenderPlan()` returns ordered operations only. A future Word export adapter must apply them with a real document library and preserve run styles, tables, headers/footers, hyperlinks, images, and relationships. This prototype intentionally does not edit Word files.
 
 ## Run tests
 
@@ -60,10 +64,10 @@ The test suite uses only Node's built-in test runner and has no third-party runt
 
 Before integrating into the private Campus MCP Worker:
 
-1. Obtain the actual v47 source and adapt its existing parser outputs into the documented input shape.
-2. Run a differential corpus against real DOCX, PDF, CSV, TXT and PY attachments, including the previously verified experiment-report-seven sample set where permission allows.
+1. Adapt the v47 attachment parser to call these pure parser functions after the existing authorization and 8 MiB download checks.
+2. Run a differential corpus against real DOCX, PDF, CSV, TXT, XLSX and PPTX attachments, including the previously verified experiment-report samples where permission allows.
 3. Verify source references, table order, PDF page boundaries, CSV quoting, encoding metadata and size limits.
-4. Compare old and new tool outputs; preserve the existing 24 read-only tool names, parameters, permissions, pagination and download protections.
+4. Compare old and new tool outputs; preserve existing read-only tool names, parameters, permissions, pagination and download protections.
 5. Run all existing Worker tests and build; do not deploy until a separate release decision.
 
 No private Site identifiers, account data, cookies, tokens, attachment contents or credentials belong in this public repository.

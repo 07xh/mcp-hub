@@ -4,6 +4,8 @@
 
 **本仓库不是 MCP 网关或部署平台，也不镜像完整私有 MCP Site 源码。** 除 Registry 和文档外，可在 `projects/` 中维护经过来源与安全审查的独立可复用模块；每个模块独立构建、测试，源码进入本仓库不代表已部署到对应 Site。
 
+**校园通附件解析升级（开发中）**：`projects/campus-attachment-intelligence` v0.2.0 增加通用 DOCX/XLSX/PPTX OOXML 解析器与结构化适配；当前仅作为可复用源码模块进入 Draft PR #5，尚未接入私有校园通 v47 生产 Site。生产能力以实际部署验收为准。
+
 - **维护者：** [07xh](https://github.com/07xh)
 - **仓库：** [07xh/mcp-hub](https://github.com/07xh/mcp-hub)
 - **最近整理：** 2026-12-10
