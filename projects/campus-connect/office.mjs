@@ -217,8 +217,8 @@ export async function parseXlsx(data, offset, limit) {
     for (const rowMatch of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
       const rowAttrs = xmlAttributes(rowMatch[1]);
       const cells = [];
-      for (const cellMatch of rowMatch[2].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g)) {
-        const attrs = xmlAttributes(cellMatch[1] ?? cellMatch[3]);
+      for (const cellMatch of rowMatch[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const attrs = xmlAttributes(cellMatch[1]);
         const body = cellMatch[2] ?? '';
         const value = xmlTagText(body, 'v') || (attrs.t === 'inlineStr' ? extractTextRuns(body,'t') : '');
         const formula = xmlTagText(body, 'f');

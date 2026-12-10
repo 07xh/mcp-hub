@@ -225,6 +225,18 @@ test('parses XLSX shared strings, inline strings, formulas and paginates rows',a
   assert.equal(next.items[0].cells[1].formula,'=1+2');
 });
 
+test('preserves XLSX cell coordinates after blank self-closing cells',async()=>{
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'xl/workbook.xml':'<workbook xmlns:r="urn:r"><sheets><sheet name="空单元格" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>左列</t></is></c><c r="B1" s="1" t="inlineStr"/><c r="C1" t="inlineStr"><is><t>右列</t></is></c></row></sheetData></worksheet>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'空单元格.xlsx'});
+  const result=await parseAttachment(file,0,5);
+  assert.deepEqual(result.items[0].cells.map(cell=>[cell.ref,cell.value]),[['A1','左列'],['C1','右列']]);
+});
+
 test('parses PPTX slide text and table structure',async()=>{
   const bytes=zipFixture({
     '[Content_Types].xml':'<Types/>',
