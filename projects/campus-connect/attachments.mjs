@@ -354,7 +354,7 @@ export async function parseAttachment(file, offset, limit) {
       let text='';
       try {
         const content=await page.getTextContent();
-        text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\\n':' ') : '').join('').trim();
+        text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\n':' ') : '').join('').trim();
       } finally { page.cleanup(); }
       const needsOcr=text.length<20;
       items.push({number:i,text:text.slice(0,12000),truncated:text.length>12000,
