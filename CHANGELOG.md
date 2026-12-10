@@ -1,9 +1,10 @@
 ## 2026-12-10
 
-- 基于上传的校园通 v47 源码（`d3af0702f9f203fa43e80e35f9a6f7e8eb50775d`）建立文档解析升级 RC1 候选分支：新增 DOCX 表格行、XLSX、PPTX、CSV 结构化解析，PDF CMap 配置和显式 opt-in OCR 路径。
-- 保留原 24 项工具数量、附件授权/下载流程与 8 MiB 原始附件上限；OCR 默认关闭且依赖单独配置的 Workers AI `AI` binding。
-- RC1 仅更新源码候选和测试，不代表私有生产 Site 已部署；Node 24 真实依赖 CI 已通过（54/54 测试、Worker 构建成功）；完成学习通 DOCX/PY/CSV/TXT 与补充 DOCX/XLSX/PPTX 样本差分，并修复 XLSX 空白自闭合单元格造成的列引用左移；真实 PDF/OCR 验收和生产部署仍待完成。
+- 基于校园通 v47 源码建立文档解析升级 RC1 候选分支：新增 DOCX 表格、XLSX、PPTX、CSV 结构化解析、PDF CMap 配置和显式 opt-in OCR；保留 24 项只读工具与 8 MiB 原始附件上限。
+- 使用私有学习通附件及本地补充 Office 样本完成差分：DOCX/PY/CSV/TXT 与 v47 输出一致；XLSX 303 行和 PPTX 175 页对照通过。修复空白 XLSX 单元格导致的列引用左移，新增回归测试。
+- Node 24 真实依赖 CI 为 54/54 测试通过并成功构建；真实 PDF Worker 解析、扫描件 OCR 和 DOCX 内嵌图片读取仍待验收，RC1 未部署到私有生产 Site。
 
+- 在 `projects/bilibili-study-site/` 收录 B站学习助手已部署的 v8 Worker 源码、回归测试及许可证。生产 Hosting 配置由原 Site 管理。
 - 同步 B站学习助手私有 Site Worker v8：17 项本地测试及构建通过，线上 BCC 导入通过。本机匿名读取样本得到 1,296 段字幕，Site 对同一视频仍在元数据阶段收到 HTTP 412。
 - 更新校园通生产状态：私有源码提交 `d3af070` 已部署到原 Site 的版本 47，47 项自动化测试和 Worker 构建通过；补充公告详情与校历结构的生产复测记录。
 - 新增 `docs/campus-connect-v47.md`，区分 v47 专项验收与 v39.1 的历史 24 工具全量核验，保留未完成的隔离与会话撤销测试边界。

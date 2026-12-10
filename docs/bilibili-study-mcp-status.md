@@ -6,7 +6,7 @@
 
 ## 一、线上私有 Site
 
-- 部署版本为 Worker `v8`，对应源码提交 `c9dba0f`，保留 10 项工具。
+- 部署版本为 Worker `v8`，对应源码提交 `c9dba0f`，保留 10 项工具。[查看 Hub 中的 Worker 源码](../projects/bilibili-study-site/README.md)。
 - 支持显式选择匿名 `dm-view`、字幕轨道 ID 和分页。已对齐上游客户端的 JSON 请求头，并为轨道请求携带对应视频页来源。
 - 离线工具支持 SRT、WebVTT 和 BCC JSON，单次文本上限为 120,000 字符。线上 BCC 样例成功导入，并保留起止时间。
 - 弹幕错误响应可识别为 JSON 或 HTML，Windows CRLF 检出可生成独立 Worker。17 项本地测试和构建通过。

@@ -76,7 +76,7 @@
 - 校历首次调用仍返回旧结构；复测已返回 `page_date`，并为全部 8 个附件返回 `academic_year`。
 - 本轮是针对公告、校历和连接状态的生产回归，不等于对所有工具重新完成全量验收。
 
-**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格、XLSX、PPTX、CSV 解析和显式 OCR opt-in。Node 24 真实依赖 CI 的 54 项测试与构建通过；学习通 DOCX/PY/CSV/TXT 和补充 Office 样本差分通过，真实 PDF/OCR 验收和部署尚未完成，生产能力仍以当前 v47 Site 为准。OCR 需要单独配置 `AI` binding，默认不调用模型。
+**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格、XLSX、PPTX、CSV 解析和显式 OCR opt-in。Node 24 真实依赖 CI 的 54 项测试与构建通过；学习通 DOCX/PY/CSV/TXT 和补充 Office 样本差分通过，真实 PDF/OCR 验收与部署尚未完成。生产能力仍以当前 v47 Site 为准。
 
 **历史能力基线（v39/v39.1）**
 
@@ -112,7 +112,6 @@
 - `upstream.mjs`：学习通登录、会话与只读请求。
 - `homework.mjs`：作业题目、答案和评分解析。
 - `attachments.mjs`：附件发现、下载和文件解析。
-- `office.mjs`：有界 ZIP/OOXML 读取，解析 DOCX/XLSX/PPTX。
 - `ncwu.mjs`：华水公告与校历。
 - `shared.mjs`：统一错误类型、HTML/URI 解码和上游 JSON 解析。
 - `vendor/client.py`：上游 MIT Python 客户端参考文件；Worker 实际运行 JavaScript，不启动 Python 服务。
@@ -261,7 +260,7 @@ Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结�
 **定位：B站公开视频与课程视频的字幕学习助手。当前 ChatGPT 私有 Site 已部署 Worker v8；另有独立 Python MCP 项目维护在公开 GitHub 仓库。**
 
 **线上私有 Site（Worker v8）**
-- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。
+- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。[查看 v8 Site 源码](projects/bilibili-study-site/README.md)。
 - 离线字幕导入支持 SRT、WebVTT 和 BCC JSON，输入上限为 120,000 字符。线上已验证 BCC 导入。
 - 本机运行 v8 Worker，从公开视频 `BV1Y2DGYoEEw` P1 免登录读取 1,296 段字幕。线上 Site 对同一视频的元数据请求返回 HTTP 412，尚未到达字幕接口。
 
@@ -334,16 +333,9 @@ mcp-hub/
 │   └── bilibili-study-mcp-status.md
 ├── projects/
 │   ├── README.md
+│   ├── 12306-rail-engine/
 │   ├── campus-connect/
-│   │   ├── README.md
-│   │   ├── worker.mjs
-│   │   ├── attachments.mjs
-│   │   ├── office.mjs
-│   │   └── DOC-PARSING-UPGRADE.md
-│   └── 12306-rail-engine/
-│       ├── README.md
-│       ├── SOURCE_ARCHIVE.sha256
-│       └── source-parts/
+│   └── bilibili-study-site/
 └── templates/
     └── mcp-template.yaml
 ```
