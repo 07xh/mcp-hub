@@ -1,0 +1,74 @@
+# B站学习助手状态与验收记录
+
+更新日期：2026-12-10
+
+本项目有两条不同的交付线：已部署的 ChatGPT 私有 Site Worker，以及独立维护的 Python MCP 仓库。二者不能混写成同一个版本。
+
+## 一、线上私有 Site
+
+- 部署版本：Worker `v5`。
+- Worker 提交：`54c517f`。
+- 原有 `10` 项工具保留。
+- 新增字幕轨道 ID 选择和分页。
+- `8` 项 Worker 测试通过。
+- 线上 MCP 已成功解析带时间戳的字幕导入示例。
+- 对一高数公开视频进行线上直接读取时曾收到 B 站 HTTP `412`；当前 Worker v5 尚未集成独立 Python 分支中的 `dm-view` 原生字幕读取。
+
+## 二、独立 Python MCP 仓库
+
+源码仓库：[07xh/bilibili-study-mcp](https://github.com/07xh/bilibili-study-mcp)。
+
+### main 分支 v0.6.0
+
+- 当前 README 声明注册 `14` 项工具。
+- Python 3.11、3.12、3.13 各 `83` 项测试通过。
+- stdio 与本机 Streamable HTTP 的 MCP 客户端集成通过；HTTP 测试覆盖无令牌返回 401 和本机授权握手。
+- 这些是主分支本地/CI 测试结果，不等于 B 站真实接口端到端或公网部署验收。
+
+### 尚未合并的堆叠 PR
+
+| PR | 状态 | 内容 | 测试/验收 |
+| --- | --- | --- | --- |
+| [#1](https://github.com/07xh/bilibili-study-mcp/pull/1) | Open | 字幕轨道 ID 选择 | 84 项测试通过 |
+| [#2](https://github.com/07xh/bilibili-study-mcp/pull/2) | Draft | 匿名 `dm-view` 原生字幕读取 | 93 项测试通过；已完成指定公开视频的匿名实测 |
+| [#3](https://github.com/07xh/bilibili-study-mcp/pull/3) | Draft | 扫码登录、本人收藏夹与最近点赞视频只读读取 | 106 项测试通过；真实扫码端到端未完成 |
+
+PR #2 基于 PR #1，PR #3 又基于 PR #2。合并顺序必须先处理依赖 PR，不能把后续堆叠分支的代码视为已经进入 `main`。
+
+## 三、原生 AI 字幕匿名读取实测
+
+PR #2 对 B 站匿名 `dm-view` 读取进行了真实验证：
+
+- 视频：`BV1Y2DGYoEEw`，P1。
+- 使用当前视频元数据中的 aid、当前分 P 的 cid/oid 和 `type=1`；该请求不发送 `SESSDATA`。
+- 成功取得 `1296` 段原生 AI 字幕。
+- 与万有引擎 `bilibili.subtitles` 返回结果逐段对照：`1296/1296` 段文字一致，`1296/1296` 段起止时间一致，字符编辑距离为 0。
+
+这说明该视频样本的两种读取结果是同一份字幕内容；它不证明字幕相对原始音频没有识别错误，也不证明万有引擎内部具体调用了哪条接口。该实测属于 PR #2 的开发证据，不代表线上 Worker v5 已支持 `dm-view`。Python 客户端真实端到端和多 P 切换仍待验收。
+
+## 四、账号收藏与点赞只读能力
+
+PR #3 计划增加：
+
+- 用户在 B 站 App 扫码确认登录；不收集密码或短信验证码。
+- 查看当前登录账号身份，并支持清除进程内登录态。
+- 读取当前账号自己创建的收藏夹和收藏视频。
+- 读取最近点赞视频；上游通常只提供最近 20 条，结果需明确标记历史不完整。
+- 不实现点赞、投币、收藏修改、评论、关注或私信等写操作。
+
+该 PR 目前仍为 Draft，尚未完成真实账号扫码端到端验收，也没有部署到线上 Worker。SESSDATA 的设计边界为仅保存在 MCP 进程内存，不写磁盘、日志或工具输出；进程退出或重启后清除。
+
+## 五、发布门槛与安全边界
+
+1. 先审查并合并 PR #1，再审查和合并依赖它的 PR #2，最后处理依赖 PR #2 的 PR #3。
+2. 合并后仍需分别进行 Python 客户端真实接口验收、多 P 切换验收和真实扫码账号验收。
+3. 如需更新线上 Worker v5，必须单独适配、测试并部署；Python 仓库合并不会自动更新私有 Site。
+4. 遇到 HTTP 401/403/412/429 或业务拒绝时如实停止，不自动切换端点规避平台限制。
+5. 不将 Cookie、SESSDATA、API Key、私有 Site 地址、账号信息或个人收藏内容提交到公开 MCP Hub。
+
+## 参考链接
+
+- [Python MCP 仓库](https://github.com/07xh/bilibili-study-mcp)
+- [PR #1：字幕轨道 ID 选择](https://github.com/07xh/bilibili-study-mcp/pull/1)
+- [PR #2：dm-view 原生字幕](https://github.com/07xh/bilibili-study-mcp/pull/2)
+- [PR #3：账号收藏与点赞只读](https://github.com/07xh/bilibili-study-mcp/pull/3)

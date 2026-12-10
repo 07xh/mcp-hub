@@ -1,5 +1,10 @@
 ## 2026-12-10
 
+- 更新校园通生产状态：私有源码提交 `d3af070` 已部署到原 Site 的版本 47，47 项自动化测试和 Worker 构建通过；补充公告详情与校历结构的生产复测记录。
+- 新增 `docs/campus-connect-v47.md`，区分 v47 专项验收与 v39.1 的历史 24 工具全量核验，保留未完成的隔离与会话撤销测试边界。
+- 将 B站学习助手纳入自建 MCP Site Registry：记录线上 Worker v5、独立 Python MCP v0.6.0，以及字幕与账号只读能力仍处于不同交付阶段的事实。
+- 新增 `docs/bilibili-study-mcp-status.md`：记录匿名 `dm-view` 1296 段字幕对照结果、PR #1/#2/#3 状态、收藏/点赞只读边界和未部署事项。
+- 明确 B站原生字幕分支与收藏/点赞分支尚未进入线上 Worker v5；不将开发分支测试结果写成生产验收。
 - 在 `projects/12306-rail-engine/` 收录 12306 Rail Engine Adapter v0.1.7 的独立源码包、测试和集成说明；源码包经重新解压验证，TypeScript 构建通过，44 项 Node.js 测试全部通过。
 - MCP Hub 的范围扩展为“集成目录 + 精选可复用源码模块”，但不收录完整私有 MCP Site 源码；12306 算法模块尚未接入生产 Site。
 - 增加该模块的独立 GitHub Actions 测试工作流，并记录来源、许可和安全边界；未提交 APK、libapp.so、密钥、Cookie、HAR 或私有部署配置。

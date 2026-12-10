@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-12-09"
+updated_at: "2026-12-10"
 secrets_stored_here: false
 
 items:
@@ -29,21 +29,40 @@ items:
     status: "deployed"
     deployment_surface: "ChatGPT 私有 MCP Site"
     capabilities:
-      - "学习通 11 项基础查询：课程、课表、作业、考试、进度、章节、通知和课程资料"
+      - "学习通课程、课表、作业、考试、进度、章节、通知和课程资料查询"
       - "作业题目、本人作答、已公开答案、评分反馈和错题查询"
       - "作业附件列表、授权下载和分页解析；支持 DOCX、PDF、TXT、CSV、PY"
       - "华水官网、教务处、学生工作处、江淮校区公告及教务处校历查询"
-      - "v39.1 共注册 24 项只读 MCP 工具，运行于 Cloudflare Worker JavaScript 环境"
+      - "历史 v39.1 基线注册 24 项只读 MCP 工具，运行于 Cloudflare Worker JavaScript 环境"
     verification:
       status: "partially-verified"
-      last_checked: "2026-12-09"
-      evidence: "v39.1 已部署到原私有生产站，43 项自动化回归通过，24 项原有只读工具通过 ChatGPT 逐项生产调用。真实附件解析、受保护下载链接、公告与校历已复核。"
+      last_checked: "2026-12-10"
+      evidence: "私有生产 Site 已部署版本 47，私有源码提交 d3af070；47 项自动化测试和 Worker 构建通过。生产 MCP 复测确认学习通授权与连接正常；公告详情样本返回日期 2026-11-17 且标题已去掉站名后缀；校历复测返回 page_date 和全部 8 个附件的 academic_year。"
       limitations:
-        - "本次发布豁免第二账号托管隔离实测。生产应用仍实行所有者白名单和附件权限检查。"
-        - "课表、考试和章节的生产样本返回空数据；真实互评明细仍未验证。PDF 标准字体提示仍需用真实课程文件评估。"
-        - "生产已配置站点专用 ALLOWED_USER_IDS。测试站验证了真实 302 后重新登录，未实测学习通侧主动撤销会话。"
-        - "早期 FastAPI 网关的 Bearer Token、外部 Python 后端和进程级并发锁并未在 v39 中原样保留。"
-        - "当前 24 项工具仍全部为只读查询；不包含作业提交、成绩修改或课程写入能力。"
-        - "只能读取当前账号有权限访问的课程、任务和附件。"
+        - "本次 v47 记录是公告、校历和连接状态的专项生产复测，不代表重新逐项验收全部工具。"
+        - "此前 v39.1 验收中第二账号托管隔离测试获豁免，学习通侧主动撤销会话的真实场景未完成；尚无证据证明这两项已在 v47 重测。"
+        - "历史 v39.1 的课表、考试和章节样本曾返回空数据；真实互评明细和 PDF 标准字体提示仍应按历史报告中的限制理解。"
+        - "只读取当前账号有权限访问的课程、任务和附件；历史工具基线为只读，不包含作业提交或成绩修改。"
     secrets_stored_here: false
-    notes: "v39.1 已发布并保留 v39 回滚点。独立私有测试站完成了所有者真实附件下载与完整性核验。见 docs/campus-connect-v39.1-rc.1.md。修复版源码核对、16 项修复落点及部署前置条件见 docs/campus-connect-v39-fixed.md。原始审查记录见 docs/campus-connect-v39-audit.md。私有 Hosting 项目标识、站点地址、凭据和源码归档不发布到此公开仓库。"
+    notes: "当前生产版本 47；附件读取修复与 v47 生产回归见 docs/campus-connect-v47.md。v39、v39.1 的历史源码核对和审计记录继续保留。私有源码、Hosting 项目标识、Site 地址、凭据和个人数据不发布到此公开仓库。"
+
+  - id: "bilibili-study"
+    name: "B站学习助手"
+    type: "owner-managed-mcp-site"
+    status: "deployed"
+    deployment_surface: "ChatGPT 私有 MCP Site"
+    capabilities:
+      - "保留原有 10 项线上工具，提供公开视频学习相关查询"
+      - "字幕轨道 ID 选择与分页读取"
+      - "解析用户提供的带时间戳字幕导入内容"
+    verification:
+      status: "partially-verified"
+      last_checked: "2026-12-10"
+      evidence: "线上 Worker v5（提交 54c517f）已部署，8 项 Worker 测试通过；线上 MCP 成功解析带时间戳的字幕导入示例。独立 Python PR #2 已对 BV1Y2DGYoEEw P1 完成匿名 dm-view 实测，取得 1296 段原生 AI 字幕，并与万有引擎结果逐段比对，1296/1296 段文字和起止时间一致；该实现尚未部署到线上 Worker。"
+      limitations:
+        - "当前线上 Worker v5 尚未集成 dm-view 原生字幕读取；一次公开视频直接读取返回 HTTP 412。"
+        - "独立 Python 仓库的 PR #1、PR #2 和 PR #3 尚未合并；PR 分支测试不能作为线上 Worker 验收证据。"
+        - "PR #3 的扫码登录、本人收藏夹和最近点赞视频读取仍未完成真实账号扫码端到端验收，也未部署；仅计划只读，不包含点赞、投币或收藏写操作。"
+        - "B站字幕与第三方结果一致不代表转写内容相对原始音频无误；平台拒绝访问时不自动切换端点规避限制。"
+    secrets_stored_here: false
+    notes: "独立 Python MCP 源码见 https://github.com/07xh/bilibili-study-mcp；PR #1/#2/#3 和生产 Worker v5 的差异见 docs/bilibili-study-mcp-status.md。不得在公开 Hub 保存 Cookie、SESSDATA、私有 Site 地址或账号数据。"

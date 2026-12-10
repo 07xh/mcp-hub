@@ -6,3 +6,7 @@
 - 不提交密钥、Cookie、账号数据、HAR、私有部署配置或个人信息。
 - 不复制第三方受保护代码、原始 APK、二进制资源或专有素材；涉及逆向研究时只保留独立实现与必要的事实性证据摘要。
 - 源码归档不代表模块已接入生产 Site；生产状态必须单独验收并记录。
+
+## 独立项目索引（不镜像完整源码）
+
+- **B站学习助手**：[07xh/bilibili-study-mcp](https://github.com/07xh/bilibili-study-mcp) 是独立维护的完整 MCP 项目，不复制到本目录。Hub 只记录线上 Site、Python 主分支和未合并 PR 的交付状态，见 [状态与验收记录](../docs/bilibili-study-mcp-status.md)。
