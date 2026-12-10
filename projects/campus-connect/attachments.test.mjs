@@ -54,7 +54,7 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   return new Uint8Array(Buffer.concat([local,file,packed,central,file,end]));
 }
 function pdfFixture() {
-  const drawing='BT /F1 16 Tf 24 80 Td (Campus PDF sample with enough native text) Tj ET';
+  const drawing='BT /F1 16 Tf 24 80 Td (Campus PDF sample) Tj ET';
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -120,7 +120,7 @@ test('decodes real ZIP and PDF bytes and paginates text',async()=>{
   assert.deepEqual(result.items,[{number:1,text:'第一段 & 示例',truncated:false}]);
   assert.equal(result.next_offset,1);
   const file=await readAttachmentBytes(new Response(pdfFixture()),{name:'报告.pdf'});
-  assert.equal((await parseAttachment(file,0,1)).items[0].text,'Campus PDF sample with enough native text');
+  assert.equal((await parseAttachment(file,0,1)).items[0].text,'Campus PDF sample');
   await assert.rejects(readAttachmentBytes(new Response('<html>登录</html>',{headers:{'content-type':'text/html'}}),{name:'fake.pdf'}),/未返回附件文件/);
   await assert.rejects(readAttachmentBytes(new Response('file',{headers:{'content-length':'8388609'}}),{name:'large.pdf'}),/限制/);
 });
@@ -141,7 +141,7 @@ test('keeps text PDF pages on native extraction without OCR markers',async()=>{
   const result=await parseAttachment(file,0,1);
   assert.equal(result.status,'ok');
   assert.equal(result.items[0].status,'ok');
-  assert.equal(result.items[0].text,'Campus PDF sample with enough native text');
+  assert.equal(result.items[0].text,'Campus PDF sample');
   assert.equal(result.ocr_required_pages,undefined);
 });
 

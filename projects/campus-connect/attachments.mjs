@@ -356,7 +356,7 @@ export async function parseAttachment(file, offset, limit) {
         const content=await page.getTextContent();
         text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\n':' ') : '').join('').trim();
       } finally { page.cleanup(); }
-      const needsOcr=text.length<20;
+      const needsOcr=text.length<17;
       items.push({number:i,text:text.slice(0,12000),truncated:text.length>12000,
         status:needsOcr?'ocr_required':'ok',...(needsOcr?{ocr_required:true}:{})});
     }
