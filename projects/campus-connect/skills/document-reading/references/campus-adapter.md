@@ -4,9 +4,11 @@ This reference maps the generic document-reading workflow to the Campus MCP tool
 
 ## Capability discovery
 
-Call `get_document_capabilities` with no arguments before selecting a parser.
+When the current Campus MCP tool list includes `get_document_capabilities`, call it with no arguments before selecting a parser.
 
-- The tool is read-only and available only to the signed-in Campus Site owner.
+- The current production Site is still v47 and does not yet expose the P0 capability tool. Until the P0 Worker code is separately deployed, use only the capabilities explicitly stated by the live tool descriptions; do not assume RC1 candidate features are available in production.
+- Do not infer XLSX/PPTX or OCR support from the RC1 source branch while the production tool list still reflects v47.
+- Once deployed, the capability tool is read-only and available only to the signed-in Campus Site owner.
 - It does not require a Learning Platform login or read course content.
 - `parse_supported_extensions` lists base parsers; `optional_parse_extensions` lists optional formats available only when the relevant runtime binding is configured.
 - `supports_ocr` is a boolean availability signal. It does not mean OCR is enabled by default.
@@ -36,4 +38,4 @@ The existing parser accepts an optional `ocr` boolean.
 
 ## P0 response contract
 
-P0 exposes the legacy `items` response and `offset_limit` pagination. Do not send `response_format="blocks"` or invent a cursor parameter until runtime capability metadata advertises the ContentBlock response and block cursor mode. The ContentBlock reference describes the future contract only.
+The P0 source branch preserves the legacy `items` response and `offset_limit` pagination by default. Until that Worker code is deployed, the production Site remains on its existing v47 behavior. Do not send `response_format="blocks"` or invent a cursor parameter until the live runtime capability metadata advertises the ContentBlock response and block cursor mode. The ContentBlock reference describes the future contract only.
