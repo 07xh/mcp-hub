@@ -123,7 +123,8 @@ test('extracts scanned PDF images as PNG before calling the opt-in OCR binding',
   const skipped=await parseAttachment(file,0,1);
   assert.equal(skipped.status,'no_text');
   let called=false;
-  const result=await parseAttachment(file,0,1,{ocr:true,ai:{run:async(model,input)=>{
+  const ocrFile=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
+  const result=await parseAttachment(ocrFile,0,1,{ocr:true,ai:{run:async(model,input)=>{
     called=true;
     assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct');
     assert.ok(input.image.startsWith('data:image/png;base64,'));
