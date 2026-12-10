@@ -272,7 +272,7 @@ async function extractDocxImages(data, xml, offset, limit, includeData) {
   const relationshipBytes = await zip.read('word/_rels/document.xml.rels');
   const empty = {total:0,offset,limit,items:[],next_offset:null};
   if (!relationshipBytes) return {metadata:empty,blocks:[]};
-  const relationshipXml = decodeOfficeXml(relationshipBytes).replace(/<!--[\\s\\S]*?-->/g,'');
+  const relationshipXml = decodeOfficeXml(relationshipBytes).replace(/<!--[\s\S]*?-->/g,'');
   const byId = new Map();
   for (const match of relationshipXml.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
     const attrs = xmlAttributes(match[1]);
@@ -282,7 +282,7 @@ async function extractDocxImages(data, xml, offset, limit, includeData) {
   }
   const refs = [];
   const seen = new Set();
-  const documentWithoutComments = xml.replace(/<!--[\\s\\S]*?-->/g,'');
+  const documentWithoutComments = xml.replace(/<!--[\s\S]*?-->/g,'');
   for (const match of documentWithoutComments.matchAll(/<(?:a:blip|v:imagedata)\b([^>]*)\/?>/g)) {
     const attrs = xmlAttributes(match[1]);
     const path = byId.get(attrs['r:embed'] || attrs['r:id']);
