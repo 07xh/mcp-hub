@@ -2,7 +2,7 @@
 
 - 基于校园通 v47 源码建立文档解析升级 RC1 候选分支：新增 DOCX 表格、XLSX、PPTX、CSV 结构化解析、PDF CMap 配置和显式 opt-in OCR；保留 24 项只读工具与 8 MiB 原始附件上限。
 - 使用私有学习通附件及本地补充 Office 样本完成差分：DOCX/PY/CSV/TXT 与 v47 输出一致；XLSX 303 行和 PPTX 175 页对照通过。修复空白 XLSX 单元格导致的列引用左移，新增回归测试。
-- Node 24 真实依赖 CI 为 56/56 测试通过并成功构建；CMap 固定到 PDF.js 6.5.438，移除 useSystemFonts:false 后 LiberationSans URL 提示已消失。合成扫描 PDF 图像提取与模拟 AI OCR 调用链通过；真实 PDF Worker 差分、真实 Workers AI OCR 和 DOCX 内嵌图片读取仍待验收，RC1 未部署到私有生产 Site。
+- Node 24 真实依赖 CI 为 56/56 测试通过并成功构建；CMap 固定到 PDF.js 6.5.438，移除 useSystemFonts:false 后 LiberationSans URL 提示已消失。扫描 PDF 与图片仅标记 `ocr_required`，不调用模型、不需要 AI binding；真实 PDF Worker 差分和 DOCX 内嵌图片读取仍待验收，RC1 未部署到私有生产 Site。
 
 - 在 `projects/bilibili-study-site/` 收录 B站学习助手已部署的 v8 Worker 源码、回归测试及许可证。生产 Hosting 配置由原 Site 管理。
 - 同步 B站学习助手私有 Site Worker v8：17 项本地测试及构建通过，线上 BCC 导入通过。本机匿名读取样本得到 1,296 段字幕，Site 对同一视频仍在元数据阶段收到 HTTP 412。

@@ -125,32 +125,24 @@ test('decodes real ZIP and PDF bytes and paginates text',async()=>{
   await assert.rejects(readAttachmentBytes(new Response('file',{headers:{'content-length':'8388609'}}),{name:'large.pdf'}),/限制/);
 });
 
-test('extracts scanned PDF images as PNG before calling the opt-in OCR binding',async()=>{
+test('marks scanned PDF pages as requiring external OCR without calling a model',async()=>{
   const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
-  const skipped=await parseAttachment(file,0,1);
-  assert.equal(skipped.status,'no_text');
-  let called=false;
-  const ocrFile=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
-  const result=await parseAttachment(ocrFile,0,1,{ocr:true,ai:{run:async(model,input)=>{
-    called=true;
-    assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct');
-    assert.ok(input.image.startsWith('data:image/png;base64,'));
-    const png=Buffer.from(input.image.slice('data:image/png;base64,'.length),'base64');
-    assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
-    return {response:'OCR fixture text'};
-  }}});
-  assert.equal(called,true);
-  assert.equal(result.ocr_status,'completed');
-  assert.equal(result.items[0].text,'OCR fixture text');
-  assert.equal(result.items[0].ocr_used,true);
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.status,'ocr_required');
+  assert.deepEqual(result.ocr_required_pages,[1]);
+  assert.equal(result.items[0].text,'');
+  assert.equal(result.items[0].status,'ocr_required');
+  assert.equal(result.items[0].ocr_required,true);
+  assert.equal(result.ocr_status,undefined);
 });
 
-test('reports PDF OCR as not configured without an AI binding and makes no model call',async()=>{
-  const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
-  const result=await parseAttachment(file,0,1,{ocr:true});
-  assert.equal(result.status,'no_text');
-  assert.equal(result.ocr_status,'not_configured');
-  assert.equal(result.items[0].text,'');
+test('keeps text PDF pages on native extraction without OCR markers',async()=>{
+  const file=await readAttachmentBytes(new Response(pdfFixture()),{name:'文本样本.pdf'});
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.status,'ok');
+  assert.equal(result.items[0].status,'ok');
+  assert.equal(result.items[0].text,'Campus PDF sample');
+  assert.equal(result.ocr_required_pages,undefined);
 });
 
 test('discovers official editor attachments by source and honors a disabled download setting',()=>{
@@ -336,21 +328,16 @@ test('parses CSV quoted commas and embedded newlines as records',async()=>{
   assert.deepEqual(result.items[1].cells,['张三','第一行,内容\n第二行']);
 });
 
-test('image OCR is opt-in and uses only an explicitly supplied AI binding',async()=>{
+test('marks standalone images as requiring external OCR without model access',async()=>{
   const png=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0]);
   const file=await readAttachmentBytes(new Response(png),{name:'截图.png'});
-  const skipped=await parseAttachment(file,0,5);
-  assert.equal(skipped.status,'ocr_not_requested');
-  let called=false;
-  const result=await parseAttachment(file,0,5,{ocr:true,ai:{run:async(model,input)=>{
-    called=true; assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct');
-    assert.match(input.image,/^data:image\/png;base64,/);
-    return {response:'实验报告截图'};
-  }}});
-  assert.equal(called,true);
-  assert.equal(result.items[0].text,'实验报告截图');
-  assert.equal(result.ocr_used,true);
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.status,'ocr_required');
+  assert.equal(result.ocr_required,true);
+  assert.deepEqual(result.items,[]);
+  assert.equal(result.ocr_used,undefined);
 });
+
 
 
 test('rejects Office ZIP path traversal and XML entity declarations',async()=>{

@@ -7,8 +7,8 @@
 - 新增 `office.mjs`：原生 Worker ZIP/OOXML 读取器，支持 Store/Deflate，校验 CRC32，拒绝加密、ZIP64、多磁盘、重复路径、路径穿越和超限解压。
 - `attachments.mjs`：DOCX 表格行结构、XLSX 工作表行、PPTX 幻灯片文字/表格、CSV RFC4180 风格记录解析；保留既有 DOCX 段落、PDF 文本层、TXT/PY 分页返回形式。
 - PDF CJK：按锁定的 `unpdf@3.0.0` 文档，将 CMap 资源版本固定为 PDF.js `6.5.438`；使用 Worker Fetch 读取远程 CMap，避免与库内 PDF.js 版本错配。
-- OCR：新增显式 `ocr=true` 路径；对 PNG/JPEG 直接识别，对 PDF 仅在文本极少的页面尝试提取一张内嵌图像并识别；通过 `extractImages(..., {format:'png'})` 获取 PNG 字节，再传给视觉模型；每次分页请求最多触发 5 次模型调用。未提供 `AI` binding 时返回 `ocr_not_configured` 或 `ocr_status=not_configured`，不会自动发起模型调用。
-- `worker.mjs`：在原 `parse_homework_attachment` 工具增加可选 `ocr` 布尔参数；不增加新工具、不开放写入操作。
+- OCR 不在 MCP 内置：PNG/JPEG 直接标记 `ocr_required`；PDF 页面文本层少于 20 个字符时标记 `ocr_required`，并返回 `ocr_required_pages`。不调用 Workers AI、不读取 `AI` binding，也不增加模型费用依赖。
+- `worker.mjs`：`parse_homework_attachment` 保持原有分页参数，不增加 OCR 参数；不增加新工具、不开放写入操作。
 - 不新增 npm 依赖。
 
 ## 兼容性与安全边界
@@ -16,7 +16,7 @@
 - 保留学习通附件发现、权限验证、教师/学生附件区分、站点所有者鉴权和下载流程。
 - 8 MiB 原始附件上限不变；Office ZIP 增加 2048 项、单项 16 MiB、总解压 32 MiB、1000 倍压缩率上限，并校验 CRC32。
 - Python 的 MarkItDown/Docling 没有被直接打包：当前 Sites Worker 运行 JavaScript，未提供 Python 运行进程。若未来需要 Docling 的高级版面分析，应部署独立受鉴权解析服务并单独审查数据流。
-- `.openai/hosting.json` 没有 AI binding 配置；OCR 代码是可选接入点，生产是否可调用仍需在实际托管环境确认。Workers AI 视觉模型还需要接受模型许可。
+- `.openai/hosting.json` 无需配置 AI binding；当前 MCP 不负责 OCR 模型调用。扫描件需由用户在外部完成 OCR 后再导入，模型选择、费用和数据流由外部 OCR 工具单独管理。
 - 不支持旧版二进制 DOC/XLS/PPT、加密/ZIP64 Office 文件；XLSX 不做完整 Excel 样式/日期格式还原；PPTX 不解析图表底层数据；DOCX 内嵌图片暂不 OCR。
 
 ## 真实样本差分验收（本地私有样本，不提交文件）
@@ -47,8 +47,8 @@
 
 - 已检查两份真实 PDF：一份文本型 PDF 为 2 页，文本层分别约 929、721 字符；一份扫描 PDF 为 1 页，仅有约 15 个可提取字符和 1 张页面图像。
 - 这两份真实 PDF 尚未通过 Worker 的 `unpdf` 路径完成旧/新解析器差分；当前本地运行环境提供的是明确标记的 `unpdf` 测试替身，不能用于声称真实 PDF.js 已在本机解析通过。GitHub Actions 使用锁定的真实 `unpdf@3.0.0` 依赖运行 PDF 测试，但生成式 PDF 样本仍不能完全代替这两份真实 PDF 验收。
-- 扫描 PDF 需要 OCR；本轮没有调用真实 Workers AI。新增的 CI 集成测试使用模拟 `AI.run` 验证 PDF 图像提取、PNG 数据 URL 和 OCR 返回路径，不代表真实模型识别质量。目标部署配置的 `AI` binding 仍需单独核实，未配置时 OCR 不会运行。
-- 新增扫描 PDF 回归夹具：以含 FlateDecode RGB 图像 XObject 的单页 PDF 验证默认不触发 OCR、`ocr=true` 时由 PDF.js 提取 PNG 并传入模拟 AI binding，以及缺少 `AI` binding 时明确返回 `not_configured`。该测试验证调用链，不代表真实模型识别质量。
+- 扫描 PDF 需要外部 OCR；MCP 不会调用 Workers AI，也不需要配置 `AI` binding。真实扫描 PDF 在解析时会保留可提取文本层，并把文本不足的页面标记为 `ocr_required`，供后续外部 OCR 处理。
+- 新增扫描 PDF 回归夹具：以含 FlateDecode RGB 图像 XObject 的单页 PDF 验证文本层不足时返回 `ocr_required` 和页码；独立 PNG/JPEG 也返回 `ocr_required`。测试确认解析器不生成 `ocr_used` 或 `ocr_status`，不触发模型调用。
 - 本人提交的实验报告 DOCX 含 13 张内嵌图片。当前 RC1 仍只解析 DOCX 文本与表格，不提取这些图片，也不读取截图内文字；如需理解实验截图，需要另行实现并验收 DOCX 图片提取/OCR。
 
 ## 测试状态
@@ -61,4 +61,4 @@
 
 ## 当前发布状态
 
-RC1 源码已提交到公开仓库分支 `feat/campus-v47-doc-parsing-rc1`，对应 Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)。私有生产 Site 仍运行 v47 原部署；OCR 还需要单独确认/配置 `AI` binding，默认关闭。
+RC1 源码已提交到公开仓库分支 `feat/campus-v47-doc-parsing-rc1`，对应 Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)。私有生产 Site 仍运行 v47 原部署；扫描件 OCR 明确留给外部工具，不配置 AI binding、不产生模型调用。

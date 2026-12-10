@@ -1,6 +1,6 @@
 import {homeworkTree, homeworkNodes, homeworkText, renderedHomeworkHeading} from './homework.mjs';
 import {decode, CampusError} from './shared.mjs';
-import {getDocumentProxy, extractImages} from 'unpdf';
+import {getDocumentProxy} from 'unpdf';
 import {createOfficeZip, parsePptx, parseXlsx, decodeXml, decodeOfficeXml} from './office.mjs';
 
 const attachmentLimit = 8 * 1024 * 1024;
@@ -299,26 +299,7 @@ function parseCsvRows(value) {
   if (rows.length>20000) attachmentFail('CSV 记录数超过 20000 条解析上限。');
   return rows;
 }
-function bytesToBase64(bytes) {
-  let binary='';
-  for (let at=0;at<bytes.length;at+=0x8000) binary+=String.fromCharCode(...bytes.subarray(at,Math.min(at+0x8000,bytes.length)));
-  return btoa(binary);
-}
-async function runOcr(ai, bytes, mime) {
-  if (!ai || typeof ai.run!=='function') return null;
-  if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length>2*1024*1024) return null;
-  const result=await ai.run('@cf/meta/llama-3.2-11b-vision-instruct',{
-    image:`data:${mime};base64,${bytesToBase64(bytes)}`,
-    prompt:'请逐字转写图片中清晰可见的文字，保留原有阅读顺序、段落和表格行列。不要总结、解释、补全或猜测模糊内容；无法辨认处写[无法辨认]。只输出转写文本。',
-    max_tokens:2048,temperature:0,
-  });
-  const text=typeof result==='string'?result:typeof result?.response==='string'?result.response:
-    typeof result?.result==='string'?result.result:typeof result?.output_text==='string'?result.output_text:'';
-  return text.trim().slice(0,12000);
-}
-export async function parseAttachment(file, offset, limit, options = {}) {
-  const ocrRequested = options.ocr === true;
-  const ai = options.ai;
+export async function parseAttachment(file, offset, limit) {
   if (file.format==='docx') {
     const xml = await documentXml(file.bytes);
     const blocks = docxBlocks(xml);
@@ -336,12 +317,7 @@ export async function parseAttachment(file, offset, limit, options = {}) {
     catch (error) { attachmentFail(error instanceof Error?error.message:'PPTX 无法解析。'); }
   }
   if (['png','jpeg'].includes(file.format)) {
-    if (!ocrRequested) return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_not_requested'};
-    if (!ai || typeof ai.run!=='function') return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_not_configured'};
-    try {
-      const text=await runOcr(ai,file.bytes,file.format==='png'?'image/png':'image/jpeg');
-      return {name:file.name,format:file.format,unit:'image',total:1,offset,items:text?[{number:1,text,truncated:false}]:[],next_offset:null,status:text?'ok':'no_text',ocr_used:Boolean(text)};
-    } catch { return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_failed',ocr_used:false}; }
+    return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_required',ocr_required:true};
   }
   if (['txt','csv','py'].includes(file.format)) {
     const [first,second] = file.bytes;
@@ -366,41 +342,30 @@ export async function parseAttachment(file, offset, limit, options = {}) {
     return {name:file.name,format:file.format,unit:'line',total:lines.length,offset,items,
       next_offset:offset+limit<lines.length?offset+limit:null,status:value.trim()?'ok':'no_text'};
   }
-  if (file.format!=='pdf') attachmentFail('当前仅解析 DOCX、PDF、XLSX、PPTX、TXT、CSV、PY；扫描版 PDF 和图片可在配置 OCR 后选择识别。');
+  if (file.format!=='pdf') attachmentFail('当前仅解析 DOCX、PDF、XLSX、PPTX、TXT、CSV、PY；图片和扫描版 PDF 仅标记为需要外部 OCR，MCP 不调用模型。');
   let document;
   try {
     document = await getDocumentProxy(file.bytes,{isEvalSupported:false,disableFontFace:true,
       stopAtErrors:true,maxImageSize:16_777_216,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,
       cMapUrl:'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/',cMapPacked:true,useWorkerFetch:true});
     const items=[];
-    let ocrUsed=false, ocrAttempted=false, ocrFailed=false;
     for (let i=offset+1;i<=Math.min(offset+limit,document.numPages);i++) {
       const page=await document.getPage(i);
       let text='';
       try {
         const content=await page.getTextContent();
-        text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\n':' ') : '').join('').trim();
+        text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\\n':' ') : '').join('').trim();
       } finally { page.cleanup(); }
-      let pageOcr=false;
-      if (text.length < 20 && ocrRequested && ai && typeof ai.run==='function') {
-        ocrAttempted=true;
-        try {
-          const images=await extractImages(document,i,{format:'png'});
-          const chunks=[];
-          for (const image of images.slice(0,1)) {
-            const recognized=await runOcr(ai,image.data,'image/png');
-            if (recognized) chunks.push(recognized);
-          }
-          if (chunks.length) { text=[text,...chunks].filter(Boolean).join('\n'); pageOcr=true; ocrUsed=true; }
-          else ocrFailed=true;
-        } catch { ocrFailed=true; }
-      }
-      items.push({number:i,text:text.slice(0,12000),truncated:text.length>12000,...(pageOcr?{ocr_used:true}:{})});
+      const needsOcr=text.length<20;
+      items.push({number:i,text:text.slice(0,12000),truncated:text.length>12000,
+        status:needsOcr?'ocr_required':'ok',...(needsOcr?{ocr_required:true}:{})});
     }
-    const result={name:file.name,format:'pdf',unit:'page',total:document.numPages,offset,items,
-      next_offset:offset+limit<document.numPages?offset+limit:null,status:items.some(item=>item.text)?'ok':'no_text'};
-    if (ocrRequested) result.ocr_status=!ai || typeof ai.run!=='function'?'not_configured':ocrUsed&&ocrFailed?'partial':ocrUsed?'completed':ocrAttempted&&ocrFailed?'failed':'not_needed';
-    return result;
+    const ocrRequiredPages=items.filter(item=>item.ocr_required).map(item=>item.number);
+    const status=ocrRequiredPages.length===items.length && items.length ? 'ocr_required' :
+      ocrRequiredPages.length ? 'partial_ocr_required' : items.some(item=>item.text)?'ok':'no_text';
+    return {name:file.name,format:'pdf',unit:'page',total:document.numPages,offset,items,
+      next_offset:offset+limit<document.numPages?offset+limit:null,status,
+      ...(ocrRequiredPages.length?{ocr_required_pages:ocrRequiredPages}:{})};
   } catch { attachmentFail('PDF 无法解析，可能已加密、损坏或使用了当前不支持的字体。'); }
   finally { await document?.loadingTask.destroy(); }
 }
