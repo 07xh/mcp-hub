@@ -6,7 +6,7 @@
   "description": "Dependency-free DOCX/XLSX/PPTX OOXML parsing, structured attachment normalization and semantic fill-region detection for campus MCP adapters.",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/index.mjs && node --test"
+    "check": "node --check src/index.mjs && node --check src/office.mjs && node --test"
   },
   "engines": {
     "node": ">=20"

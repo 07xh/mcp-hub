@@ -2,10 +2,12 @@ name: Campus Attachment Intelligence Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/campus-attachment-intelligence-v0.1]
     paths:
       - "projects/campus-attachment-intelligence/**"
       - ".github/workflows/campus-attachment-intelligence.yml"
+  workflow_dispatch:
+
   pull_request:
     paths:
       - "projects/campus-attachment-intelligence/**"
