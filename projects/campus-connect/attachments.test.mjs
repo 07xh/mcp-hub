@@ -53,6 +53,28 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   end.writeUInt32LE(local.length+file.length+packed.length,16);
   return new Uint8Array(Buffer.concat([local,file,packed,central,file,end]));
 }
+function docxImageFixture() {
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64');
+  const document='<w:document xmlns:w="urn:test" xmlns:r="urn:relationships" xmlns:a="urn:drawing"><w:body>'+
+    '<w:p><w:r><w:t>含截图的实验报告</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r></w:p>'+
+    '<w:p><w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
+    '<w:p><w:r><w:drawing><a:blip r:embed="rId3"/></w:drawing></w:r></w:p>'+
+    '<w:p><w:r><w:drawing><a:blip r:embed="rId4"/></w:drawing></w:r></w:p></w:body></w:document>';
+  const relationships='<Relationships>'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/>'+
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.invalid/external.png" TargetMode="External"/>'+
+    '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../outside.png"/>'+
+    '</Relationships>';
+  return zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'word/document.xml':document,
+    'word/_rels/document.xml.rels':relationships,
+    'word/media/image1.png':png,
+    'word/media/image2.png':png,
+  });
+}
+
 function pdfFixture() {
   const drawing='BT /F1 16 Tf 24 80 Td (Campus PDF sample) Tj ET';
   const objects=[
@@ -305,6 +327,32 @@ test('parses PPTX slide text and table structure',async()=>{
   assert.match(result.items[0].text,/实验报告/);
   assert.match(result.items[0].text,/项目 \| 结果/);
   assert.equal(result.items[0].table_count,1);
+});
+
+test('extracts DOCX embedded raster images as paginated MCP image payloads',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture()),{name:'含截图的实验报告.docx'});
+  const first=await parseAttachment(file,0,5,{includeImages:true,imageOffset:0,imageLimit:1});
+  assert.equal(first.embedded_images.total,2);
+  assert.equal(first.embedded_images.items[0].number,1);
+  assert.equal(first.embedded_images.items[0].mime_type,'image/png');
+  assert.equal(first.embedded_images.items[0].available,true);
+  assert.equal(first.embedded_images.next_offset,1);
+  assert.equal(first._mcp_images.length,1);
+  assert.equal(first._mcp_images[0].type,'image');
+  assert.equal(first._mcp_images[0].mimeType,'image/png');
+  assert.equal(Buffer.from(first._mcp_images[0].data,'base64').length,69);
+  const second=await parseAttachment(file,0,5,{includeImages:true,imageOffset:1,imageLimit:3});
+  assert.equal(second.embedded_images.items[0].number,2);
+  assert.equal(second._mcp_images.length,1);
+  assert.equal(second.embedded_images.next_offset,null);
+});
+
+test('reports DOCX image metadata without returning image bytes by default',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture()),{name:'含截图的实验报告.docx'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.embedded_images.total,2);
+  assert.equal(result._mcp_images,undefined);
+  assert.equal(result.embedded_images.items.length,2);
 });
 
 test('preserves DOCX table rows as structured blocks',async()=>{

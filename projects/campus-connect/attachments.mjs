@@ -1,7 +1,7 @@
 import {homeworkTree, homeworkNodes, homeworkText, renderedHomeworkHeading} from './homework.mjs';
 import {decode, CampusError} from './shared.mjs';
 import {getDocumentProxy} from 'unpdf';
-import {createOfficeZip, parsePptx, parseXlsx, decodeXml, decodeOfficeXml} from './office.mjs';
+import {createOfficeZip, parsePptx, parseXlsx, decodeXml, decodeOfficeXml, xmlAttributes} from './office.mjs';
 
 const attachmentLimit = 8 * 1024 * 1024;
 const attachmentPageOrigins = new Set(['https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com','https://mooc1-1.chaoxing.com']);
@@ -226,6 +226,101 @@ async function documentXml(data) {
     attachmentFail(error instanceof Error ? error.message : 'DOCX 压缩包无效。');
   }
 }
+const maxDocxImageBytes = 20 * 1024;
+const maxDocxImagePayloadBytes = 36 * 1024;
+
+function safeWordMediaTarget(target) {
+  if (typeof target !== 'string' || !target || target.length > 512) return null;
+  let decoded;
+  try { decoded = decodeURIComponent(target); } catch { return null; }
+  if (/[?#\\\0:]/.test(decoded)) return null;
+  const raw = decoded.startsWith('/') ? decoded.slice(1) : 'word/' + decoded;
+  const parts = [];
+  for (const part of raw.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      if (!parts.length) return null;
+      parts.pop();
+    } else parts.push(part);
+  }
+  const path = parts.join('/');
+  return path.startsWith('word/media/') && path.length <= 512 ? path : null;
+}
+
+function embeddedImageMime(bytes) {
+  if (!bytes || bytes.length < 8) return null;
+  if (bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4e && bytes[3]===0x47 &&
+      bytes[4]===0x0d && bytes[5]===0x0a && bytes[6]===0x1a && bytes[7]===0x0a) return 'image/png';
+  if (bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) return 'image/jpeg';
+  if (bytes.length>=6 && (String.fromCharCode(...bytes.subarray(0,6))==='GIF87a' ||
+      String.fromCharCode(...bytes.subarray(0,6))==='GIF89a')) return 'image/gif';
+  if (bytes.length>=12 && String.fromCharCode(...bytes.subarray(0,4))==='RIFF' &&
+      String.fromCharCode(...bytes.subarray(8,12))==='WEBP') return 'image/webp';
+  return null;
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  for (let offset=0;offset<bytes.length;offset+=0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+  }
+  return btoa(binary);
+}
+
+async function extractDocxImages(data, xml, offset, limit, includeData) {
+  const zip = createOfficeZip(data);
+  const relationshipBytes = await zip.read('word/_rels/document.xml.rels');
+  const empty = {total:0,offset,limit,items:[],next_offset:null};
+  if (!relationshipBytes) return {metadata:empty,blocks:[]};
+  const relationshipXml = decodeOfficeXml(relationshipBytes);
+  const byId = new Map();
+  for (const match of relationshipXml.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
+    const attrs = xmlAttributes(match[1]);
+    if (!attrs.Id || attrs.TargetMode === 'External' || !String(attrs.Type ?? '').endsWith('/image')) continue;
+    const path = safeWordMediaTarget(attrs.Target);
+    if (path && zip.has(path)) byId.set(attrs.Id,path);
+  }
+  const refs = [];
+  const seen = new Set();
+  for (const match of xml.matchAll(/<(?:a:blip|v:imagedata)\b([^>]*)\/?>/g)) {
+    const attrs = xmlAttributes(match[1]);
+    const path = byId.get(attrs['r:embed'] || attrs['r:id']);
+    if (path && !seen.has(path)) { seen.add(path); refs.push(path); }
+  }
+  const selected = refs.slice(offset,offset+limit);
+  const items = [];
+  const blocks = [];
+  let payloadBytes = 0;
+  for (let index=0;index<selected.length;index++) {
+    const path = selected[index];
+    let bytes = null;
+    try { bytes = await zip.read(path); } catch {}
+    const mime = embeddedImageMime(bytes);
+    const size = bytes?.length ?? 0;
+    const item = {
+      number:offset+index+1,
+      name:path.slice(path.lastIndexOf('/')+1),
+      mime_type:mime,
+      size_bytes:size,
+      available:Boolean(mime && size>0 && size<=maxDocxImageBytes),
+    };
+    if (!bytes) item.omitted_reason='image_unreadable';
+    else if (!mime) item.omitted_reason='unsupported_image_format';
+    else if (size>maxDocxImageBytes) item.omitted_reason='image_too_large';
+    else if (includeData && payloadBytes+size>maxDocxImagePayloadBytes) item.omitted_reason='response_budget';
+    else if (includeData) {
+      blocks.push({type:'image',data:bytesToBase64(bytes),mimeType:mime});
+      payloadBytes+=size;
+      item.included=true;
+    }
+    items.push(item);
+  }
+  return {
+    metadata:{total:refs.length,offset,limit,items,next_offset:offset+limit<refs.length?offset+limit:null},
+    blocks,
+  };
+}
+
 function wordText(xml) {
   const tokens = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g;
   return [...String(xml).matchAll(tokens)].map(token => token[1]!==undefined ? decodeXml(token[1]) : token[2]==='tab'?'\t':'\n').join('').trim();
@@ -299,14 +394,18 @@ function parseCsvRows(value) {
   if (rows.length>20000) attachmentFail('CSV 记录数超过 20000 条解析上限。');
   return rows;
 }
-export async function parseAttachment(file, offset, limit) {
+export async function parseAttachment(file, offset, limit, options = {}) {
   if (file.format==='docx') {
     const xml = await documentXml(file.bytes);
     const blocks = docxBlocks(xml);
+    const imageOffset = Number.isSafeInteger(options.imageOffset) ? Math.max(0,options.imageOffset) : 0;
+    const imageLimit = Number.isSafeInteger(options.imageLimit) ? Math.min(3,Math.max(1,options.imageLimit)) : 3;
+    const extracted = await extractDocxImages(file.bytes,xml,imageOffset,imageLimit,options.includeImages===true);
     const items=blocks.slice(offset,offset+limit).map((block,index)=>({number:offset+index+1,text:block.text.slice(0,12000),
       truncated:block.truncated ?? block.text.length>12000,...(block.kind?{kind:block.kind}:{ }),...(block.table?{table:block.table}:{}),...(block.row?{row:block.row}:{}),...(block.cells?{cells:block.cells}:{})}));
     return {name:file.name,format:'docx',unit:blocks.some(block=>block.kind==='table_row')?'block':'paragraph',total:blocks.length,offset,
-      items,next_offset:offset+limit<blocks.length?offset+limit:null,status:blocks.length?'ok':'no_text'};
+      items,next_offset:offset+limit<blocks.length?offset+limit:null,status:blocks.length?'ok':'no_text',
+      embedded_images:extracted.metadata,...(extracted.blocks.length?{_mcp_images:extracted.blocks}:{})};
   }
   if (file.format==='xlsx') {
     try { return {...await parseXlsx(file.bytes,offset,limit),name:file.name}; }

@@ -45,10 +45,12 @@ const definitions = [
       const query = new URLSearchParams({course:target.id,index:a.index,attachment_id:a.attachment_id});
       return {name:file.name,size_bytes:null,download_url:new URL('/api/homework-attachment?'+query,origin).href};
     }],
-  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块、PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。图片或扫描版 PDF 若没有足够文本层，会标记为 ocr_required；MCP 不调用 AI 模型，需在外部完成 OCR 后再导入。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5)},attachmentArgs,
+  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块并报告内嵌图片；设置 include_images=true 可额外返回最多 3 张原生 MCP 图片内容，用 image_offset/image_limit 翻页。默认只返回图片元数据。PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描 PDF 或独立图片文本层不足时标记 ocr_required；MCP 不调用 AI 模型。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5),include_images:{type:'boolean'},image_offset:integer(0,10000),image_limit:integer(1,3)},attachmentArgs,
     async (c,a) => {
       const {item} = await selectedHomework(c,a);
-      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5);
+      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5,{
+        includeImages:a.include_images===true,imageOffset:a.image_offset??0,imageLimit:a.image_limit??3
+      });
     }],
   ['list_ncwu_notices','查看华水公开公告。source 可选 school 学校官网、academic 教务处、student 学生工作处、jianghuai 江淮校区。page 是官网页号。',
     {source:noticeSource,page:integer(1,10),keyword:string()},[],publicOperations.list_ncwu_notices],
@@ -173,6 +175,16 @@ function valid(args,{properties,required}) {
   });
 }
 const message = error => error instanceof CampusError ? error.message : '学习通连接失败或响应格式有变，请稍后重试。';
+export function toMcpContent(data) {
+  const serialized = JSON.stringify(data);
+  if (serialized.length > 120000) throw new CampusError('查询结果过大，请缩小范围。');
+  const images = Array.isArray(data?._mcp_images) ? data._mcp_images : [];
+  if (!images.length) return [{type:'text',text:serialized}];
+  const textData = {...data};
+  delete textData._mcp_images;
+  return [{type:'text',text:JSON.stringify(textData)},...images];
+}
+
 export function createWorker(fetcher = fetch) {
   // Cache only request-independent data. Each operation owns its own cookie jar.
   const sessions = new Map();
@@ -296,9 +308,7 @@ export function createWorker(fetcher = fetch) {
     if (!signedIn) return rpcError(id,-32001,'Sign-in required');
     try {
       const data = await invoke(params?.name,params?.arguments ?? {},env,context);
-      const text = JSON.stringify(data);
-      if (text.length > 120000) throw new CampusError('查询结果过大，请缩小范围。');
-      return result({content:[{type:'text',text}]});
+      return result({content:toMcpContent(data)});
     } catch (error) { return result({isError:true,content:[{type:'text',text:message(error)}]}); }
   }};
 }

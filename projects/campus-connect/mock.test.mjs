@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorker} from './worker.mjs';
+import {createWorker,toMcpContent} from './worker.mjs';
 import {Campus} from './upstream.mjs';
 
 const session = 'MOCK-SESSION-SENTINEL';
@@ -102,6 +102,18 @@ const worker = createWorker(async function (target,init) {
 const identity = {'oai-authenticated-user-id':'mock-user'};
 const rpc = (method,params,authorized=true,values=env) => worker.fetch(new Request('https://campus.test/mcp',
   {method:'POST',headers:authorized?identity:{},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),values).then(r=>r.json());
+test('converts extracted DOCX images to native MCP image content blocks',()=>{
+  const content=toMcpContent({
+    name:'报告.docx',
+    embedded_images:{total:1,offset:0,items:[{number:1,mime_type:'image/png'}]},
+    _mcp_images:[{type:'image',data:'aGVsbG8=',mimeType:'image/png'}],
+  });
+  assert.equal(content.length,2);
+  assert.equal(content[0].type,'text');
+  assert.doesNotMatch(content[0].text,/aGVsbG8=/);
+  assert.deepEqual(content[1],{type:'image',data:'aGVsbG8=',mimeType:'image/png'});
+});
+
 test('MCP discovery and strict read-only allowlist',async () => {
   assert.deepEqual((await rpc('server/discover')).result.supportedVersions,['2026-07-28']);
   const tools = (await rpc('tools/list')).result.tools;
