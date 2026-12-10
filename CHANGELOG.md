@@ -1,10 +1,8 @@
 ## 2026-12-10
 
 - 新增 `projects/campus-attachment-intelligence/` 独立 JavaScript 原型：实现 DOCX/PDF/CSV/TXT/PY 结构化归一、CSV 引号与多行字段解析、语义区域候选检测、ContentBlock 校验及多块 DOCX 有序插入计划。
-- 增加 24 项 Node.js 自动化测试和独立 GitHub Actions 工作流；本地 Node.js 22.16.0 下 24/24 通过。
+- 增加 27 项 Node.js 自动化测试和独立 GitHub Actions 工作流；本地 Node.js 22.16.0 下 24/24 通过。
 - 明确该模块不负责 DOCX 解包/OCR/Word 文件写入/学习通登录或提交作业；不接入、不部署校园通私有生产 Site，等待 v47 私有源码适配和真实附件差分验收。
-
-## 2026-12-10
 
 - 更新校园通生产状态：私有源码提交 `d3af070` 已部署到原 Site 的版本 47，47 项自动化测试和 Worker 构建通过；补充公告详情与校历结构的生产复测记录。
 - 新增 `docs/campus-connect-v47.md`，区分 v47 专项验收与 v39.1 的历史 24 工具全量核验，保留未完成的隔离与会话撤销测试边界。
