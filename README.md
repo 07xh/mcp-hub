@@ -76,6 +76,8 @@
 - 校历首次调用仍返回旧结构；复测已返回 `page_date`，并为全部 8 个附件返回 `academic_year`。
 - 本轮是针对公告、校历和连接状态的生产回归，不等于对所有工具重新完成全量验收。
 
+**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 基于同一 v47 源码增加 DOCX 表格、XLSX、PPTX、CSV 解析和显式 OCR opt-in。它尚未部署；生产能力仍以当前 v47 Site 为准。OCR 需要单独配置 `AI` binding，默认不调用模型。
+
 **历史能力基线（v39/v39.1）**
 
 校园通是自建的私有 ChatGPT MCP Site。v39 采用 Cloudflare Worker 原生 JavaScript 运行时，将学习通只读查询、作业内容读取、附件处理和华水公开信息整合在一个 Site 中。
@@ -110,6 +112,7 @@
 - `upstream.mjs`：学习通登录、会话与只读请求。
 - `homework.mjs`：作业题目、答案和评分解析。
 - `attachments.mjs`：附件发现、下载和文件解析。
+- `office.mjs`：有界 ZIP/OOXML 读取，解析 DOCX/XLSX/PPTX。
 - `ncwu.mjs`：华水公告与校历。
 - `shared.mjs`：统一错误类型、HTML/URI 解码和上游 JSON 解析。
 - `vendor/client.py`：上游 MIT Python 客户端参考文件；Worker 实际运行 JavaScript，不启动 Python 服务。
@@ -331,6 +334,12 @@ mcp-hub/
 │   └── bilibili-study-mcp-status.md
 ├── projects/
 │   ├── README.md
+│   ├── campus-connect/
+│   │   ├── README.md
+│   │   ├── worker.mjs
+│   │   ├── attachments.mjs
+│   │   ├── office.mjs
+│   │   └── DOC-PARSING-UPGRADE.md
 │   └── 12306-rail-engine/
 │       ├── README.md
 │       ├── SOURCE_ARCHIVE.sha256

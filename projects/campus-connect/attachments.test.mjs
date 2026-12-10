@@ -2,6 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deflateRawSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
+import {createOfficeZip} from './office.mjs';
+
+function crc32(bytes) {
+  let crc=0xffffffff;
+  for (const byte of bytes) { crc^=byte; for (let bit=0;bit<8;bit++) crc=crc&1?0xedb88320^(crc>>>1):crc>>>1; }
+  return (crc^0xffffffff)>>>0;
+}
+function zipFixture(entries) {
+  const locals=[],centrals=[]; let offset=0;
+  for (const [name,value] of Object.entries(entries)) {
+    const filename=Buffer.from(name),raw=Buffer.from(value),packed=deflateRawSync(raw),crc=crc32(raw);
+    const local=Buffer.alloc(30); local.writeUInt32LE(0x04034b50,0); local.writeUInt16LE(20,4); local.writeUInt16LE(8,8);
+    local.writeUInt32LE(crc,14); local.writeUInt32LE(packed.length,18); local.writeUInt32LE(raw.length,22); local.writeUInt16LE(filename.length,26);
+    locals.push(local,filename,packed);
+    const central=Buffer.alloc(46); central.writeUInt32LE(0x02014b50,0); central.writeUInt16LE(20,4); central.writeUInt16LE(20,6);
+    central.writeUInt16LE(8,10); central.writeUInt32LE(crc,16); central.writeUInt32LE(packed.length,20); central.writeUInt32LE(raw.length,24);
+    central.writeUInt16LE(filename.length,28); central.writeUInt32LE(offset,42);
+    centrals.push(central,filename); offset+=local.length+filename.length+packed.length;
+  }
+  const centralBytes=Buffer.concat(centrals),localBytes=Buffer.concat(locals),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0); end.writeUInt16LE(Object.keys(entries).length,8); end.writeUInt16LE(Object.keys(entries).length,10);
+  end.writeUInt32LE(centralBytes.length,12); end.writeUInt32LE(localBytes.length,16);
+  return new Uint8Array(Buffer.concat([localBytes,centralBytes,end]));
+}
 
 function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r></w:p><w:p><w:r><w:t>第二段</w:t></w:r></w:p>') {
   const file=Buffer.from('word/document.xml');
@@ -10,12 +34,14 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   const local=Buffer.alloc(30);
   local.writeUInt32LE(0x04034b50);
   local.writeUInt16LE(8,8);
+  local.writeUInt32LE(crc32(xml),14);
   local.writeUInt32LE(packed.length,18);
   local.writeUInt32LE(xml.length,22);
   local.writeUInt16LE(file.length,26);
   const central=Buffer.alloc(46);
   central.writeUInt32LE(0x02014b50);
   central.writeUInt16LE(8,10);
+  central.writeUInt32LE(crc32(xml),16);
   central.writeUInt32LE(packed.length,20);
   central.writeUInt32LE(xml.length,24);
   central.writeUInt16LE(file.length,28);
@@ -176,4 +202,88 @@ test('ignores commented download controls and preserves actual download restrict
   const [blocked] = findHomeworkAttachments('<!-- <input id="allowDownloadAttachment" value="1"> -->'+
     '<input id="allowDownloadAttachment" value="0">'+page,base);
   assert.equal(blocked.download_status,'disabled');
+});
+
+
+test('parses XLSX shared strings, inline strings, formulas and paginates rows',async()=>{
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>',
+    'xl/workbook.xml':'<workbook xmlns:r="urn:r"><sheets><sheet name="成绩表" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml':'<sst><si><t>姓名</t></si><si><r><t>课程</t></r><r><t>名称</t></r></si></sst>',
+    'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>张三</t></is></c><c r="B2"><f>1+2</f><v>3</v></c></row></sheetData></worksheet>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'成绩.xlsx'});
+  assert.equal(file.format,'xlsx');
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.unit,'row');
+  assert.equal(result.total,2);
+  assert.equal(result.items[0].sheet,'成绩表');
+  assert.deepEqual(result.items[0].cells.map(cell=>cell.value),['姓名','课程名称']);
+  const next=await parseAttachment(file,1,1);
+  assert.equal(next.items[0].cells[0].value,'张三');
+  assert.equal(next.items[0].cells[1].formula,'=1+2');
+});
+
+test('parses PPTX slide text and table structure',async()=>{
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'ppt/slides/slide1.xml':'<p:sld><a:p><a:r><a:t>实验报告</a:t></a:r></a:p><a:tbl><a:tr><a:tc><a:p><a:r><a:t>项目</a:t></a:r></a:p></a:tc><a:tc><a:p><a:r><a:t>结果</a:t></a:r></a:p></a:tc></a:tr></a:tbl></p:sld>',
+    'ppt/slides/slide2.xml':'<p:sld><a:p><a:r><a:t>结论</a:t></a:r></a:p></p:sld>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'实验汇报.pptx'});
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.unit,'slide');
+  assert.equal(result.total,2);
+  assert.match(result.items[0].text,/实验报告/);
+  assert.match(result.items[0].text,/项目 \| 结果/);
+  assert.equal(result.items[0].table_count,1);
+});
+
+test('preserves DOCX table rows as structured blocks',async()=>{
+  const table='<w:tbl><w:tr><w:tc><w:p><w:r><w:t>项目</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>结果</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const file=await readAttachmentBytes(new Response(docxFixture('<w:p><w:r><w:t>实验记录</w:t></w:r></w:p>'+table)),{name:'表格.docx'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.unit,'block');
+  assert.equal(result.items.length,2);
+  assert.equal(result.items[1].kind,'table_row');
+  assert.equal(result.items[1].text,'项目,结果');
+  assert.deepEqual(result.items[1].cells,['项目','结果']);
+  assert.equal(result.items[1].table,1);
+  assert.equal(result.items[1].row,1);
+});
+
+test('parses CSV quoted commas and embedded newlines as records',async()=>{
+  const file=await readAttachmentBytes(new Response('姓名,备注\r\n张三,"第一行,内容\n第二行"\r\n李四,通过\r\n'),{name:'名单.csv'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.unit,'record');
+  assert.equal(result.total,3);
+  assert.deepEqual(result.items[1].cells,['张三','第一行,内容\n第二行']);
+});
+
+test('image OCR is opt-in and uses only an explicitly supplied AI binding',async()=>{
+  const png=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0]);
+  const file=await readAttachmentBytes(new Response(png),{name:'截图.png'});
+  const skipped=await parseAttachment(file,0,5);
+  assert.equal(skipped.status,'ocr_not_requested');
+  let called=false;
+  const result=await parseAttachment(file,0,5,{ocr:true,ai:{run:async(model,input)=>{
+    called=true; assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct');
+    assert.match(input.image,/^data:image\/png;base64,/);
+    return {response:'实验报告截图'};
+  }}});
+  assert.equal(called,true);
+  assert.equal(result.items[0].text,'实验报告截图');
+  assert.equal(result.ocr_used,true);
+});
+
+
+test('rejects Office ZIP path traversal and XML entity declarations',async()=>{
+  assert.throws(()=>createOfficeZip(zipFixture({'../outside.xml':'x'})),/非法文件路径/);
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'xl/workbook.xml':'<!DOCTYPE workbook [<!ENTITY secret SYSTEM "file:///etc/passwd">]><workbook>&secret;</workbook>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'unsafe.xlsx'});
+  await assert.rejects(parseAttachment(file,0,5),/不允许的文档声明/);
 });

@@ -45,10 +45,10 @@ const definitions = [
       const query = new URLSearchParams({course:target.id,index:a.index,attachment_id:a.attachment_id});
       return {name:file.name,size_bytes:null,download_url:new URL('/api/homework-attachment?'+query,origin).href};
     }],
-  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段、PDF 按页、TXT/CSV/PY 按行。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5)},attachmentArgs,
-    async (c,a) => {
+  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块、PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描版 PDF 或图片可传 ocr=true 申请识别；需要站点配置 Workers AI 的 AI 绑定，且可能产生模型用量。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5),ocr:{type:'boolean'}},attachmentArgs,
+    async (c,a,ctx) => {
       const {item} = await selectedHomework(c,a);
-      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5);
+      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5,{ocr:a.ocr===true,ai:ctx?.env?.AI});
     }],
   ['list_ncwu_notices','查看华水公开公告。source 可选 school 学校官网、academic 教务处、student 学生工作处、jianghuai 江淮校区。page 是官网页号。',
     {source:noticeSource,page:integer(1,10),keyword:string()},[],publicOperations.list_ncwu_notices],
@@ -222,7 +222,7 @@ export function createWorker(fetcher = fetch) {
       if (data.sources?.length && data.sources.every(source=>source.error)) throw new CampusError(data.sources[0].error);
       return data;
     }
-    return withCampus(env,context,client=>op.run(client,normalized,context),name==='connection_status');
+    return withCampus(env,context,client=>op.run(client,normalized,{...context,env}),name==='connection_status');
   }
   return {async fetch(request,env) {
     const url = new URL(request.url);

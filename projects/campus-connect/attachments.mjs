@@ -1,6 +1,7 @@
 import {homeworkTree, homeworkNodes, homeworkText, renderedHomeworkHeading} from './homework.mjs';
 import {decode, CampusError} from './shared.mjs';
-import {getDocumentProxy} from 'unpdf';
+import {getDocumentProxy, extractImages} from 'unpdf';
+import {createOfficeZip, parsePptx, parseXlsx, decodeXml, decodeOfficeXml} from './office.mjs';
 
 const attachmentLimit = 8 * 1024 * 1024;
 const attachmentPageOrigins = new Set(['https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com','https://mooc1-1.chaoxing.com']);
@@ -202,81 +203,145 @@ export async function readAttachmentBytes(response, file) {
   if ((expected==='pdf' && !magic.startsWith('%PDF-')) || (expected==='docx' && !magic.startsWith('PK\x03\x04'))) {
     attachmentFail('学习通返回的文件与附件格式不符。');
   }
-  const format = magic.startsWith('%PDF-') ? 'pdf' : extension==='docx' && magic.startsWith('PK\x03\x04') ? 'docx' :
-    ['txt','csv','py'].includes(extension) ? extension : null;
+  const zipMagic = magic.startsWith('PK\x03\x04');
+  if (['docx','xlsx','pptx'].includes(expected) && !zipMagic) attachmentFail('学习通返回的 Office 文件与附件格式不符。');
+  const pngMagic = bytes.length >= 8 && bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4e && bytes[3]===0x47 &&
+    bytes[4]===0x0d && bytes[5]===0x0a && bytes[6]===0x1a && bytes[7]===0x0a;
+  const jpegMagic = bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff;
+  const format = magic.startsWith('%PDF-') ? 'pdf' : zipMagic && ['docx','xlsx','pptx'].includes(extension) ? extension :
+    pngMagic ? 'png' : jpegMagic ? 'jpeg' : ['txt','csv','py'].includes(extension) ? extension : null;
   return {bytes,name,format};
 }
 function decodeAttachmentName(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
 async function documentXml(data) {
-  const view = new DataView(data.buffer,data.byteOffset,data.byteLength);
-  let trailer = data.length-22;
-  const min = Math.max(0,data.length-65557);
-  while (trailer>=min && !(view.getUint32(trailer,true)===0x06054b50 &&
-      view.getUint16(trailer+20,true)===data.length-trailer-22)) trailer--;
-  if (trailer<min || view.getUint16(trailer+4,true) || view.getUint16(trailer+6,true)) attachmentFail('DOCX 压缩目录无效。');
-  const count = view.getUint16(trailer+10,true);
-  let at = view.getUint32(trailer+16,true);
-  for (let i=0;i<count;i++) {
-    if (at+46>trailer || view.getUint32(at,true)!==0x02014b50) break;
-    const nameLength=view.getUint16(at+28,true), extra=view.getUint16(at+30,true), comment=view.getUint16(at+32,true);
-    if (at+46+nameLength+extra+comment>trailer) break;
-    const name = new TextDecoder().decode(data.subarray(at+46,at+46+nameLength));
-    if (name==='word/document.xml') {
-      const method=view.getUint16(at+10,true), flags=view.getUint16(at+8,true);
-      const packed=view.getUint32(at+20,true), expanded=view.getUint32(at+24,true), local=view.getUint32(at+42,true);
-      if ((flags&1) || expanded>4*1024*1024 || local+30>at || view.getUint32(local,true)!==0x04034b50) break;
-      const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
-      if (start+packed>at || ![0,8].includes(method)) break;
-      const input=data.subarray(start,start+packed);
-      if (!method && packed===expanded) return new TextDecoder().decode(input);
-      if (method===8) {
-        const stream = new Blob([input]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-        const reader=stream.getReader(), decoder=new TextDecoder();
-        let result='', size=0;
-        try {
-          for (;;) {
-            const {done,value}=await reader.read();
-            if (done) break;
-            size+=value.length;
-            if (size>expanded) { await reader.cancel(); attachmentFail('DOCX 解压超过声明大小。'); }
-            result+=decoder.decode(value,{stream:true});
-          }
-          if (size===expanded) return result+decoder.decode();
-        } finally { reader.releaseLock(); }
-      }
-      break;
-    }
-    at+=46+nameLength+extra+comment;
+  try {
+    const zip = createOfficeZip(data);
+    const document = await zip.read('word/document.xml');
+    if (!document) attachmentFail('DOCX 正文不存在，或文件损坏、加密或超出解析限制。');
+    return decodeOfficeXml(document);
+  } catch (error) {
+    if (error instanceof CampusError) throw error;
+    attachmentFail(error instanceof Error ? error.message : 'DOCX 压缩包无效。');
   }
-  attachmentFail('DOCX 正文不存在，或文件损坏、加密或超出解析限制。');
 }
-export async function parseAttachment(file, offset, limit) {
+function wordText(xml) {
+  const tokens = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g;
+  return [...String(xml).matchAll(tokens)].map(token => token[1]!==undefined ? decodeXml(token[1]) : token[2]==='tab'?'\t':'\n').join('').trim();
+}
+function docxBlocks(xml) {
+  xml=xml.replace(/<!--[\s\S]*?-->/g,'');
+  const blocks = [];
+  const tableRanges = [];
+  let tableNumber=0;
+  for (const table of xml.matchAll(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl\s*>/g)) {
+    tableNumber++;
+    let rowNumber=0;
+    for (const row of table[0].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr\s*>/g)) {
+      rowNumber++;
+      const cells = [...row[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc\s*>/g)]
+        .map(cell => [...cell[1].matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p\s*>/g)]
+          .map(paragraph=>wordText(paragraph[1])).filter(Boolean).join('\n') || wordText(cell[1]));
+      if (cells.some(Boolean)) {
+        const safeCells=cells.slice(0,200).map(cell=>cell.slice(0,3000));
+        const text=safeCells.join(',');
+        blocks.push({position:table.index+row.index,text:text.slice(0,12000),truncated:text.length>12000||cells.length>200||cells.some(cell=>cell.length>3000),
+          kind:'table_row',table:tableNumber,row:rowNumber,cells:safeCells});
+        if (blocks.length>20000) attachmentFail('DOCX 内容块超过 20000 项解析上限。');
+      }
+    }
+    tableRanges.push([table.index,table.index+table[0].length]);
+  }
+  const open = [];
+  const tokens = /<w:p(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>|<\/w:p\s*>|<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g;
+  for (const token of xml.matchAll(tokens)) {
+    if (tableRanges.some(([start,end])=>token.index>=start && token.index<end)) continue;
+    if (token[0].startsWith('</w:p')) {
+      if (!open.length) attachmentFail('DOCX 段落结构无效。');
+      const paragraph = open.pop();
+      const text = paragraph.parts.join('').trim();
+      if (text) {
+        blocks.push({position:paragraph.position,text});
+        if (blocks.length>20000) attachmentFail('DOCX 内容块超过 20000 项解析上限。');
+      }
+    } else if (token[0].startsWith('<w:p')) {
+      if (token[0].endsWith('/>')) continue;
+      open.push({position:token.index,parts:[]});
+    } else if (open.length) {
+      open.at(-1).parts.push(token[1]!==undefined?decodeXml(token[1]):token[2]==='tab'?'\t':'\n');
+    }
+  }
+  if (open.length) attachmentFail('DOCX 段落结构无效。');
+  return blocks.sort((a,b)=>a.position-b.position);
+}
+function parseCsvRows(value) {
+  const rows=[]; let row=[], cell='', quoted=false;
+  for (let i=0;i<value.length;i++) {
+    const ch=value[i];
+    if (quoted) {
+      if (ch==='"' && value[i+1]==='"') { cell+='"'; i++; }
+      else if (ch==='"') quoted=false;
+      else cell+=ch;
+    } else if (ch==='"' && cell==='') quoted=true;
+    else if (ch===',') { row.push(cell); cell=''; }
+    else if (ch==='\n' || ch==='\r') {
+      if (ch==='\r' && value[i+1]==='\n') i++;
+      row.push(cell); cell='';
+      if (row.some(item=>item!=='')) rows.push(row);
+      row=[];
+      if (rows.length>20000) attachmentFail('CSV 记录数超过 20000 条解析上限。');
+    } else cell+=ch;
+  }
+  if (quoted) attachmentFail('CSV 引号未闭合，文件格式无效。');
+  row.push(cell);
+  if (row.some(item=>item!=='')) rows.push(row);
+  if (rows.length>20000) attachmentFail('CSV 记录数超过 20000 条解析上限。');
+  return rows;
+}
+function bytesToBase64(bytes) {
+  let binary='';
+  for (let at=0;at<bytes.length;at+=0x8000) binary+=String.fromCharCode(...bytes.subarray(at,Math.min(at+0x8000,bytes.length)));
+  return btoa(binary);
+}
+async function runOcr(ai, bytes, mime) {
+  if (!ai || typeof ai.run!=='function') return null;
+  if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length>2*1024*1024) return null;
+  const result=await ai.run('@cf/meta/llama-3.2-11b-vision-instruct',{
+    image:`data:${mime};base64,${bytesToBase64(bytes)}`,
+    prompt:'请逐字转写图片中清晰可见的文字，保留原有阅读顺序、段落和表格行列。不要总结、解释、补全或猜测模糊内容；无法辨认处写[无法辨认]。只输出转写文本。',
+    max_tokens:2048,temperature:0,
+  });
+  const text=typeof result==='string'?result:typeof result?.response==='string'?result.response:
+    typeof result?.result==='string'?result.result:typeof result?.output_text==='string'?result.output_text:'';
+  return text.trim().slice(0,12000);
+}
+export async function parseAttachment(file, offset, limit, options = {}) {
+  const ocrRequested = options.ocr === true;
+  const ai = options.ai;
   if (file.format==='docx') {
     const xml = await documentXml(file.bytes);
-    const paragraphs = [];
-    const open = [];
-    // Assign each text run to its innermost paragraph and preserve start order.
-    const tokens = /<w:p(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>|<\/w:p\s*>|<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g;
-    for (const token of xml.replace(/<!--[\s\S]*?-->/g,'').matchAll(tokens)) {
-      if (token[0].startsWith('</w:p')) {
-        if (!open.length) attachmentFail('DOCX 段落结构无效。');
-        open.pop();
-      } else if (token[0].startsWith('<w:p')) {
-        if (token[0].endsWith('/>')) continue;
-        const paragraph = [];
-        paragraphs.push(paragraph);
-        open.push(paragraph);
-      } else if (open.length) {
-        open.at(-1).push(token[1]!==undefined?decode(token[1]):token[2]==='tab'?'\t':'\n');
-      }
-    }
-    if (open.length) attachmentFail('DOCX 段落结构无效。');
-    const items = paragraphs.map(paragraph=>paragraph.join('').trim()).filter(Boolean);
-    return {name:file.name,format:'docx',unit:'paragraph',total:items.length,offset,
-      items:items.slice(offset,offset+limit).map((text,i)=>({number:offset+i+1,text:text.slice(0,12000),truncated:text.length>12000})),
-      next_offset:offset+limit<items.length?offset+limit:null,status:items.length?'ok':'no_text'};
+    const blocks = docxBlocks(xml);
+    const items=blocks.slice(offset,offset+limit).map((block,index)=>({number:offset+index+1,text:block.text.slice(0,12000),
+      truncated:block.truncated ?? block.text.length>12000,...(block.kind?{kind:block.kind}:{ }),...(block.table?{table:block.table}:{}),...(block.row?{row:block.row}:{}),...(block.cells?{cells:block.cells}:{})}));
+    return {name:file.name,format:'docx',unit:blocks.some(block=>block.kind==='table_row')?'block':'paragraph',total:blocks.length,offset,
+      items,next_offset:offset+limit<blocks.length?offset+limit:null,status:blocks.length?'ok':'no_text'};
+  }
+  if (file.format==='xlsx') {
+    try { return {...await parseXlsx(file.bytes,offset,limit),name:file.name}; }
+    catch (error) { attachmentFail(error instanceof Error?error.message:'XLSX 无法解析。'); }
+  }
+  if (file.format==='pptx') {
+    try { return {...await parsePptx(file.bytes,offset,limit),name:file.name}; }
+    catch (error) { attachmentFail(error instanceof Error?error.message:'PPTX 无法解析。'); }
+  }
+  if (['png','jpeg'].includes(file.format)) {
+    if (!ocrRequested) return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_not_requested'};
+    if (!ai || typeof ai.run!=='function') return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_not_configured'};
+    try {
+      const text=await runOcr(ai,file.bytes,file.format==='png'?'image/png':'image/jpeg');
+      return {name:file.name,format:file.format,unit:'image',total:1,offset,items:text?[{number:1,text,truncated:false}]:[],next_offset:null,status:text?'ok':'no_text',ocr_used:Boolean(text)};
+    } catch { return {name:file.name,format:file.format,unit:'image',total:1,offset,items:[],next_offset:null,status:'ocr_failed',ocr_used:false}; }
   }
   if (['txt','csv','py'].includes(file.format)) {
     const [first,second] = file.bytes;
@@ -286,27 +351,57 @@ export async function parseAttachment(file, offset, limit) {
     catch { try { value=new TextDecoder('gb18030',{fatal:true}).decode(file.bytes); }
       catch { attachmentFail('无法识别附件的文本编码。'); } }
     if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value)) attachmentFail('附件未返回可识别的文本内容。');
+    if (file.format==='csv') {
+      const rows=parseCsvRows(value);
+      const items=rows.slice(offset,offset+limit).map((cells,index)=>{
+        const safeCells=cells.slice(0,200).map(cell=>cell.slice(0,3000));
+        const text=safeCells.map(cell=>/[\",\r\n]/.test(cell)?`\"${cell.replace(/\"/g,'\"\"')}\"`:cell).join(',');
+        return {number:offset+index+1,cells:safeCells,text:text.slice(0,12000),truncated:text.length>12000||cells.length>200};
+      });
+      return {name:file.name,format:'csv',unit:'record',total:rows.length,offset,items,
+        next_offset:offset+limit<rows.length?offset+limit:null,status:rows.length?'ok':'no_text'};
+    }
     const lines = value.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
     const items = lines.slice(offset,offset+limit).map((text,index)=>({number:offset+index+1,text:text.slice(0,12000),truncated:text.length>12000}));
     return {name:file.name,format:file.format,unit:'line',total:lines.length,offset,items,
       next_offset:offset+limit<lines.length?offset+limit:null,status:value.trim()?'ok':'no_text'};
   }
-  if (file.format!=='pdf') attachmentFail('当前仅解析 DOCX、含文本层的 PDF 及 TXT、CSV、PY。');
+  if (file.format!=='pdf') attachmentFail('当前仅解析 DOCX、PDF、XLSX、PPTX、TXT、CSV、PY；扫描版 PDF 和图片可在配置 OCR 后选择识别。');
   let document;
   try {
     document = await getDocumentProxy(file.bytes,{isEvalSupported:false,disableFontFace:true,
-      useSystemFonts:false,stopAtErrors:true});
+      useSystemFonts:false,stopAtErrors:true,maxImageSize:16_777_216,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,
+      cMapUrl:'https://unpkg.com/pdfjs-dist@6.4.299/cmaps/',cMapPacked:true,useWorkerFetch:true});
     const items=[];
+    let ocrUsed=false, ocrAttempted=false, ocrFailed=false;
     for (let i=offset+1;i<=Math.min(offset+limit,document.numPages);i++) {
       const page=await document.getPage(i);
+      let text='';
       try {
         const content=await page.getTextContent();
-        const text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\n':' ') : '').join('').trim();
-        items.push({number:i,text:text.slice(0,12000),truncated:text.length>12000});
+        text=content.items.map(part => 'str' in part ? part.str+(part.hasEOL?'\n':' ') : '').join('').trim();
       } finally { page.cleanup(); }
+      let pageOcr=false;
+      if (text.length < 20 && ocrRequested && ai && typeof ai.run==='function') {
+        ocrAttempted=true;
+        try {
+          const images=await extractImages(document,i,{format:'png'});
+          const chunks=[];
+          for (const image of images.slice(0,1)) {
+            const recognized=await runOcr(ai,image.data,'image/png');
+            if (recognized) chunks.push(recognized);
+          }
+          if (chunks.length) { text=[text,...chunks].filter(Boolean).join('\n'); pageOcr=true; ocrUsed=true; }
+          else ocrFailed=true;
+        } catch { ocrFailed=true; }
+      }
+      items.push({number:i,text:text.slice(0,12000),truncated:text.length>12000,...(pageOcr?{ocr_used:true}:{})});
     }
-    return {name:file.name,format:'pdf',unit:'page',total:document.numPages,offset,items,
+    const result={name:file.name,format:'pdf',unit:'page',total:document.numPages,offset,items,
       next_offset:offset+limit<document.numPages?offset+limit:null,status:items.some(item=>item.text)?'ok':'no_text'};
+    if (ocrRequested) result.ocr_status=!ai || typeof ai.run!=='function'?'not_configured':ocrUsed&&ocrFailed?'partial':ocrUsed?'completed':ocrAttempted&&ocrFailed?'failed':'not_needed';
+    return result;
   } catch { attachmentFail('PDF 无法解析，可能已加密、损坏或使用了当前不支持的字体。'); }
   finally { await document?.loadingTask.destroy(); }
 }
+
