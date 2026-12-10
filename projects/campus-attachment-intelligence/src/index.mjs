@@ -115,7 +115,7 @@ function uniqueHeaders(headers) {
 }
 
 export function parseCsv(text, options = {}) {
-  const normalizedInput = normalizeNewlines(text).replace(/^\\uFEFF/, "");
+  const normalizedInput = normalizeNewlines(text).replace(/^\uFEFF/, "");
   if (!normalizedInput.trim()) return { delimiter: options.delimiter ?? ",", headers: [], rows: [], records: [], rowCount: 0, columnCount: 0, warnings: ["empty-csv"] };
   const delimiter = options.delimiter ?? detectDelimiter(text);
   const parsed = parseCsvRows(text, delimiter);
