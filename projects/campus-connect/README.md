@@ -26,7 +26,7 @@
 - OCR 仅在显式 `ocr=true` 且运行环境提供 `AI` binding 时调用；当前公开源码不包含 Site Hosting 配置，生产站是否启用需另行核验。
 - 8 MiB 原始附件限制不变；ZIP 解压边界、CRC32、路径和 XML 实体校验见 [DOC-PARSING-UPGRADE.md](DOC-PARSING-UPGRADE.md)。
 
-**当前 CI：** Node 24 下真实依赖安装、53 项测试和 Worker 构建均通过；但 PDF 字体资源日志仍有非阻断提示。**剩余发布门槛：** 使用真实学习通 DOCX/PDF/XLSX/PPTX/扫描 PDF 样本做差分验收，并在目标 Site 核实 OCR binding。此候选代码进入仓库不代表已部署到私有生产 Site。
+**RC1 基线 CI：** Node 24 下真实依赖安装、53 项测试和 Worker 构建均通过；但 PDF 字体资源日志仍有非阻断提示。**剩余发布门槛：** 使用真实学习通 DOCX/PDF/XLSX/PPTX/扫描 PDF 样本做差分验收，并在目标 Site 核实 OCR binding。此候选代码进入仓库不代表已部署到私有生产 Site。
 
 
 ## 文档读取架构与 Skill
@@ -34,5 +34,6 @@
 - [Campus Document Architecture v1.0](../../docs/superpowers/specs/2026-12-10-campus-document-architecture-design.md)
 - [P0：动态能力元数据与 Document Reading Skill](../../docs/superpowers/plans/2026-12-10-campus-document-p0-plan.md)
 - [P1：ContentBlock 与安全分页](../../docs/superpowers/plans/2026-12-10-campus-document-p1-plan.md)
+- [Skill 源码](skills/document-reading/SKILL.md)
 
-P0 分支以 RC1 候选为父基线；生产 Site 仍保持 v47，未因源码分支更新而部署。OCR 仍需显式请求且依赖运行环境的 AI binding。
+P0 基于冻结的 RC1 候选快照开发。P0 分支 Node 24 CI 为 69/69 测试通过，Worker 构建通过。现有校园通插件已更新至 1.0.2，原 Site/App 绑定保留。生产 Site 仍保持 v47，尚未部署 P0 Worker；因此线上暂不提供 `get_document_capabilities`。Skill 已提供旧版工具描述回退。OCR 仍需显式请求且依赖运行环境的 AI binding。
