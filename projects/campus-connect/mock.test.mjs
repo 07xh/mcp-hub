@@ -108,7 +108,7 @@ test('MCP discovery and strict read-only allowlist',async () => {
   assert.equal(tools.length,24);
   assert.ok(tools.every(t=>t.annotations.readOnlyHint));
   const parser=tools.find(tool=>tool.name==='parse_homework_attachment');
-  assert.equal(parser.inputSchema.properties.ocr.type,'boolean');
+  assert.ok(!Object.hasOwn(parser.inputSchema.properties,'ocr'));
   assert.ok(!parser.inputSchema.required.includes('ocr'));
   assert.equal((await rpc('tools/call',{name:'login'})).result.isError,true);
   assert.equal((await rpc('tools/call',{name:'list_courses'},false)).error.code,-32001);
