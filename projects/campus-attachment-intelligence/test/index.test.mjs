@@ -39,7 +39,7 @@ test("CSV parser handles tab delimiter and duplicate headers", () => {
 });
 
 test("empty CSV returns no phantom header row", () => {
-  const parsed = parseCsv("\\uFEFF\\r\\n");
+  const parsed = parseCsv("\uFEFF\r\n");
   assert.equal(parsed.rowCount, 0);
   assert.deepEqual(parsed.headers, []);
   assert.ok(parsed.warnings.includes("empty-csv"));
