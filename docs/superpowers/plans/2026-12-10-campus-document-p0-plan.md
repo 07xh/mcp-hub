@@ -243,7 +243,11 @@
 
   Change the package script from `node --test *.test.mjs` to `node --test`. The Node test runner must discover both existing root tests and new nested tests under `document/` and `tests/`.
 
-- [ ] **Step 2: Install the lockfile dependencies**
+- [ ] **Step 2: Reuse the existing Campus Worker CI workflow**
+
+  The parent PR #7 supplies `.github/workflows/campus-connect.yml` with Node 24, `npm ci`, `npm test`, and `npm run build`. Keep that workflow; do not add a duplicate or deployment credentials.
+
+- [ ] **Step 3: Install the lockfile dependencies**
 
   Run: `npm ci`
 
