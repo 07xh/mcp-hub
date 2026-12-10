@@ -122,6 +122,9 @@ test('MCP discovery and strict read-only allowlist',async () => {
   const parser=tools.find(tool=>tool.name==='parse_homework_attachment');
   assert.ok(!Object.hasOwn(parser.inputSchema.properties,'ocr'));
   assert.ok(!parser.inputSchema.required.includes('ocr'));
+  assert.equal(parser.inputSchema.properties.include_images.type,'boolean');
+  assert.equal(parser.inputSchema.properties.image_limit.maximum,3);
+  assert.ok(!parser.inputSchema.required.includes('include_images'));
   assert.equal((await rpc('tools/call',{name:'login'})).result.isError,true);
   assert.equal((await rpc('tools/call',{name:'list_courses'},false)).error.code,-32001);
   assert.equal((await rpc('tools/call',{name:'list_courses'},true,{ALLOWED_USER_IDS:'mock-user'})).result.isError,true);

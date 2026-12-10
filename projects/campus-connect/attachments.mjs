@@ -272,17 +272,18 @@ async function extractDocxImages(data, xml, offset, limit, includeData) {
   const relationshipBytes = await zip.read('word/_rels/document.xml.rels');
   const empty = {total:0,offset,limit,items:[],next_offset:null};
   if (!relationshipBytes) return {metadata:empty,blocks:[]};
-  const relationshipXml = decodeOfficeXml(relationshipBytes);
+  const relationshipXml = decodeOfficeXml(relationshipBytes).replace(/<!--[\\s\\S]*?-->/g,'');
   const byId = new Map();
   for (const match of relationshipXml.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
     const attrs = xmlAttributes(match[1]);
-    if (!attrs.Id || attrs.TargetMode === 'External' || !String(attrs.Type ?? '').endsWith('/image')) continue;
+    if (!attrs.Id || String(attrs.TargetMode ?? '').toLowerCase() === 'external' || !String(attrs.Type ?? '').endsWith('/image')) continue;
     const path = safeWordMediaTarget(attrs.Target);
     if (path && zip.has(path)) byId.set(attrs.Id,path);
   }
   const refs = [];
   const seen = new Set();
-  for (const match of xml.matchAll(/<(?:a:blip|v:imagedata)\b([^>]*)\/?>/g)) {
+  const documentWithoutComments = xml.replace(/<!--[\\s\\S]*?-->/g,'');
+  for (const match of documentWithoutComments.matchAll(/<(?:a:blip|v:imagedata)\b([^>]*)\/?>/g)) {
     const attrs = xmlAttributes(match[1]);
     const path = byId.get(attrs['r:embed'] || attrs['r:id']);
     if (path && !seen.has(path)) { seen.add(path); refs.push(path); }
