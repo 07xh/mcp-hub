@@ -2,15 +2,15 @@
 
 - 评估日期：2026-12-11
 - 目标：为现有 12306 助手补齐公交实时信息，并评估大众点评作为独立本地生活数据源的可行性。
-- 状态：**仅完成源码审查与现有高德能力冒烟测试；没有修改或部署生产 12306 Site。**
+- 状态：**已完成候选源码审查、高德公交规划冒烟测试，并在 MCP Hub PR #13 建立独立 Worker MCP 候选模块；CI 与真实城市覆盖待验收，没有修改或部署生产 12306 Site。**
 - 安全边界：只读查询；不绕过登录、验证码、反爬或访问控制；不在公开仓库保存 Cookie、账号数据、API Key 或私有 Site 配置。
 
 ## 结论
 
 1. **车来了值得继续做适配，但不应替换高德。** 高德已经能提供 POI、地理编码、步行/公交/驾车路线和天气；车来了的增量价值主要是公交站点详情、车辆位置、到站 ETA、线路车辆列表和批量实时刷新。
 2. **优先采用“高德规划 + 车来了实时公交补充”的分工。** 不默认迁移车来了的 POI、逆地理编码、IP 定位和公交换乘规划，避免重复工具与坐标混用。
-3. **优先研究 KamijoToma 的 1.2.0 fork，而不是直接照搬上游 1.1.0。** fork 修复了首站时刻表滚动窗口遗漏末班车的问题，并增加 `at_time`；其 README 声称 171 项离线测试和 15 项真实上游测试通过，但本次没有在本环境重新运行这些测试。
-4. **车来了不是 Cloudflare Worker 的即插即用项目。** 原项目是 Node.js + STDIO，依赖 `node:http/https`、`node:crypto`、`node:zlib`。要进入现有远程 Site，必须重写传输层与 HTTP/加密/压缩适配，或先自托管 Node 服务；不能把 npm 包直接部署到 Worker。
+3. **以 Justintunsday/chelaile-api-server 2.0.0 的 Worker 兼容业务层作为主基线，再移植 KamijoToma 1.2.0 的时刻表修复。** 前者已有 Worker fetch 传输、共享 fetch/reshape 逻辑和 HTTP API；后者修复了当天滚动预测遗漏晚间末班车的问题，并增加 `at_time`。Kamijo fork 自述的 171 项单测与 15 项真实上游测试没有在本环境独立重跑。
+4. **Worker 运行时已具备基础，但远程 MCP 传输仍需单独封装。** Justintunsday 仓库已有 Worker HTTP API，不等于已有适用于 ChatGPT Site 的 MCP v2 endpoint。MCP Hub PR #13 已新增基于 Cloudflare Agents SDK `createMcpHandler` 的无状态 Streamable HTTP 适配、Bearer Secret 门禁和 12 项只读工具；Worker 构建、CI 与真实城市覆盖仍待验收。
 5. **大众点评 MCP 存在，但目前没有发现可直接部署到 Cloudflare Worker、免登录且稳定的成熟实现。** 可用候选依赖本地浏览器会话、Cookie 或网页解析；登录和评价数据能力必须单独验收。
 
 ## 一、现有 12306 助手与高德能力基线
@@ -36,9 +36,10 @@
 ### 源码与版本线索
 
 - 上游：[PeanutSplash/chelaile-mcp](https://github.com/PeanutSplash/chelaile-mcp)，MIT，npm 包 `chelaile-mcp-server` 1.1.0，15 个只读工具。
-- 改进 fork：[KamijoToma/chelaile-mcp](https://github.com/KamijoToma/chelaile-mcp)，MIT，包版本 1.2.0。修复时刻表数据只返回约两小时滚动预测、导致晚间末班缺失的问题；增加可指定北京时间 `at_time` 的下一班查询。
-- fork 的关键修复提交：[16d3308](https://github.com/KamijoToma/chelaile-mcp/commit/16d33086abaac73b24e14b7f76bcd07a02fa64fc)。
-- fork 的 README 声称 `bun test tests/unit` 171 项通过、真实上游 E2E 15 项通过；此为仓库自述，不是本次独立验收结果。
+- 主业务层：[Justintunsday/chelaile-api-server](https://github.com/Justintunsday/chelaile-api-server)，MIT，版本 2.0.0。共享查询/解析逻辑可用于 Node 与 Cloudflare Worker，包含 fetch 传输、超时、手动跳转和响应体大小限制；其 Worker 入口提供 HTTP API，但不是我们要用的 MCP v2 endpoint。
+- 时刻表修复来源：[KamijoToma/chelaile-mcp](https://github.com/KamijoToma/chelaile-mcp)，MIT，1.2.0 fork。关键提交 [16d3308](https://github.com/KamijoToma/chelaile-mcp/commit/16d33086abaac73b24e14b7f76bcd07a02fa64fc) 去掉会屏蔽历史班次的 `tabType=0`，解析嵌套的 `timetable.timetable[]`，并用前一/前两服务日完整班次补足当天滚动预测窗口。
+- Kamijo fork README 声称 `bun test tests/unit` 171 项通过、真实上游 E2E 15 项通过；此为仓库自述，不是本次独立验收结果。
+- 当前候选实现：[MCP Hub PR #13](https://github.com/07xh/mcp-hub/pull/13)，位于 `projects/chelaile-worker-mcp/`；共享业务逻辑从 Justintunsday 项目移植，MCP v2 Worker 外壳由本仓库维护。
 
 ### 首批适配工具
 
@@ -57,7 +58,7 @@
 
 ### 默认不迁移或不默认调用的工具
 
-- `bus_plan_transit`：与高德公交综合规划重叠；仅在高德无可用方案时作为对照/备用，且必须比较路线结果。
+- `bus_plan_transit`：本次 Worker MCP 不暴露该工具，避免与高德公交综合规划重复。若将来某个城市高德确实无可用方案，再单独评估车来了规划能力。
 - `bus_reverse_geocode`：高德已有逆地理编码。
 - `bus_get_my_location`：不用于云端 Site 的默认定位。该工具依赖 `ip-api.com` 的普通 HTTP 请求；部署在云端时读到的是服务器出口 IP，不是用户手机 GPS，且会产生额外 IP 暴露。
 - `bus_get_city_config`：可作为诊断信息，不作为用户常规工具。
@@ -91,16 +92,25 @@
 
 ### Worker 迁移的工程工作
 
-原项目通过 STDIO 运行，并使用 Node 网络、加密和压缩模块。若目标仍是 Cloudflare Worker / 远程 MCP，需要单独实现：
+Justintunsday 的源码已具备 Worker fetch 传输和上游请求保护；本仓库不重写上游业务协议，而是把共享查询函数接入新的 MCP v2 外壳。
 
-- Streamable HTTP MCP transport，保持工具 Schema 与 `structuredContent`。
-- 使用 Worker `fetch` 代替 Node `http/https`。
-- 使用 Web Crypto / Worker 可用 API 实现签名、解密和压缩处理。
-- 校验 HTTP 状态、Content-Type、响应体大小、超时与上游错误。
-- 用户隔离、速率限制、并发限制、短缓存和可观测错误码。
+已在 [PR #13](https://github.com/07xh/mcp-hub/pull/13) 实现的部分：
+
+- Cloudflare Agents SDK `createMcpHandler`，无状态 Streamable HTTP，入口 `/mcp`；不需要 Durable Object。
+- `MCP_ACCESS_TOKEN` 至少 32 字符，要求 Bearer Header；禁用 CORS；提供不泄露上游信息的 `/health`。
+- 保留上游 `node:crypto` / `node:zlib` / `node:buffer` 兼容路径，Worker 使用 `nodejs_compat` 与 `brotli_content_encoding`。
+- 12 项只读工具；不暴露 IP 定位、逆地理编码和重复的公交换乘规划。
+- WGS-84 参数校验、可选坐标成对校验、批量刷新最多 10 组。
+- 上游请求有 20 秒 Worker fetch 超时、最多 2 次网络尝试、手动跳转和 16 MiB 响应体上限。
+
+仍需完成的门禁：
+
+- GitHub Actions TypeScript 检查、时刻表回归和 Worker dry-run build；本次未能在当前执行环境独立运行 npm 构建。
+- 用真实 MCP 客户端验证 `/mcp` 初始化、tools/list、tools/call 与 Bearer 拒绝路径。
+- 如部署到自定义域名，显式设置 `allowedHostnames` / Origin 策略，并在 Cloudflare 配置全局限流；当前 Bearer Secret 是单一共享凭据，不是多用户 OAuth 身份隔离。
 - 不将 IP 定位作为用户定位，不存储用户精确位置或无必要的原始上游响应。
 
-**当前状态：只完成源码审查和高德对照；没有创建生产 Worker、没有接入生产 12306 Site、没有宣称城市覆盖已通过。**
+**当前状态：Worker MCP 候选源码已进入 PR #13；尚未部署 Worker、尚未接入生产 12306 Site，也没有宣称信阳/罗山/邓州实时覆盖已通过。**
 
 ## 三、大众点评 MCP：候选比较
 
@@ -151,14 +161,16 @@
 | P0 | 公交站与实时 ETA 验证 | 站点、线路、车辆、ETA、时间戳可交叉核对 |
 | P0 | 坐标系适配 | WGS-84 / GCJ-02 输入输出有单元测试 |
 | P0 | 错误与隐私加固 | 不误报空数据；移除云端 IP 定位默认路径；有响应体上限和限流 |
-| P1 | Worker 传输与运行时适配 | 远程 MCP 可调用、用户隔离、CI 构建与回归通过 |
+| P1 | Worker 传输与运行时适配 | PR #13 的 CI、MCP 客户端端到端、Bearer 与 Origin/Host 门禁通过；生产部署另行审批 |
 | P1 | 大众点评候选实测 | 商户搜索与详情可重复读取，登录失效和验证码状态能明确报告 |
 | P2 | 大众点评远程接入 | 鉴权、会话隔离、隧道访问控制和移动端实际调用验收 |
 
 ## 来源
 
 - [车来了上游 MCP](https://github.com/PeanutSplash/chelaile-mcp)
+- [车来了 Worker 兼容业务层](https://github.com/Justintunsday/chelaile-api-server)
 - [车来了 1.2.0 fork 与时刻表修复](https://github.com/KamijoToma/chelaile-mcp)
+- [本仓库 Worker MCP 候选 PR #13](https://github.com/07xh/mcp-hub/pull/13)
 - [大众点评 dp-mcp](https://github.com/qianwj/dp-mcp)
 - [CN Scraper MCP](https://github.com/goesByhc/cn-scraper-mcp)
 - [CN Scraper 点评已知问题记录](https://github.com/huahuanao/travel-agent/blob/main/docs/known-issues.md)
