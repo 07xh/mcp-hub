@@ -2,7 +2,7 @@ name: Campus Connect Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'test/mcp-image-content-site-20261211']
     paths:
       - "projects/campus-connect/**"
       - ".github/workflows/campus-connect.yml"
@@ -45,3 +45,11 @@ jobs:
 
       - name: Build Cloudflare Worker
         run: npm run build
+
+      - name: Upload isolated test Worker bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-connect-image-test-worker
+          path: dist/server/index.js
+          if-no-files-found: error
+          retention-days: 3

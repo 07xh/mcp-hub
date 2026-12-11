@@ -4,6 +4,7 @@ import {Campus, configured} from './upstream.mjs';
 import {CampusError} from './shared.mjs';
 import {homeworkPage} from './homework.mjs';
 import {page} from './page.mjs';
+import {testImagePng} from './test-image.mjs';
 
 const string = (maxLength = 150) => ({type:'string',minLength:1,maxLength});
 const integer = (minimum, maximum) => ({type:'integer',minimum,maximum});
@@ -184,6 +185,15 @@ const definitions = [
   ['find_materials','按文件或文件夹名称搜索课程资料。', {course,keyword:string(),max_depth:integer(1,5)}, ['course','keyword'],
     async (c,a) => c.search(await c.course(a.course),a.keyword,a.max_depth ?? 2)],
 ];
+definitions.push([
+  'test_mcp_image_content',
+  '仅测试环境提供：返回一张合成测试图片，用于确认 MCP 客户端是否接收并理解 image content block。图片中有红色正方形和蓝色圆形。不会访问学习通或任何私人数据。',
+  {},[],
+  async () => withMcpContent([
+    {type:'text',text:JSON.stringify({test:'mcp-image-content',expected_visual:'red square and blue circle',note:'Synthetic fixture only; no personal data.'})},
+    {type:'image',mimeType:'image/png',data:testImagePng},
+  ])
+]);
 const operations = new Map(definitions.map(([name,description,properties,required,run]) => [name,{
   schema:{name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}},run
@@ -246,6 +256,10 @@ export function createWorker(fetcher = fetch) {
       authorization:configured(env) ? 'configured' : 'missing',connection:'untested'
     };
     const normalized = Object.fromEntries(Object.entries(args).map(([k,v]) => [k,typeof v === 'string' ? v.trim() : v]));
+    if (name === 'test_mcp_image_content') {
+      if (env.MCP_IMAGE_TEST_MODE !== 'true') throw new CampusError('测试工具仅在独立图片验证环境启用。');
+      return op.run(normalized);
+    }
     if (Object.hasOwn(publicOperations,name)) {
       const data = await op.run(normalized,fetcher);
       if (data.sources?.length && data.sources.every(source=>source.error)) throw new CampusError(data.sources[0].error);
@@ -262,6 +276,12 @@ export function createWorker(fetcher = fetch) {
     const context = {origin,userId};
     const denied = allowedUsers.length ? '仅允许已配置的校园通所有者访问。' :
       '校园通尚未配置所有者白名单，请在 Sites 安全设置中配置 ALLOWED_USER_IDS。';
+    if (path === '/health' && request.method === 'GET' && env.MCP_IMAGE_TEST_MODE === 'true') {
+      return json({ok:true,service:'campus-connect-image-content-test',mode:'synthetic-only',private_data:false});
+    }
+    if (path === '/health' && request.method === 'GET' && env.MCP_IMAGE_TEST_MODE === 'true') {
+      return json({ok:true,service:'campus-connect-image-content-test',mode:'synthetic-only',private_data:false});
+    }
     if (path === '/' && request.method === 'GET') {
       if (!signedIn) return json({error:denied},401);
       return new Response(page,{headers:{...headers,'content-type':'text/html; charset=utf-8',
@@ -320,9 +340,14 @@ export function createWorker(fetcher = fetch) {
     const {id = null, method, params} = rpc;
     const result = value => json({jsonrpc:'2.0',id,result:value});
     if (method === 'server/discover') return result({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
-    if (method === 'tools/list') return result({tools:[...operations.values()].map(op => op.schema)});
+    if (method === 'tools/list') {
+      const tools = env.MCP_IMAGE_TEST_MODE === 'true' ? [operations.get('test_mcp_image_content').schema] :
+        [...operations.values()].filter(op => op.schema.name !== 'test_mcp_image_content').map(op => op.schema);
+      return result({tools});
+    }
     if (method !== 'tools/call') return rpcError(id,-32601,'Method not found');
-    if (!signedIn) return rpcError(id,-32001,'Sign-in required');
+    const syntheticTestCall = env.MCP_IMAGE_TEST_MODE === 'true' && params?.name === 'test_mcp_image_content';
+    if (!signedIn && !syntheticTestCall) return rpcError(id,-32001,'Sign-in required');
     try {
       const data = await invoke(params?.name,params?.arguments ?? {},env,context);
       const content=data?.[mcpContentKey];
