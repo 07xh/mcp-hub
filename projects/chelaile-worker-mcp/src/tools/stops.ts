@@ -186,7 +186,7 @@ export function reshapeBus(b: RawBus): LeanBus {
   };
 }
 
-export export function reshapeNearby(raw: RawNearbyResponse, limit: number): LeanNearby {
+export function reshapeNearby(raw: RawNearbyResponse, limit: number): LeanNearby {
   const stops = (raw.nearSts ?? []).slice(0, limit).map((s) => {
     const distance = sanitizeDistance(s.distance);
     return {
