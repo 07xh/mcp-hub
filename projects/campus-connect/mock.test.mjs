@@ -67,8 +67,12 @@ const pages = new Map([
 ]);
 const post = new Set(['/pc/curriculum/getMyLessons','/pc/notice/getNoticeList']);
 let fileReads = 0;
+const recentRequests=[];
 const worker = createWorker(async function (target,init) {
   assert.equal(this,undefined);
+  const requestedUrl=new URL(target);
+  recentRequests.push({url:requestedUrl.href,method:init.method,referer:init.headers.get('referer'),hasCookie:init.headers.has('cookie')});
+  if (recentRequests.length>20) recentRequests.shift();
   const url = new URL(target);
   assert.equal(init.redirect,'manual');
   if (url.pathname === '/login') return new Response('<title>用户登录</title>', {
@@ -215,7 +219,7 @@ test('returns DOCX images as MCP image content blocks with paragraph context',as
   const result=(await rpc('tools/call',{name:'get_homework_attachment_images',arguments:{
     course,index:1,attachment_id:file.attachment_id,offset:0,limit:2
   }})).result;
-  assert.equal(result.isError,undefined,result.content?.[0]?.text);
+  assert.equal(result.isError,undefined,(result.content?.[0]?.text??'')+' requests='+JSON.stringify(recentRequests.slice(-10)));
   assert.equal(result.content[0].type,'text');
   const summary=JSON.parse(result.content[0].text);
   assert.equal(summary.total,1);
