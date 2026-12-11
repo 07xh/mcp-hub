@@ -1,3 +1,10 @@
+## 2026-12-11
+
+- 新增 `projects/chelaile-worker-mcp/` 候选模块：采用 Cloudflare Agents SDK v2 的无状态 Streamable HTTP MCP Worker，提供 12 项只读公交工具；强制 Bearer Secret，禁用 CORS，移除云端 IP 定位和重复的公交换乘规划入口。
+- 基于 Justintunsday/chelaile-api-server 的 MIT Worker 兼容业务逻辑，保留上游请求超时、重试、手动跳转和 16 MiB 响应上限；移植 KamijoToma 的全日历史时刻表回退与 `at_time`，并区分前一日和前两日回退来源。
+- 新增时刻表回归测试，覆盖嵌套结构、晚间末班车回退、严格晚于指定时间、历史回退、无后续班次和异常时间过滤。
+- 该模块仍为候选：GitHub CI、Cloudflare Worker 构建和信阳/罗山/邓州实时覆盖验收待完成；未部署 Worker、未接入生产 12306 Site。
+
 ## 2026-12-10
 
 - 基于校园通 v47 源码建立文档解析升级 RC1 候选分支：新增 DOCX 表格及正文内嵌图片提取、XLSX、PPTX、CSV 结构化解析和 PDF CMap 配置；扫描 PDF/图片仅标记 `ocr_required`，不调用 AI 模型；保留 24 项只读工具与 8 MiB 原始附件上限。
