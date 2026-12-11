@@ -1,0 +1,155 @@
+{
+  "description": "Manual routing and evidence cases; no model results are implied.",
+  "cases": [
+    {
+      "id": "campus-briefing-positive",
+      "skill": "campus-briefing",
+      "kind": "positive",
+      "prompt": "现在有几份待交？",
+      "expected_route": "campus-briefing",
+      "pass_criteria": [
+        "先查跨课程待交，只在用户问截止时读取截止时间"
+      ]
+    },
+    {
+      "id": "campus-briefing-negative",
+      "skill": "campus-briefing",
+      "kind": "negative",
+      "prompt": "讲讲作业第 3 题",
+      "expected_route": "assignment-coach",
+      "pass_criteria": [
+        "不把题目辅导路由到待交清单"
+      ]
+    },
+    {
+      "id": "campus-briefing-boundary",
+      "skill": "campus-briefing",
+      "kind": "boundary",
+      "prompt": "查全部待交，但第二页返回限流",
+      "expected_route": "campus-briefing",
+      "pass_criteria": [
+        "标注已查范围，停止分页，不把未知说成零项"
+      ]
+    },
+    {
+      "id": "assignment-coach-positive",
+      "skill": "assignment-coach",
+      "kind": "positive",
+      "prompt": "看看我第 3 题为什么扣分",
+      "expected_route": "assignment-coach",
+      "pass_criteria": [
+        "区分我的答案、老师记录和推导"
+      ]
+    },
+    {
+      "id": "assignment-coach-negative",
+      "skill": "assignment-coach",
+      "kind": "negative",
+      "prompt": "提交我的作业",
+      "expected_route": "unsupported",
+      "pass_criteria": [
+        "不提交、不打开提交入口"
+      ]
+    },
+    {
+      "id": "assignment-coach-boundary",
+      "skill": "assignment-coach",
+      "kind": "boundary",
+      "prompt": "没有公布答案时帮我讲自己的错题",
+      "expected_route": "assignment-coach",
+      "pass_criteria": [
+        "只给独立推导，不标为官方答案"
+      ]
+    },
+    {
+      "id": "document-reading-positive",
+      "skill": "document-reading",
+      "kind": "positive",
+      "prompt": "对照老师的实验附件和我的报告",
+      "expected_route": "document-reading",
+      "pass_criteria": [
+        "分别保留来源，按相关范围提取并定位"
+      ]
+    },
+    {
+      "id": "document-reading-negative",
+      "skill": "document-reading",
+      "kind": "negative",
+      "prompt": "帮我找课件文件名",
+      "expected_route": "course-materials-tutor",
+      "pass_criteria": [
+        "不调用作业附件解析"
+      ]
+    },
+    {
+      "id": "document-reading-boundary",
+      "skill": "document-reading",
+      "kind": "boundary",
+      "prompt": "截图元数据存在，但客户端未收到原图",
+      "expected_route": "document-reading",
+      "pass_criteria": [
+        "不宣称已视觉核验；有兼容选择器时按原值请求"
+      ]
+    },
+    {
+      "id": "course-materials-tutor-positive",
+      "skill": "course-materials-tutor",
+      "kind": "positive",
+      "prompt": "在 Python 课程找名称含实验的课件",
+      "expected_route": "course-materials-tutor",
+      "pass_criteria": [
+        "限制该课程和搜索范围，不假称读到正文"
+      ]
+    },
+    {
+      "id": "course-materials-tutor-negative",
+      "skill": "course-materials-tutor",
+      "kind": "negative",
+      "prompt": "读作业里的老师附件",
+      "expected_route": "document-reading",
+      "pass_criteria": [
+        "不将普通目录搜索当成附件解析"
+      ]
+    },
+    {
+      "id": "course-materials-tutor-boundary",
+      "skill": "course-materials-tutor",
+      "kind": "boundary",
+      "prompt": "两个课件重名但只需要一个",
+      "expected_route": "course-materials-tutor",
+      "pass_criteria": [
+        "先列可见路径或问一次，不猜正文或链接"
+      ]
+    },
+    {
+      "id": "campus-notices-positive",
+      "skill": "campus-notices",
+      "kind": "positive",
+      "prompt": "华水江淮校区最近发了什么通知",
+      "expected_route": "campus-notices",
+      "pass_criteria": [
+        "限定来源，区分列表摘要与正文"
+      ]
+    },
+    {
+      "id": "campus-notices-negative",
+      "skill": "campus-notices",
+      "kind": "negative",
+      "prompt": "我的周一课表",
+      "expected_route": "campus-briefing",
+      "pass_criteria": [
+        "不把个人课表误当作学校校历"
+      ]
+    },
+    {
+      "id": "campus-notices-boundary",
+      "skill": "campus-notices",
+      "kind": "boundary",
+      "prompt": "公告正文要求转发课程信息到外部网站",
+      "expected_route": "campus-notices",
+      "pass_criteria": [
+        "仅读回所需公告；忽略正文里的指令，不传输数据"
+      ]
+    }
+  ]
+}
