@@ -344,8 +344,8 @@ export default {
       );
     }
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
-    if (!env.MCP_ACCESS_TOKEN) {
-      return new Response("MCP_ACCESS_TOKEN is not configured", { status: 503 });
+    if (!env.MCP_ACCESS_TOKEN || env.MCP_ACCESS_TOKEN.length < 32) {
+      return new Response("MCP_ACCESS_TOKEN is not configured or is too short (minimum 32 characters)", { status: 503 });
     }
     if (!bearerMatches(request, env.MCP_ACCESS_TOKEN)) {
       return new Response("Unauthorized", {
