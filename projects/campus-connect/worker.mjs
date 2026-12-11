@@ -100,13 +100,55 @@ const publicOperations = {
 const attachmentKey = {...homeworkKey,attachment_id:string(24)};
 const attachmentArgs = ['course','index','attachment_id'];
 const sessionTtl = 10 * 60 * 1000;
+
+// Select a private DOCX image page without requiring newer optional tool arguments.
+// The handle is only a selector, not authorization; the original attachment is rechecked.
+const imageSelectorPrefix = 'img_';
+export function makeImageAttachmentId(id,offset=0) {
+  if (!/^[0-9a-f]{24}$/.test(id) || !Number.isSafeInteger(offset) || offset<0 || offset>10000) return null;
+  const binary=String.fromCharCode(...id.match(/../g).map(part=>parseInt(part,16)));
+  return imageSelectorPrefix+btoa(binary).replace(/\+/g,'-').replace(/\//g,'_')+'_'+offset.toString(36);
+}
+function decodeImageAttachmentId(value) {
+  if (!value.startsWith(imageSelectorPrefix)) return null;
+  const parts=/^img_([a-zA-Z0-9_-]{16})_([a-z0-9]{1,3})$/.exec(value);
+  if (!parts) throw new CampusError('图片标识无效，请重新列出作业附件。','invalid_argument');
+  const id=Array.from(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')), ch=>ch.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+  const offset=parseInt(parts[2],36);
+  if (makeImageAttachmentId(id,offset)!==value) throw new CampusError('图片标识无效，请重新列出作业附件。','invalid_argument');
+  return {id,offset};
+}
+
+export async function parseCompatibleAttachment(load,a) {
+  const selector=decodeImageAttachmentId(a.attachment_id);
+  const id=selector?.id??a.attachment_id;
+  const file=await load(id);
+  if(selector&&file.format!=='docx')throw new CampusError('图片标识只适用于 DOCX 附件。','invalid_argument');
+  const result=await parseAttachment(file,selector ? 0 : a.offset??0,selector ? 0 : a.limit??5,{
+    includeImages:Boolean(selector)||a.include_images===true,
+    imageOffset:selector?.offset??a.image_offset??0,
+    imageLimit:selector?1:a.image_limit??3,
+  });
+  if(!result.embedded_images?.total)return selector
+    ? {...result,mode:'embedded_image_page',items:undefined,next_offset:null} : result;
+  const page=result.embedded_images;
+  const embedded_images={...page,
+    image_attachment_id:makeImageAttachmentId(id,0),
+    next_image_attachment_id:selector&&page.next_offset!==null?makeImageAttachmentId(id,page.next_offset):null,
+    image_request_hint:'只有明确需要原图时，才把 image_attachment_id（或后续 next_image_attachment_id）作为同一课程、作业的 attachment_id 调用 parse_homework_attachment。'
+  };
+  return selector ? {...result,mode:'embedded_image_page',items:undefined,next_offset:null,embedded_images} :
+    {...result,embedded_images};
+}
+
 const definitions = [
   ['list_homework_attachments','列出学习通向本人显示的教师题目附件和本人提交附件。未提交作业只查询教师题目附件。',{...homeworkKey},['course','index'],
     async (c,a) => {
       const {item} = await selectedHomework(c,a);
       const {files,evidence,submissionScope} = await c.homeworkAttachmentList(item,true);
       return {title:item.title,...evidence,...(submissionScope ? {submission_status:submissionScope} : {}),items:files.map(f=>({attachment_id:f.id,name:f.name,format:f.format,source:f.source,
-        downloadable:!f.unavailable,download_status:f.download_status}))};
+        downloadable:!f.unavailable,download_status:f.download_status,
+        ...(f.format==='docx'&&!f.unavailable&&makeImageAttachmentId(f.id)?{image_attachment_id:makeImageAttachmentId(f.id)}:{})}))};
     }],
   ['download_homework_attachment','验证本人作业附件并返回仅站点所有者可使用的下载链接。',attachmentKey,attachmentArgs,
     async (c,a,{origin}) => {
@@ -115,12 +157,10 @@ const definitions = [
       const query = new URLSearchParams({course:target.id,index:a.index,attachment_id:a.attachment_id});
       return {name:file.name,size_bytes:null,download_url:new URL('/api/homework-attachment?'+query,origin).href};
     }],
-  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块并报告内嵌图片；设置 include_images=true 可额外返回最多 3 张原生 MCP 图片内容，用 image_offset/image_limit 翻页。默认只返回图片元数据。PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描 PDF 或独立图片文本层不足时标记 ocr_required；MCP 不调用 AI 模型。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5),include_images:{type:'boolean'},image_offset:integer(0,10000),image_limit:integer(1,3)},attachmentArgs,
+  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块并报告内嵌图片；设置 include_images=true 可额外返回最多 3 张原生 MCP 图片内容，用 image_offset/image_limit 翻页。若当前客户端缺少图片参数，明确要看原图时可使用返回的 image_attachment_id 作为 attachment_id，按 next_image_attachment_id 翻图片页。默认只返回图片元数据。PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描 PDF 或独立图片文本层不足时标记 ocr_required；MCP 不调用 AI 模型。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5),include_images:{type:'boolean'},image_offset:integer(0,10000),image_limit:integer(1,3)},attachmentArgs,
     async (c,a) => {
       const {item} = await selectedHomework(c,a);
-      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5,{
-        includeImages:a.include_images===true,imageOffset:a.image_offset??0,imageLimit:a.image_limit??3
-      });
+      return parseCompatibleAttachment(id=>c.homeworkAttachment(item,id),a);
     }],
   ['list_ncwu_notices','查看华水公开公告。source 可选 school 学校官网、academic 教务处、student 学生工作处、jianghuai 江淮校区。page 是官网页号。',
     {source:noticeSource,page:integer(1,10),keyword:string()},[],publicOperations.list_ncwu_notices],
