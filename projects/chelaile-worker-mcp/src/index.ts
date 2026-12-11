@@ -276,7 +276,7 @@ function createServer() {
     "bus_get_timetable",
     {
       title: "查询首站发车时刻（含末班车回退）",
-      description: "查询线路首站下一班发车时间。车来了当天预测是滚动窗口；本工具同时读取前两个服务日的完整历史班次，避免晚间末班车被当天窗口截断。at_time 可指定北京时间 HH:MM，返回严格晚于该时刻的下一班。部分线路只提供发车间隔，或没有逐班时刻；此时请用 bus_get_line_detail 的 firstTime/lastTime。",
+      description: "查询线路首站下一班发车时间。line_no 必须使用 bus_search 结果中的乘客可见线路名（如 71），不能使用内部 lineNo。车来了当天预测是滚动窗口；本工具同时读取前两个服务日的完整历史班次，避免晚间末班车被当天窗口截断。at_time 可指定北京时间 HH:MM，返回严格晚于该时刻的下一班。部分线路只提供发车间隔，或没有逐班时刻；此时请用 bus_get_line_detail 的 firstTime/lastTime。",
       inputSchema: {
         city_id: cityId,
         line_id: id,
