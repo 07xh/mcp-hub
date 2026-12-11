@@ -112,6 +112,8 @@ export interface TimetableResponse {
   line?: LineSummary;
   timeTableType?: number;
   timetable?: unknown;
+  yesterdayTimetable?: unknown;
+  beforeYesterdayTimetable?: unknown;
   scheduleTags?: unknown[];
 }
 
