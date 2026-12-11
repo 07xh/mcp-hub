@@ -359,12 +359,23 @@ function docxImageOccurrences(xml) {
     delete paragraph.textParts;
     paragraph.textParagraphNumber=paragraph.text?++textParagraphNumber:null;
   }
-  const visible=paragraphs.filter(paragraph=>paragraph.text);
+  const previousText=new Array(paragraphs.length).fill(null);
+  const nextText=new Array(paragraphs.length).fill(null);
+  let nearest=null;
+  for (let i=0;i<paragraphs.length;i++) {
+    previousText[i]=nearest;
+    if (paragraphs[i].text) nearest=paragraphs[i].text;
+  }
+  nearest=null;
+  for (let i=paragraphs.length-1;i>=0;i--) {
+    nextText[i]=nearest;
+    if (paragraphs[i].text) nearest=paragraphs[i].text;
+  }
   const occurrences=[];
   for (const paragraph of paragraphs) {
     for (const relationshipId of paragraph.relationshipIds) {
-      const before=[...visible].reverse().find(item=>item.index<paragraph.index)?.text ?? null;
-      const after=visible.find(item=>item.index>paragraph.index)?.text ?? null;
+      const before=previousText[paragraph.index-1];
+      const after=nextText[paragraph.index-1];
       occurrences.push({
         image_index:occurrences.length+1,
         relationship_id:relationshipId,

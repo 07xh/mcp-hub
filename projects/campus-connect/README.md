@@ -16,3 +16,6 @@
 作业附件工具在学习通已授权的作业页面读取教师题目附件和本人提交附件。对于未提交作业，只读取教师题目区。先调用 `list_homework_attachments`。当 `downloadable` 为 true 时，使用返回的附件 ID 调用 `download_homework_attachment` 或 `parse_homework_attachment`。生成下载链接时只验证访问入口，`size_bytes` 为 `null`，点击后才获取文件并校验。文件上限 8 MiB，解析逐段读取 DOCX 正文、逐页读取 PDF 文本层、逐行读取 TXT、CSV 或 Python 源码。Python 源码按文本读取。扫描版 PDF 可能没有可提取文本。
 
 `list_homework` 开启 `include_deadlines` 后每页最多 8 条。请使用返回的 `next_offset` 翻页。遇到跳转较多或上游错误的单条作业时可使用 `get_homework_detail` 单独查询。作业详情的 `score` 为数值或 `null`。
+
+
+DOCX 图片能力（实验性）：`get_homework_attachment_images` 从本人可访问的 DOCX 中提取内嵌 PNG/JPEG/GIF/WebP 图片，并通过 MCP image content blocks 返回；每次最多 2 张，按图片出现顺序分页，附带原始段落编号及前后文本上下文。当前不执行 OCR、不支持 SVG/EMF/WMF 等矢量或 Office 专有图形，不处理页眉页脚中的图片；具体限制以工具描述和测试为准。该能力需部署到测试 Site 后才能验证 ChatGPT 客户端是否实际接收并呈现图片内容块。

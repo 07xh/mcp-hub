@@ -30,7 +30,7 @@ function docxImageFixture() {
     localOffset+=header.length+filename.length+packed.length;
   }
   const centralBytes=Buffer.concat(central),end=Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(Object.keys(entries).length,8);end.writeUInt16LE(Object.keys(entries).length,10);
   end.writeUInt32LE(centralBytes.length,12);end.writeUInt32LE(localOffset,16);
   return Buffer.concat([...local,centralBytes,end]);
 }
