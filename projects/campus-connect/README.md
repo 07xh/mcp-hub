@@ -1,6 +1,6 @@
 # 校园通 MCP v47
 
-此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。当前开发分支加入文档解析升级 RC1 候选（Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)）；Node 24 下真实依赖 CI 已通过（59/59 测试及 Worker 构建）。学习通真实 DOCX/PY/CSV/TXT 样本与补充 Office 样本已完成差分；DOCX 图片提取代码通过合成夹具，真实样本的 13 个 PNG 图片关系已完成本地 OOXML 核对；真实 PDF 文件的 Worker 解析差分仍待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。生产 Site 仍以原 v47 部署为准。
+此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。当前开发分支加入文档解析升级 RC1 候选（Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)）；Node 24 下真实依赖 CI 已通过（66/66 测试及 Worker 构建，Run #48719787061）。学习通真实 DOCX/PY/CSV/TXT 样本与补充 Office 样本已完成差分；DOCX 图片提取代码通过合成夹具，真实样本的 13 个 PNG 图片关系已完成本地 OOXML 核对；真实 PDF 文件的 Worker 解析差分仍待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。生产 Site 仍以原 v47 部署为准。
 
 面向站点所有者的学习通只读查询。部署目标为 ChatGPT Sites 的 Cloudflare Worker。Sites 原生部署产物为 JavaScript ES 模块，无法直接启动上游 Python 3.10+、requests、PyCryptodome 与 FastMCP 的进程。保留原始 HTTP 客户端及 MIT 许可证作为移植来源，Worker 不加载 Python 文件。若使用原版客户端，需单独的受支持 Python 进程和 HTTPS 托管，并为私有 Site 与该服务建立鉴权；本站采用原生 Worker，无需额外服务器。
 
@@ -26,7 +26,7 @@
 - 图片及扫描版 PDF 的文本层不足时标记 `ocr_required`；MCP 不调用模型，不增加 Workers AI 或 AI binding 依赖。DOCX 正文图片可按需以 MCP image content blocks 返回，最多 3 张/次，单张 20 KiB、单次 36 KiB 上限。
 - 8 MiB 原始附件限制不变；ZIP 解压边界、CRC32、路径和 XML 实体校验见 [DOC-PARSING-UPGRADE.md](DOC-PARSING-UPGRADE.md)。
 
-**当前 CI：** Node 24 下真实依赖安装、59 项测试和 Worker 构建均通过；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收；DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。
+**当前 CI：** Node 24 下真实依赖安装、66/66 项测试和 Worker 构建均通过（Run [#48719787061](https://github.com/07xh/mcp-hub/actions/runs/48719787061)）；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收。DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。当前生产工具目录仍为 24 项只读工具，未暴露三个图片参数。
 
 
 ## 本地真实 PDF 冒烟验收（RC1）
