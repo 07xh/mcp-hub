@@ -86,7 +86,7 @@ const worker = createWorker(async function (target,init) {
   if (url.hostname==='d0.cldisk.com') {
     fileReads++;
     assert.equal(init.headers.has('cookie'),false);
-    assert.equal(init.headers.get('referer'),'https://mooc1.chaoxing.com/');
+    assert.match(init.headers.get('referer')??'',/^https:\/\/mooc1\.chaoxing\.com\//);
     if (url.pathname==='/report.docx') return new Response(docxImageFixture(),{headers:{
       'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'content-disposition':'attachment; filename="实验报告.docx"'

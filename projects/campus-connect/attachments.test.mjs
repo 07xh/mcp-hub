@@ -116,7 +116,7 @@ test('extracts DOCX embedded images as safe media with paragraph context',async(
   assert.equal(result.items[0].context,'运行结果截图');
   assert.equal(result.items[0].status,'ok');
   assert.equal(result.images[0].mimeType,'image/png');
-  assert.deepEqual(result.images[0].bytes,fixture.png);
+  assert.ok(Buffer.from(result.images[0].bytes).equals(fixture.png));
 });
 test('does not fetch external DOCX image relationships or expose SVG as an image block',async()=>{
   const fixture=docxImageFixture();
