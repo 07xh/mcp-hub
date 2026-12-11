@@ -66,6 +66,25 @@ async function runLiveSmoke(client) {
       nanyang: nanyang?.cityId ?? null,
     }));
 
+    for (const keyword of ["罗山", "邓州"]) {
+      try {
+        const result = await client.callTool({
+          name: "bus_list_cities",
+          arguments: { keyword, hot_only: false, limit: 20 },
+        });
+        const data = parseToolResult(result);
+        console.log("[LIVE] county city lookup:", JSON.stringify({
+          keyword,
+          matches: (data.cities ?? []).map((city) => ({
+            cityName: city.cityName,
+            cityId: city.cityId,
+          })),
+        }));
+      } catch (error) {
+        console.warn("[LIVE] county city lookup warning:", keyword, String(error));
+      }
+    }
+
     const probes = [
       ...(xinyang ? [{ cityId: xinyang.cityId, keyword: "华水大学" }] : []),
       ...(xinyang ? [{ cityId: xinyang.cityId, keyword: "罗山2路" }] : []),
@@ -99,6 +118,7 @@ async function runLiveSmoke(client) {
         { label: "江淮校区华水大学站 (GCJ-02 diagnostic)", cityId: xinyang.cityId, lat: "32.207396", lng: "114.483846" },
         { label: "罗山火车站公交站 (WGS-84)", cityId: xinyang.cityId, lat: "32.169806", lng: "114.543900" },
         { label: "罗山火车站公交站 (GCJ-02 diagnostic)", cityId: xinyang.cityId, lat: "32.167548", lng: "114.549162" },
+        { label: "信阳城区龙飞山城控制点 (WGS-84)", cityId: xinyang.cityId, lat: "32.140960", lng: "114.127990" },
       ] : []),
       ...(nanyang ? [
         { label: "邓州火车站公交站 (WGS-84)", cityId: nanyang.cityId, lat: "32.684777", lng: "112.066802" },
