@@ -15,3 +15,4 @@ export function parseJson(body, label) {
   try { return JSON.parse(body); }
   catch { throw new CampusError(label+'未返回有效 JSON。'); }
 }
+export const message = error => error instanceof CampusError ? error.message : '学习通连接失败或响应格式有变，请稍后重试。';

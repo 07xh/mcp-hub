@@ -518,7 +518,7 @@ test('stops launching deadlines after a 429 and keeps partial results in order',
   assert.match(items[3].deadline_error,/过于频繁/);
 });
 
-test('lists only my pending homework across a bounded course page with truthful date coverage',async()=>{
+function pendingFixture(){
   const courseHtml=Array.from({length:5},(_,i)=>
     '<a href="stucoursemiddle?courseid='+String(10+i)+'&clazzid=2&cpi=3"></a><span class="course-name" title="测试课程 '+i+'"></span>').join('');
   const seen=[];
@@ -539,6 +539,11 @@ test('lists only my pending homework across a bounded course page with truthful 
     if(path.endsWith('/work/view'))return new Response(url.searchParams.get('enc')==='fixture-10' ? '作答时间：12-01 09:00 至 12-12 20:00' : '无截止时间字段');
     return new Response(pages.get(path));
   });
+  return {runner,seen};
+}
+
+test('lists only my pending homework across a bounded course page with truthful date coverage',async()=>{
+  const {runner,seen}=pendingFixture();
   const call=async(args,authorized=true)=>{
     const response=await runner.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:authorized?identity:{},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_pending_homework',arguments:args}})}),env);
@@ -579,4 +584,23 @@ test('serves the pending-homework dashboard and its non-cacheable owner-only fee
   const body=await response.json();
   assert.equal(body.items.length,2);
   assert.ok(body.items.every(x=>x.deadline_status==='not_checked'&&!Object.hasOwn(x,'url')));
+});
+
+test('uses the same bounded course page on HTTP and MCP',async()=>{
+  const {runner,seen}=pendingFixture();
+  const args={course_offset:0,course_limit:1,include_deadlines:true};
+  const call=async(query,headers=identity)=>runner.fetch(new Request('https://campus.test/api/pending-homework?'+query,{headers}),env);
+  const http=await call('course_offset=0&course_limit=1&include_deadlines=1');
+  const mcpResponse=await runner.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:identity,
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_pending_homework',arguments:args}})}),env);
+  const {result}=await mcpResponse.json();
+  assert.equal(http.status,200);
+  const page=await http.json();
+  assert.deepEqual(page,JSON.parse(result.content[0].text));
+  assert.equal(page.next_course_offset,1);
+  assert.deepEqual(seen,['10','10']);
+  for(const limit of ['0','5','1.5','', 'abc']){
+    assert.equal((await call('course_limit='+limit)).status,400,'limit='+limit);
+  }
+  assert.equal((await call('course_limit=1',{})).status,401);
 });
