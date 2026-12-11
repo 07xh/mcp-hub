@@ -4,6 +4,8 @@
 
 **核对基线（2026-12-11）：** 当前已连接的 Campus Connect Site 工具目录实际暴露 24 个只读工具。生产 Worker 基线为 v47（源提交 d3af070）。本映射按当前 Site 的实时工具描述和 v47 生产解析响应编写，不按候选分支推断生产能力。
 
+**工具命名说明：** 本表使用 Worker/MCP Server 的 canonical tool name（例如 list_homework）。当前 ChatGPT 连接器会为工具名添加运行时 namespace 前缀（本次观察为 mcp_______）；其他客户端可能使用不同前缀。可复用 Skill 不硬编码该运行时前缀，实际调用时以客户端当前展示的已连接工具名为准。
+
 ## 1. 五个 P0 Skill 的触发边界
 
 | Skill | 主要触发 | 不负责 |
@@ -41,7 +43,7 @@
 | **list_notices** | **campus-notices** | **campus-briefing** | limit 1–50；unread_only 可选布尔值；keyword 可选 | 学习通通知标题、时间和摘要；不能据此声称已读取通知正文 |
 | **list_materials** | **course-materials-tutor** | — | course 必填；folder 可选，最多 300 字符；文件夹路径最多六层 | 只返回资料/文件夹名称和类型；不返回文件正文或可供解析的附件 ID |
 | **find_materials** | **course-materials-tutor** | — | course、keyword 必填；max_depth 1–5（默认 2） | 只按名称查找资料/文件夹；不得宣称已读取文件内容 |
-| **list_homework_attachments** | **document-reading** | **assignment-coach** | course、index 必填；index 为作业列表中的 1 起始序号 | 返回作业标题/证据范围及附件 attachment_id、name、format、source、downloadable、download_status。未提交作业只读取教师题目区；必须保留教师附件与本人提交附件的 source 区分 |
+| **list_homework_attachments** | **document-reading** | **assignment-coach** | course、index 必填；index 为作业列表中的 1 起始序号 | 返回作业标题/证据范围、可选 submission_status，以及附件 attachment_id、name、format、source、downloadable、download_status。未提交作业只读取教师题目区；必须保留教师附件与本人提交附件的 source 区分 |
 | **download_homework_attachment** | **document-reading** | — | course、index、attachment_id 必填；ID 最长 24 字符 | 只返回经验证的站点所有者下载链接；size_bytes 可能为 null。链接不是已读取的正文；仅在用户确实需要原文件/下载链接时使用 |
 | **parse_homework_attachment** | **document-reading** | **assignment-coach** | course、index、attachment_id 必填；offset 0–10000；limit 1–5 | v47 生产解析上限为原始附件 8 MiB；DOCX 按段落、PDF 按页、TXT/CSV/PY 按行分页。响应包含 name、format、unit、total、offset、items、next_offset、status；每个 item 以 number、text、truncated 表示内容。必须按返回的 next_offset 继续 |
 | **get_homework_peer_review** | **不分配给 P0 Skill** | — | course、index 必填 | 当前只验证互评入口/状态，不提供可供可靠评阅的同学报告正文。不得用它给同学评分；若出现 details_available: false，必须明确没有互评详情 |
