@@ -20,7 +20,7 @@ Read `references/campus-workflows.md` and `references/tool-mapping.md` before th
 
 ## Failure handling
 
-A failed source/page is not an empty result. If one department or page fails, report the successful scope and the missing scope separately. Do not use old conversation context as proof of the latest notice.
+A failed or partial source/page is not an empty result. If one department or page is partial or fails, report the successful scope and the missing scope separately. Do not use old conversation context as proof of the latest notice.
 
 ## Routing boundary
 
