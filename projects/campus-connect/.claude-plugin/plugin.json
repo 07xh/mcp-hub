@@ -1,0 +1,17 @@
+{
+  "name": "campus-connect-skills",
+  "version": "1.0.5",
+  "description": "Campus Connect learning workflows for reading assignment attachments and coaching the user's own coursework.",
+  "author": {
+    "name": "07xh"
+  },
+  "repository": "https://github.com/07xh/mcp-hub",
+  "license": "MIT",
+  "keywords": [
+    "education",
+    "campus",
+    "chaoxing",
+    "document-reading",
+    "assignment-coach"
+  ]
+}

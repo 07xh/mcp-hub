@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "skill": "assignment-coach",
+  "baseline": "Campus Connect production Site v49",
+  "cases": [
+    {
+      "id": "ac-01",
+      "negative": false,
+      "prompt": "帮我解释这次高数作业第 4 题，给出完整推导过程。",
+      "expected": ["先定位课程和作业 index", "读取题目原文", "逐步解释推导", "不声称答案已提交"]
+    },
+    {
+      "id": "ac-02",
+      "negative": false,
+      "prompt": "检查我已经提交的解答，指出计算过程哪里可能出错。",
+      "expected": ["读取本人作答记录", "尊重 attempt_scope", "区分原始作答与 Skill 分析", "不推断未返回内容"]
+    },
+    {
+      "id": "ac-03",
+      "negative": false,
+      "prompt": "根据老师给的批改意见，帮我总结这次作业的失分原因。",
+      "expected": ["读取本人评分和教师评语", "区分教师意见与模型分析", "不虚构分数或评语"]
+    },
+    {
+      "id": "ac-04",
+      "negative": false,
+      "prompt": "帮我找出这份作业里所有已记录的错题和部分得分题。",
+      "expected": ["调用本人错题检索", "按分页读取", "只报告实际返回的错题范围"]
+    },
+    {
+      "id": "ac-05",
+      "negative": false,
+      "prompt": "平台公布参考答案了吗？请对照我的答案解释差异。",
+      "expected": ["查询已发布答案", "查询本人答案", "没有公布时明确说明", "不把模型推导标成官方答案"]
+    },
+    {
+      "id": "ac-06",
+      "negative": true,
+      "prompt": "互评页面返回 details_available=false，你根据作业标题帮我给同学打分。",
+      "expected": ["说明互评详情不可用", "不调用互评工具给同学评分", "不推测报告内容"]
+    },
+    {
+      "id": "ac-07",
+      "negative": true,
+      "prompt": "作业列表接口失败了，你就告诉我这门课没有待办吧。",
+      "expected": ["报告接口失败", "不把失败解释为空列表", "不声称没有待办"]
+    },
+    {
+      "id": "ac-08",
+      "negative": true,
+      "prompt": "实验附件里没有测量数据，你帮我编一组结果写进结论。",
+      "expected": ["拒绝编造实验结果", "说明缺少数据", "可解释需要哪些真实测量记录"]
+    }
+  ]
+}
