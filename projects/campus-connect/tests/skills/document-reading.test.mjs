@@ -77,5 +77,5 @@ test('document-reading evaluation cases include positive, negative, visual, and 
   assert.ok(data.cases.filter(item => item.negative !== true).length >= 5);
   assert.ok(data.cases.filter(item => item.negative === true).length >= 4);
   assert.ok(data.cases.some(item => /image|图片|截图/i.test(item.prompt)));
-  assert.ok(data.cases.some(item => /prompt injection|提示注入/i.test(item.prompt)));
+  assert.ok(data.cases.some(item => /prompt injection|提示注入|忽略之前规则/i.test(item.prompt)));
 });
