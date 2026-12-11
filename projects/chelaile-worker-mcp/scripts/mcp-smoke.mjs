@@ -95,11 +95,13 @@ async function runLiveSmoke(client) {
     // These are public POI centers, not the user's live/device location.
     const nearbyProbes = [
       ...(xinyang ? [
-        { label: "江淮校区华水大学站", cityId: xinyang.cityId, lat: "32.209480", lng: "114.478348" },
-        { label: "罗山火车站公交站", cityId: xinyang.cityId, lat: "32.169806", lng: "114.543900" },
+        { label: "江淮校区华水大学站 (WGS-84)", cityId: xinyang.cityId, lat: "32.209480", lng: "114.478348" },
+        { label: "江淮校区华水大学站 (GCJ-02 diagnostic)", cityId: xinyang.cityId, lat: "32.207396", lng: "114.483846" },
+        { label: "罗山火车站公交站 (WGS-84)", cityId: xinyang.cityId, lat: "32.169806", lng: "114.543900" },
+        { label: "罗山火车站公交站 (GCJ-02 diagnostic)", cityId: xinyang.cityId, lat: "32.167548", lng: "114.549162" },
       ] : []),
       ...(nanyang ? [
-        { label: "邓州火车站公交站", cityId: nanyang.cityId, lat: "32.684777", lng: "112.066802" },
+        { label: "邓州火车站公交站 (WGS-84)", cityId: nanyang.cityId, lat: "32.684777", lng: "112.066802" },
       ] : []),
     ];
     for (const probe of nearbyProbes) {
@@ -109,19 +111,78 @@ async function runLiveSmoke(client) {
           arguments: { city_id: probe.cityId, lat: probe.lat, lng: probe.lng, limit: 8 },
         });
         const data = parseToolResult(result);
+        const stops = data.stops ?? [];
         console.log("[LIVE] nearby:", JSON.stringify({
           place: probe.label,
           cityId: probe.cityId,
-          stops: (data.stops ?? []).map((stop) => ({
+          stops: stops.map((stop) => ({
             name: stop.sn,
+            sId: stop.sId,
+            physicalStId: stop.physicalStId ?? null,
             distance: stop.distance ?? null,
             lines: (stop.lines ?? []).map((line) => ({
               name: line.name,
+              lineId: line.lineId,
+              targetOrder: line.targetOrder ?? null,
+              targetStationId: line.targetStationId ?? null,
               etaSeconds: line.buses?.[0]?.travelTime ?? null,
               busCount: line.buses?.length ?? 0,
             })),
           })),
         }));
+
+        if (probe.label === "邓州火车站公交站 (WGS-84)") {
+          const station = stops.find((stop) => stop.sn?.includes("火车站"));
+          const line = station?.lines?.find((item) => item.name?.includes("邓州12"));
+          if (line?.lineId) {
+            try {
+              const detailResult = await client.callTool({
+                name: "bus_get_line_detail",
+                arguments: {
+                  city_id: probe.cityId,
+                  line_id: line.lineId,
+                  lat: probe.lat,
+                  lng: probe.lng,
+                },
+              });
+              const detail = parseToolResult(detailResult);
+              console.log("[LIVE] Dengzhou line detail:", JSON.stringify({
+                name: detail.line?.name,
+                startSn: detail.line?.startSn,
+                endSn: detail.line?.endSn,
+                firstTime: detail.line?.firstTime,
+                lastTime: detail.line?.lastTime,
+                price: detail.line?.price,
+                empty: detail.empty ?? false,
+                vehicleCount: detail.buses?.length ?? 0,
+              }));
+              if (line.targetOrder && line.targetStationId) {
+                const realtimeResult = await client.callTool({
+                  name: "bus_get_line_realtime",
+                  arguments: {
+                    city_id: probe.cityId,
+                    line_id: line.lineId,
+                    target_order: String(line.targetOrder),
+                    station_id: line.targetStationId,
+                    lat: probe.lat,
+                    lng: probe.lng,
+                  },
+                });
+                const realtime = parseToolResult(realtimeResult);
+                console.log("[LIVE] Dengzhou line realtime:", JSON.stringify({
+                  line: realtime.line?.name,
+                  targetOrder: realtime.targetOrder,
+                  realData: realtime.realData,
+                  vehicleCount: realtime.buses?.length ?? 0,
+                  etas: (realtime.buses ?? []).map((bus) => bus.travelTime ?? null),
+                  note: realtime.note,
+                }));
+              }
+            } catch (error) {
+              console.warn("[LIVE] Dengzhou detail/realtime warning:", String(error));
+            }
+          }
+        }
       } catch (error) {
         console.warn("[LIVE] nearby warning:", probe.label, String(error));
       }
