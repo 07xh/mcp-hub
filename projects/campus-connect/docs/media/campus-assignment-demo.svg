@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 510" role="img" aria-labelledby="title desc">
+  <title id="title">校园通作业题面示意图</title>
+  <desc id="desc">模拟课程和作业，显示题型、分值和选项。不含真实学生数据。</desc>
+  <rect width="880" height="510" rx="24" fill="#eef3f1"/>
+  <rect x="26" y="22" width="828" height="466" rx="20" fill="#fff" stroke="#cbdad4"/>
+  <path d="M27 82H853" stroke="#dce7e3"/>
+  <rect x="46" y="39" width="28" height="28" rx="8" fill="#156957"/>
+  <path d="M52 49l8-5 8 5-8 5zm3 4v6l5 3 5-3v-6" fill="none" stroke="#fff" stroke-linejoin="round"/>
+  <g font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif" fill="#15332d">
+    <text x="87" y="60" font-size="20" font-weight="700">校园通</text>
+    <rect x="671" y="41" width="158" height="25" rx="12" fill="#e4f1ec"/>
+    <text x="750" y="58" font-size="12" text-anchor="middle" fill="#165d4e">效果示意 · 模拟数据</text>
+    <text x="53" y="120" font-size="13" fill="#45685f">学习通 / 示例课程 / 作业题面</text>
+    <text x="53" y="158" font-size="26" font-weight="700">示例作业：Python 基础</text>
+    <text x="53" y="188" font-size="14" fill="#45685f">状态：未交　·　教师可见题面　·　只读</text>
+    <rect x="51" y="214" width="777" height="220" rx="12" fill="#f5f9f7" stroke="#dce7e3"/>
+    <text x="72" y="251" font-size="16" font-weight="700">01　单选题</text>
+    <text x="802" y="251" font-size="13" text-anchor="end" fill="#45685f">10 分</text>
+    <text x="72" y="281" font-size="15">表达式 2 ** 3 的结果是？</text>
+    <g font-size="14">
+      <rect x="71" y="308" width="350" height="38" rx="7" fill="#fff" stroke="#dce7e3"/><text x="86" y="332">A　5</text>
+      <rect x="447" y="308" width="360" height="38" rx="7" fill="#fff" stroke="#dce7e3"/><text x="462" y="332">B　6</text>
+      <rect x="71" y="358" width="350" height="38" rx="7" fill="#fff" stroke="#dce7e3"/><text x="86" y="382">C　8</text>
+      <rect x="447" y="358" width="360" height="38" rx="7" fill="#fff" stroke="#dce7e3"/><text x="462" y="382">D　9</text>
+    </g>
+    <text x="53" y="464" font-size="12" fill="#45685f">仅演示插件可返回的字段，不是学习通后台截图。</text>
+  </g>
+</svg>

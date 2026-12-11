@@ -47,7 +47,7 @@
 | **download_homework_attachment** | **document-reading** | — | course、index、attachment_id 必填；ID 最长 24 字符 | 只返回经验证的站点所有者下载链接；size_bytes 可能为 null。链接不是已读取的正文；仅在用户确实需要原文件/下载链接时使用 |
 | **parse_homework_attachment** | **document-reading** | **assignment-coach** | course、index、attachment_id 必填；offset 0–10000；limit 1–5 | 原始附件上限 8 MiB；按响应的 unit 和 next_offset 处理文本。仅当实时 schema 暴露时使用 include_images、image_offset、image_limit；否则可用响应签发的图片选择器，见第 4 节。 |
 | **get_homework_peer_review** | **不分配给 P0 Skill** | — | course、index 必填 | 当前只验证互评入口/状态，不提供可供可靠评阅的同学报告正文。不得用它给同学评分；若出现 details_available: false，必须明确没有互评详情 |
-| **list_homework_questions** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 返回本人已交作业的题干、题型、选项、图片、公式和分值；按分页读取，不把缺失题目补出来 |
+| **list_homework_questions** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 返回题干、题型、选项、图片、公式和分值；未交作业仅返回教师可见题面，明确标记缺失，不开始答题。按分页读取 |
 | **list_homework_answers** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 仅返回学习通当前显示的本人作答记录；若 attempt_scope 说明当前页面未提供可确认的作答正文，不得把它说成空白作答 |
 | **list_published_homework_answers** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 只返回成绩页已经显示的正确答案/参考答案；未发布或未返回时不得自行补写为“官方答案” |
 | **get_homework_grading** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 只返回本人得分、判分和教师在成绩页显示的评语；区分教师评分与 Skill 自己的分析 |

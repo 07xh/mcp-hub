@@ -94,7 +94,7 @@ const worker = createWorker(async function (target,init) {
       <div class="stuAnswerContent"><a href="https://d0.cldisk.com/editor.txt">编辑区草稿.txt</a></div>
       <div class="rightAnswerContent"><a href="https://d0.cldisk.com/answer.txt">参考答案.txt</a></div>
       <a href="/mooc-ans/mooc2/work/save" download="save.txt">未授权入口</a>
-    </h3></div></div></form>`);
+    </h3><div class="stem_answer"><textarea>fixture-private-draft</textarea><ul class="choice-fixture"><li><label><span>A</span><span>7</span></label></li><li><label><span>B</span><span>9</span><span class="rightAnswerContent">fixture-hidden-key</span></label></li></ul></div></div></div></form>`);
   }
   assert.ok(pages.has(url.pathname));
   return new Response(pages.get(url.pathname));
@@ -405,4 +405,64 @@ test('renews an expired snapshot before making a query and isolates identities a
   now+=1000;
   await call('mock-user');
   assert.equal(logins,4);
+});
+
+test('unsubmitted question read exposes only verified teacher stems and options',async()=>{
+  const result = (await rpc('tools/call',{name:'list_homework_questions',arguments:{course,index:4,limit:1}})).result;
+  assert.equal(result.isError,undefined,result.content[0].text);
+  const out=JSON.parse(result.content[0].text);
+  assert.equal(out.question_scope,'teacher_visible');
+  assert.equal(out.homework.status,'未交');
+  assert.equal(out.items.length,1);
+  assert.deepEqual(out.items[0].options.map(({label,text})=>[label,text]),[['A','7'],['B','9']]);
+  assert.doesNotMatch(result.content[0].text,/草稿|参考答案|未授权入口|fixture-hidden-key|fixture-private-draft|MOCK-SIGNATURE|published_answer|student_answer|grading/);
+  const other=(await rpc('tools/call',{name:'list_homework_questions',arguments:{course,index:5}})).result;
+  assert.equal(other.isError,true);
+  const answers=(await rpc('tools/call',{name:'list_homework_answers',arguments:{course,index:4}})).result;
+  assert.equal(answers.isError,true);
+});
+
+test('reuses short-lived navigation metadata but refreshes assignment status and isolates owners',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=[];
+  let status='未交';
+  let rejectStaleRoute=false;
+  const runner=createWorker(async(input,init)=>{
+    const url=new URL(input), path=url.pathname;
+    calls.push(path);
+    if(path==='/login')return new Response('登录');
+    if(path==='/fanyalogin')return Response.json({status:true},{headers:{'set-cookie':'session=1; Domain=.chaoxing.com; Path=/'}});
+    if(path==='/visit/stucoursemiddle')return new Response('<input id="workEnc" value="'+(rejectStaleRoute?'NEW':'OLD')+'">');
+    if(path==='/mooc2/work/list'){
+      if(rejectStaleRoute && url.searchParams.get('enc')==='OLD')return new Response('',{status:403});
+      return new Response('<li onclick="goTask(this)" data="'+assignedUrl+'"><p class="overHidden2">测试</p><p class="status">'+status+'</p></li>');
+    }
+    return new Response(pages.get(path));
+  });
+  const wrappedEnv={...env,ALLOWED_USER_IDS:'mock-user,second-owner'};
+  const call=async (user='mock-user',name='list_homework')=>{
+    const result=await runner.fetch(new Request('https://campus.example/mcp',{method:'POST',headers:{'oai-authenticated-user-id':user},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:name==='list_homework'?{course}:{}}})}),wrappedEnv);
+    const payload=(await result.json()).result;
+    assert.equal(payload.isError,undefined,payload.content[0].text);
+    return JSON.parse(payload.content[0].text);
+  };
+  const count=p=>calls.filter(x=>x===p).length;
+  assert.equal((await call()).items[0].status,'未交');
+  status='已提交';
+  assert.equal((await call()).items[0].status,'已提交');
+  assert.equal(count('/mooc2/work/list'),2);
+  assert.equal(count('/mooc2-ans/visit/courselistdata'),1);
+  assert.equal(count('/visit/stucoursemiddle'),1);
+  rejectStaleRoute=true;
+  assert.equal((await call()).items[0].status,'已提交');
+  assert.equal(count('/visit/stucoursemiddle'),2);
+  await call('second-owner');
+  assert.equal(count('/mooc2-ans/visit/courselistdata'),2);
+  assert.equal(count('/visit/stucoursemiddle'),3);
+  now+=31000;
+  await call();
+  assert.equal(count('/mooc2-ans/visit/courselistdata'),3);
+  assert.equal(count('/visit/stucoursemiddle'),4);
 });

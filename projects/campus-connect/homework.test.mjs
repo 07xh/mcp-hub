@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {homeworkQuestions, homeworkPage, hasHomeworkPeerPage, pendingHomeworkQuestions, pendingHomeworkContent} from './homework.mjs';
+import {homeworkQuestions, homeworkPage, hasHomeworkPeerPage, teacherHomeworkQuestions,pendingHomeworkQuestions, pendingHomeworkContent} from './homework.mjs';
 
 const decode = value => value.replaceAll('&lt;','<');
 const completed = `
@@ -106,4 +106,48 @@ test('reads the prefilled answer editor only for a matching submitted record',()
   assert.equal(result.questions[0].student_answer.text,'本人实验正文');
   assert.equal(read('999').submissions.length,0);
   assert.equal(pendingHomeworkQuestions(html,decode)[0].student_answer,null);
+});
+
+test('reads official unlabeled option rows in visible display order without inventing letters',()=>{
+  const html = '<div class="mark_table ans-cc"><div class="questionLi">'+
+    '<h3 class="mark_name">例题（单选题）</h3>'+
+    '<div class="stem_answer"><div class="qtDetail">'+
+    '<div class="answerBg"><div class="workTextWrap">选项 7</div></div>'+
+    '<div class="answerBg"><div class="workTextWrap">选项 9<span class="rightAnswerContent">private key</span></div></div>'+
+    '</div><textarea>secret draft</textarea></div></div></div>';
+  const result=teacherHomeworkQuestions(html,decode);
+  assert.deepEqual(result[0].options.map(({position,label,text})=>[position,label,text]),[[1,null,'选项 7'],[2,null,'选项 9']]);
+  assert.doesNotMatch(JSON.stringify(result),/private key|secret draft/);
+});
+
+test('reads option text from the official sibling choice group',()=>{
+  const html='<div class="mark_table ans-cc"><div class="questionLi">'+
+    '<h3 class="mark_name">例题（单选题）</h3><div class="qtDetail"></div>'+
+    '<div class="stem_answer"><div class="answerBg"></div><div class="workTextWrap">第一个</div>'+
+    '<div class="answerBg"></div><div class="workTextWrap">第二个</div>'+
+    '<textarea>secret draft</textarea><div class="rightAnswerContent"><div class="workTextWrap">secret key</div></div>'+
+    '</div></div></div>';
+  const [result]=teacherHomeworkQuestions(html,decode);
+  assert.deepEqual(result.options.map(({position,text})=>[position,text]),[[1,'第一个'],[2,'第二个']]);
+  assert.doesNotMatch(JSON.stringify(result),/secret/);
+});
+
+test('reads assigned choice labels and bodies marked aria-hidden without reading hidden data',()=>{
+  const html='<div class="mark_table"><div class="questionLi fontLabel">'+
+    '<h3 class="mark_name workTextWrap" aria-hidden="true">1. <span class="colorShallow">(单选题, 10分)</span>可见题干</h3>'+
+    '<div class="qtDetail stem_answer">'+
+    '<div class="answerBg workTextWrap"><span aria-hidden="true">A</span><div aria-hidden="true"><p>|&nbsp;&nbsp;1|<span hidden>hidden</span></p></div></div>'+
+    '<div class="answerBg workTextWrap"><span aria-hidden="true">B</span><div aria-hidden="true"><p>|1|</p><div class="rightAnswerContent">secret key</div><textarea>draft</textarea></div></div>'+
+    '<div class="answerBg workTextWrap" hidden><span aria-hidden="true">C</span><div aria-hidden="true">secret option</div></div>'+
+    '</div></div></div>';
+  const [result]=teacherHomeworkQuestions(html,x=>x.replaceAll('&nbsp;','\u00a0'));
+  assert.deepEqual(result.options.map(o=>[o.label,o.text]),[['A','|  1|'],['B','|1|']]);
+});
+
+test('does not extract official choice bodies additionally hidden with CSS',()=>{
+  const html='<div class="mark_table"><div class="questionLi"><h3 class="mark_name">1. (单选题)题干</h3>'+
+    '<div class="qtDetail stem_answer"><div class="answerBg workTextWrap"><span aria-hidden="true">A</span><div aria-hidden="true" style="display: none"><p>secret</p></div></div>'+
+    '<div class="answerBg workTextWrap"><span aria-hidden="true">B</span><div aria-hidden="true"><p>visible</p></div></div></div></div></div>';
+  const [result]=teacherHomeworkQuestions(html,decode);
+  assert.deepEqual(result.options,[]);
 });

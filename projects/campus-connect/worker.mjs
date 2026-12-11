@@ -64,10 +64,12 @@ const definitions = [
       const {target,item} = await selectedHomework(c,a);
       return c.homeworkReview(target,item);
     }],
-  ['list_homework_questions','分页查看本人已交作业的题干、题型、选项、图片、公式及分值。',homeworkPaging,['course','index'],
+  ['list_homework_questions','只读分页查看本人作业可见题干、题型、选项、图片、公式及分值。未交作业只返回经核验的教师可见题面；缺失或部分可读时明确标明，不开始答题、不提交。',homeworkPaging,['course','index'],
     async (c,a) => {
-      const {metadata,questions} = await readHomework(c,a);
-      return {homework:metadata,...homeworkPage(questions.map(({student_answer,published_answer,grading,...question}) => question),a.offset,a.limit)};
+      const {target,item} = await selectedHomework(c,a);
+      const {metadata,questions,question_scope,question_access,question_access_note} = await c.homeworkQuestionList(target,item);
+      return {homework:metadata,question_scope,question_access,...(question_access_note ? {question_access_note} : {}),
+        ...homeworkPage(questions.map(({student_answer,published_answer,grading,...question}) => question),a.offset,a.limit)};
     }],
   ['list_homework_answers','分页查看学习通显示的本人作答记录。',homeworkPaging,['course','index'],
     async (c,a) => {
@@ -99,7 +101,7 @@ const definitions = [
   ['connection_status', '检查校园通授权配置。verify 为 true 时实际验证学习通账号会话。', {verify:{type:'boolean'}}, [],
     async () => ({authorization:'verified', connection:'connected'})],
   ['list_courses', '列出本人学习通课程，含课程 ID 和老师。', {}, [],
-    async c => (await c.courses()).map(({id,name,teacher}) => ({id,name,teacher}))],
+    async c => (await c.courses({refresh:true})).map(({id,name,teacher}) => ({id,name,teacher}))],
   ['get_schedule', '查看指定教学周的课表，未指定时查看当前周，日期按北京时间。', {week:integer(1,30)}, [],
     (c,a) => c.schedule(a.week)],
   ['list_homework', '列出指定课程的作业和状态，可查询截止时间。用 offset 分页，普通查询每页最多 20 份，含截止时间时最多 8 份。', {course,offset:integer(0,9999),limit:integer(1,20),include_deadlines:{type:'boolean'}}, ['course'],
@@ -199,7 +201,7 @@ export function createWorker(fetcher = fetch) {
     for (const [id,entry] of sessions) if (entry.expires<=now) sessions.delete(id);
     const cached = sessions.get(key);
     const budget = {remaining:45};
-    const client = new Campus(fetcher,budget);
+    const client = new Campus(fetcher,budget,cached?.navigation);
     if (cached) {
       if (client.restore(cached.snapshot)) {
         try {
@@ -211,9 +213,10 @@ export function createWorker(fetcher = fetch) {
       }
       if (sessions.get(key)===cached) sessions.delete(key);
     }
-    const fresh = cached ? new Campus(fetcher,budget) : client;
+    const navigation = {workRoutes:new Map()};
+    const fresh = new Campus(fetcher,budget,navigation);
     await fresh.login(env);
-    const entry = {snapshot:fresh.snapshot(),expires:Date.now()+sessionTtl};
+    const entry = {snapshot:fresh.snapshot(),navigation,expires:Date.now()+sessionTtl};
     sessions.set(key,entry);
     if (sessions.size>16) sessions.delete(sessions.keys().next().value);
     try { return await run(fresh); }

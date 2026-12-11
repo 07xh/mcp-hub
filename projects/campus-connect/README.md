@@ -1,8 +1,16 @@
-# 校园通 MCP v47
+# 校园通 MCP
 
-此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。当前开发分支加入文档解析升级 RC1 候选（Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)）；Node 24 下真实依赖 CI 已通过（59/59 测试及 Worker 构建）。学习通真实 DOCX/PY/CSV/TXT 样本与补充 Office 样本已完成差分；DOCX 图片提取代码通过合成夹具，真实样本的 13 个 PNG 图片关系已完成本地 OOXML 核对；真实 PDF 文件的 Worker 解析差分仍待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。生产 Site 仍以原 v47 部署为准。
+面向站点所有者的只读学习通查询与校园公告工具。MCP 服务入口为 `worker.mjs`，HTTP 路由为 `POST /mcp`。源码、回归测试和匿名验收资料可以公开查看；生产站点保持私有。
 
-面向站点所有者的学习通只读查询。部署目标为 ChatGPT Sites 的 Cloudflare Worker。Sites 原生部署产物为 JavaScript ES 模块，无法直接启动上游 Python 3.10+、requests、PyCryptodome 与 FastMCP 的进程。保留原始 HTTP 客户端及 MIT 许可证作为移植来源，Worker 不加载 Python 文件。若使用原版客户端，需单独的受支持 Python 进程和 HTTPS 托管，并为私有 Site 与该服务建立鉴权；本站采用原生 Worker，无需额外服务器。
+## 作业题面与查询提速
+
+- 未交作业可以通过 `list_homework_questions` 读取学校页面实际展示的教师题干、选项、分值及题型。不会作答、提交、返回草稿或读取未公布答案；读取不完整时会明确标注。
+- 同一登录会话连续查询时，短暂复用课程及作业入口信息，作业列表、状态、题目和选项仍实时读取。显式调用 `list_courses` 仍从学习通刷新课程。
+- [测速与回归验收](docs/PERFORMANCE.md) 将线上计时、模拟请求计数和示意图区分开来。
+
+![校园通作业题面效果示意，使用模拟数据](docs/media/campus-assignment-demo.svg)
+
+部署目标为 ChatGPT Sites 的 Cloudflare Worker。Sites 原生部署产物为 JavaScript ES 模块，无法直接启动上游 Python 3.10+、requests、PyCryptodome 与 FastMCP 的进程。保留原始 HTTP 客户端及 MIT 许可证作为移植来源，Worker 不加载 Python 文件。若使用原版客户端，需单独的受支持 Python 进程和 HTTPS 托管，并为私有 Site 与该服务建立鉴权；本站采用原生 Worker，无需额外服务器。
 
 在部署之前，在 Sites 环境变量安全设置中配置 `ALLOWED_USER_IDS`、`CHAOXING_PHONE` 和 `CHAOXING_PASSWORD`。`ALLOWED_USER_IDS` 填写 Sites 在可信 `oai-authenticated-user-id` 请求头中提供的站点所有者 ID。该 ID 应在目标站点内核对，不能用邮箱、学习通 UID 或另一个站点的 ID 代替。白名单是逗号分隔的精确匹配，私人使用时只填写所有者本人。缺少白名单或身份不匹配时，网页、API 与 MCP 工具调用均拒绝查询。MCP 工具发现只返回工具的公开定义。
 
@@ -18,7 +26,7 @@
 `list_homework` 开启 `include_deadlines` 后每页最多 8 条。请使用返回的 `next_offset` 翻页。遇到跳转较多或上游错误的单条作业时可使用 `get_homework_detail` 单独查询。作业详情的 `score` 为数值或 `null`。
 
 
-## 文档解析升级 RC1（开发候选，未部署）
+## 文档解析升级 RC1（历史记录）
 
 - 新增 `office.mjs`：有界 ZIP/OOXML 读取，覆盖 DOCX 表格行、XLSX 工作表/单元格/公式、PPTX 幻灯片文字与表格。
 - 改善 CSV 引号、转义和跨行字段解析；为 PDF.js 配置 CMap 路径以改善中文字体映射。
@@ -26,7 +34,7 @@
 - 图片及扫描版 PDF 的文本层不足时标记 `ocr_required`；MCP 不调用模型，不增加 Workers AI 或 AI binding 依赖。DOCX 正文图片可按需以 MCP image content blocks 返回，最多 3 张/次，单张 20 KiB、单次 36 KiB 上限。
 - 8 MiB 原始附件限制不变；ZIP 解压边界、CRC32、路径和 XML 实体校验见 [DOC-PARSING-UPGRADE.md](DOC-PARSING-UPGRADE.md)。
 
-**当前 CI：** Node 24 下真实依赖安装、59 项测试和 Worker 构建均通过；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收；DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。
+**RC1 当时的 CI：** Node 24 下真实依赖安装、59 项测试和 Worker 构建均通过；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收；DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。
 
 
 ## 本地真实 PDF 冒烟验收（RC1）
