@@ -233,7 +233,7 @@ export class Campus {
           isAttachmentStatus ? '附件状态' : '附件下载';
         fail('学习通'+phase+'拒绝此请求（HTTP 403）。');
       }
-      if (res.status === 429) fail('上游请求过于频繁，请稍后重试。');
+      if (res.status === 429) fail('上游请求过于频繁，请稍后重试。','upstream_rate_limited');
       fail('学习通' + stage + '返回 HTTP ' + res.status + '。',
         name==='homework' && [400,403].includes(res.status) ? 'work_route_rejected' : undefined);
     }

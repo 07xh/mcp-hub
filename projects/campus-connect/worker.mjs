@@ -20,6 +20,36 @@ async function readHomework(client,args) {
   const {item} = await selectedHomework(client,args);
   return client.homeworkRead(item);
 }
+// Keep at most three independent detail reads in flight. Refill a freed
+// slot rather than letting one slow item hold up the next batch.
+async function homeworkDeadlines(client,course,selected) {
+  const results = new Array(selected.length);
+  let cursor = 0, expired, throttled;
+  async function readNext() {
+    while (!expired && !throttled && cursor<selected.length) {
+      const i = cursor++;
+      const {url,...item} = selected[i];
+      try {
+        const detail = await client.deadlineClient().detail({url,...item},course);
+        results[i] = {...item,deadline:detail.deadline};
+      } catch (error) {
+        if (error instanceof CampusError) {
+          if (error.code==='session_expired') expired ??= error;
+          if (error.code==='upstream_rate_limited') throttled ??= error;
+        }
+        results[i] = {...item,deadline:null,deadline_error:message(error)};
+      }
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(3,selected.length)},()=>readNext()));
+  // Do not immediately replay a whole page if upstream explicitly rate-limited it.
+  if (expired && !throttled) throw expired;
+  for (let i=cursor;i<selected.length;i++) {
+    const {url,...item} = selected[i];
+    results[i] = {...item,deadline:null,deadline_error:message(throttled)};
+  }
+  return results;
+}
 const noticeSource = {type:'string',enum:Object.keys(noticeSources)};
 const publicOperations = {
   list_ncwu_notices: (a,f) => ncwuList(a.source,a.page ?? 1,a.keyword,1,f),
@@ -111,23 +141,7 @@ const definitions = [
       const start = a.offset ?? 0;
       const pageLimit = a.include_deadlines ? Math.min(a.limit ?? 8,8) : a.limit ?? 10;
       const selected = all.slice(start,start+pageLimit);
-      const items = [];
-      for (let offset=0;offset<selected.length;offset+=3) {
-        const batch = selected.slice(offset,offset+3).map(async ({url,...item})=>{
-          if (!a.include_deadlines) return item;
-          try {
-            const detail = await c.deadlineClient().detail({url,...item},target);
-            return {...item,deadline:detail.deadline};
-          } catch (error) {
-            if (error instanceof CampusError && error.code==='session_expired') throw error;
-            return {...item,deadline:null,deadline_error:message(error)};
-          }
-        });
-        const settled = await Promise.allSettled(batch);
-        const failure = settled.find(entry=>entry.status==='rejected');
-        if (failure) throw failure.reason;
-        items.push(...settled.map(entry=>entry.value));
-      }
+      const items = a.include_deadlines ? await homeworkDeadlines(c,target,selected) : selected.map(({url,...item})=>item);
       return {course:target.name,items,total:all.length,next_offset:start+items.length<all.length ? start+items.length:null, timezone:'Asia/Shanghai'};
     }],
   ['get_homework_detail','查看单份作业的题量、满分、时间及得分。index 为作业列表中的序号。', {course,index:integer(1,10000)}, ['course','index'],

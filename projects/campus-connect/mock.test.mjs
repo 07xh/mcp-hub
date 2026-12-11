@@ -466,3 +466,54 @@ test('reuses short-lived navigation metadata but refreshes assignment status and
   assert.equal(count('/mooc2-ans/visit/courselistdata'),3);
   assert.equal(count('/visit/stucoursemiddle'),4);
 });
+
+const deadlineRows=Array.from({length:6},(_,i)=>
+  '<li onclick="goTask(this);" data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view?enc=mock-'+i+'"><p class="overHidden2">作业 '+i+'</p><p class="status">已完成</p></li>').join('');
+const exerciseDeadlinePool=callback=>createWorker(async target=>{
+  const url=new URL(target);
+  if(url.pathname==='/login')return new Response('登录');
+  if(url.pathname==='/fanyalogin')return Response.json({status:true},{headers:{'set-cookie':'mock=1; Domain=.chaoxing.com; Path=/'}});
+  if(url.pathname==='/mooc2/work/list')return new Response(deadlineRows);
+  if(url.pathname.endsWith('/work/view'))return callback(Number(url.searchParams.get('enc').split('-')[1]));
+  return new Response(pages.get(url.pathname));
+});
+const allDeadlines=runner=>runner.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:identity,
+  body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_homework',arguments:{course,include_deadlines:true}}})}),env)
+  .then(r=>r.json()).then(r=>JSON.parse(r.result.content[0].text));
+const deadlineMock=i=>new Response('作答时间：12-01 09:00 至 12-0'+(i+1)+' 20:00');
+
+test('fills free deadline slots without waiting for the slowest result and preserves result order',async()=>{
+  const hold=Promise.withResolvers();
+  const fast=Promise.withResolvers();
+  const started=[];
+  let active=0,maxActive=0;
+  const runner=exerciseDeadlinePool(async i=>{
+    started.push(i); maxActive=Math.max(maxActive,++active);
+    if(i===0)await hold.promise;
+    if(i===2)fast.resolve();
+    if(i===1||i===2)await fast.promise;
+    active--;
+    return deadlineMock(i);
+  });
+  const result=allDeadlines(runner);
+  await fast.promise;
+  await new Promise(resolve=>setImmediate(resolve));
+  const didRefill=started.includes(3);
+  hold.resolve();
+  const report=await result;
+  assert.ok(didRefill,'the fourth read should start while the first is pending');
+  assert.equal(maxActive,3);
+  assert.deepEqual(report.items.map(x=>x.deadline),['12-01','12-02','12-03','12-04','12-05','12-06'].map(x=>x+' 20:00'));
+});
+
+test('stops launching deadlines after a 429 and keeps partial results in order',async()=>{
+  const started=[];
+  const runner=exerciseDeadlinePool(async i=>{
+    started.push(i);
+    return i===0?new Response('',{status:429}):deadlineMock(i);
+  });
+  const {items}=await allDeadlines(runner);
+  assert.deepEqual(started,[0,1,2]);
+  assert.deepEqual(items.map(x=>x.deadline),[null,'12-02 20:00','12-03 20:00',null,null,null]);
+  assert.match(items[3].deadline_error,/过于频繁/);
+});
