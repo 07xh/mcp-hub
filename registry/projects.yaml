@@ -37,7 +37,7 @@ items:
     status: "in-development"
     production_status: "not-integrated"
     status_document: "projects/chelaile-worker-mcp/README.md"
-    summary: "v0.1.0 候选 Worker MCP：12 项只读工具，基于 MIT Worker 兼容业务层并移植全日末班车回退；CI、Worker 构建及信阳/罗山/邓州实时覆盖验收待完成。"
+    summary: "v0.1.0 候选 Worker MCP：12 项只读工具；MCP 客户端、Bearer 鉴权、14 项单测和 Worker 构建通过。实测邓州站部分线路可用；信阳/罗山附近结果距离未核验并已加入 proximityVerified 保护。未部署、未接入生产 12306 Site。"
 
   - id: "bilibili-study-mcp"
     name: "B站学习助手 Python MCP"
