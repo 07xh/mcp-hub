@@ -40,7 +40,7 @@ The adapter intentionally omits IP-based location and reverse-geocoding tools: a
 - `/health` is a public, no-store health endpoint and does not expose upstream data.
 - CORS is disabled for the MCP handler. Do not add wildcard browser access.
 - No Cookie, user account, location history, or write operation is used.
-- The shared upstream client has a 15-second Node timeout / 20-second Worker fetch timeout, at most two network attempts, manual redirect handling, and a 16 MiB upstream body limit.
+- The shared upstream client has a 15-second Node timeout / 20-second Worker fetch timeout, at most two network attempts, manual redirect handling, and a 16 MiB upstream body limit. Its JSONP envelope scanner respects quoted strings and escape characters, so braces inside message fields do not truncate the response.
 - WGS-84 is required for nearby-stop and real-time location arguments. Search POIs may be GCJ-02 and are labelled with `gpsType`; never pass Amap GCJ-02 coordinates into a WGS-84 field.
 - The Cloudflare token is a deployment secret and must never be committed.
 
