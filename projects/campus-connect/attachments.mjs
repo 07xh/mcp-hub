@@ -267,11 +267,37 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function extractDocxImages(data, xml, offset, limit, includeData) {
+function docxImageLocation(xml, at, blocks) {
+  const prefix = xml.slice(0,at);
+  const rowOpen = [...prefix.matchAll(/<w:tr(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>/g)].at(-1);
+  const rowClose = prefix.lastIndexOf('</w:tr');
+  let position;
+  let kind;
+  if (rowOpen && rowOpen.index > rowClose) {
+    position = rowOpen.index;
+    kind = 'table_row';
+  } else {
+    const paragraphOpen = [...prefix.matchAll(/<w:p(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>/g)].at(-1);
+    const paragraphClose = prefix.lastIndexOf('</w:p');
+    if (!paragraphOpen || paragraphOpen.index <= paragraphClose) return null;
+    position = paragraphOpen.index;
+    kind = 'paragraph';
+  }
+  const blockIndex = blocks.findIndex(block => block.position === position);
+  if (blockIndex < 0) return null;
+  const block = blocks[blockIndex];
+  if (kind === 'table_row') {
+    return {block_number:blockIndex+1,block_kind:kind,table:block.table,row:block.row};
+  }
+  const paragraphNumber = blocks.slice(0,blockIndex+1).filter(item => item.kind !== 'table_row').length;
+  return {block_number:blockIndex+1,block_kind:kind,paragraph_number:paragraphNumber};
+}
+
+async function extractDocxImages(data, xml, blocks, offset, limit, includeData) {
   const zip = createOfficeZip(data);
   const relationshipBytes = await zip.read('word/_rels/document.xml.rels');
   const empty = {total:0,offset,limit,items:[],next_offset:null};
-  if (!relationshipBytes) return {metadata:empty,blocks:[]};
+  if (!relationshipBytes) return {metadata:empty,blocks:[],blockImageNumbers:{}};
   const relationshipXml = decodeOfficeXml(relationshipBytes).replace(/<!--[\s\S]*?-->/g,'');
   const byId = new Map();
   for (const match of relationshipXml.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
@@ -281,19 +307,38 @@ async function extractDocxImages(data, xml, offset, limit, includeData) {
     if (path && zip.has(path)) byId.set(attrs.Id,path);
   }
   const refs = [];
-  const seen = new Set();
+  const byPath = new Map();
   const documentWithoutComments = xml.replace(/<!--[\s\S]*?-->/g,'');
   for (const match of documentWithoutComments.matchAll(/<(?:a:blip|v:imagedata)\b([^>]*)\/?>/g)) {
     const attrs = xmlAttributes(match[1]);
     const path = byId.get(attrs['r:embed'] || attrs['r:id']);
-    if (path && !seen.has(path)) { seen.add(path); refs.push(path); }
+    if (!path) continue;
+    let ref = byPath.get(path);
+    if (!ref) {
+      ref = {path,locations:[]};
+      byPath.set(path,ref);
+      refs.push(ref);
+    }
+    const location = docxImageLocation(documentWithoutComments,match.index,blocks);
+    if (location && !ref.locations.some(item => JSON.stringify(item) === JSON.stringify(location))) {
+      ref.locations.push(location);
+    }
   }
+  const blockImageNumbers = Object.create(null);
+  refs.forEach((ref,index) => {
+    for (const location of ref.locations) {
+      const numbers = blockImageNumbers[location.block_number] ?? [];
+      if (!numbers.includes(index+1)) numbers.push(index+1);
+      blockImageNumbers[location.block_number] = numbers;
+    }
+  });
   const selected = refs.slice(offset,offset+limit);
   const items = [];
-  const blocks = [];
+  const imageBlocks = [];
   let payloadBytes = 0;
   for (let index=0;index<selected.length;index++) {
-    const path = selected[index];
+    const ref = selected[index];
+    const path = ref.path;
     let bytes = null;
     try { bytes = await zip.read(path); } catch {}
     const mime = embeddedImageMime(bytes);
@@ -304,13 +349,15 @@ async function extractDocxImages(data, xml, offset, limit, includeData) {
       mime_type:mime,
       size_bytes:size,
       available:Boolean(mime && size>0 && size<=maxDocxImageBytes),
+      locations:ref.locations,
+      association_status:ref.locations.length?'mapped':'unmapped',
     };
     if (!bytes) item.omitted_reason='image_unreadable';
     else if (!mime) item.omitted_reason='unsupported_image_format';
     else if (size>maxDocxImageBytes) item.omitted_reason='image_too_large';
     else if (includeData && payloadBytes+size>maxDocxImagePayloadBytes) item.omitted_reason='response_budget';
     else if (includeData) {
-      blocks.push({type:'image',data:bytesToBase64(bytes),mimeType:mime});
+      imageBlocks.push({type:'image',data:bytesToBase64(bytes),mimeType:mime});
       payloadBytes+=size;
       item.included=true;
     }
@@ -318,10 +365,10 @@ async function extractDocxImages(data, xml, offset, limit, includeData) {
   }
   return {
     metadata:{total:refs.length,offset,limit,items,next_offset:offset+limit<refs.length?offset+limit:null},
-    blocks,
+    blocks:imageBlocks,
+    blockImageNumbers,
   };
 }
-
 function wordText(xml) {
   const tokens = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g;
   return [...String(xml).matchAll(tokens)].map(token => token[1]!==undefined ? decodeXml(token[1]) : token[2]==='tab'?'\t':'\n').join('').trim();
@@ -339,7 +386,8 @@ function docxBlocks(xml) {
       const cells = [...row[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc\s*>/g)]
         .map(cell => [...cell[1].matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p\s*>/g)]
           .map(paragraph=>wordText(paragraph[1])).filter(Boolean).join('\n') || wordText(cell[1]));
-      if (cells.some(Boolean)) {
+      const hasImage=/<(?:a:blip|v:imagedata)\b/.test(row[0]);
+      if (cells.some(Boolean) || hasImage) {
         const safeCells=cells.slice(0,200).map(cell=>cell.slice(0,3000));
         const text=safeCells.join(',');
         blocks.push({position:table.index+row.index,text:text.slice(0,12000),truncated:text.length>12000||cells.length>200||cells.some(cell=>cell.length>3000),
@@ -357,8 +405,9 @@ function docxBlocks(xml) {
       if (!open.length) attachmentFail('DOCX 段落结构无效。');
       const paragraph = open.pop();
       const text = paragraph.parts.join('').trim();
-      if (text) {
-        blocks.push({position:paragraph.position,text});
+      const hasImage=/<(?:a:blip|v:imagedata)\b/.test(xml.slice(paragraph.position,token.index));
+      if (text || hasImage) {
+        blocks.push({position:paragraph.position,text,...(!text?{kind:'image_anchor'}:{})});
         if (blocks.length>20000) attachmentFail('DOCX 内容块超过 20000 项解析上限。');
       }
     } else if (token[0].startsWith('<w:p')) {
@@ -401,9 +450,14 @@ export async function parseAttachment(file, offset, limit, options = {}) {
     const blocks = docxBlocks(xml);
     const imageOffset = Number.isSafeInteger(options.imageOffset) ? Math.max(0,options.imageOffset) : 0;
     const imageLimit = Number.isSafeInteger(options.imageLimit) ? Math.min(3,Math.max(1,options.imageLimit)) : 3;
-    const extracted = await extractDocxImages(file.bytes,xml,imageOffset,imageLimit,options.includeImages===true);
-    const items=blocks.slice(offset,offset+limit).map((block,index)=>({number:offset+index+1,text:block.text.slice(0,12000),
-      truncated:block.truncated ?? block.text.length>12000,...(block.kind?{kind:block.kind}:{ }),...(block.table?{table:block.table}:{}),...(block.row?{row:block.row}:{}),...(block.cells?{cells:block.cells}:{})}));
+    const extracted = await extractDocxImages(file.bytes,xml,blocks,imageOffset,imageLimit,options.includeImages===true);
+    const items=blocks.slice(offset,offset+limit).map((block,index)=>{
+      const number=offset+index+1;
+      const imageNumbers=extracted.blockImageNumbers[number];
+      return {number,text:block.text.slice(0,12000),truncated:block.truncated ?? block.text.length>12000,
+        ...(block.kind?{kind:block.kind}:{}),...(block.table?{table:block.table}:{}),...(block.row?{row:block.row}:{}),
+        ...(block.cells?{cells:block.cells}:{}),...(imageNumbers?.length?{image_numbers:imageNumbers}:{})};
+    });
     return {name:file.name,format:'docx',unit:blocks.some(block=>block.kind==='table_row')?'block':'paragraph',total:blocks.length,offset,
       items,next_offset:offset+limit<blocks.length?offset+limit:null,status:blocks.length?'ok':'no_text',
       embedded_images:extracted.metadata,...(extracted.blocks.length?{_mcp_images:extracted.blocks}:{})};
