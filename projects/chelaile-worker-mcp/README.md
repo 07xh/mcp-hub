@@ -4,7 +4,7 @@
 - Runtime: Cloudflare Workers
 - Transport: stateless Streamable HTTP MCP at `/mcp`
 - Scope: read-only bus and stop lookup, vehicle positions, ETA, and first-stop timetable
-- Status: **implementation candidate; not deployed and not connected to the production 12306 Site**
+- Status: **candidate validated with local MCP client and live upstream probes; not deployed and not connected to the production 12306 Site**
 
 ## Source selection
 
@@ -42,6 +42,7 @@ The adapter intentionally omits IP-based location and reverse-geocoding tools: a
 - No Cookie, user account, location history, or write operation is used.
 - The shared upstream client has a 15-second Node timeout / 20-second Worker fetch timeout, at most two network attempts, manual redirect handling, and a 16 MiB upstream body limit. Its JSONP envelope scanner respects quoted strings and escape characters, so braces inside message fields do not truncate the response.
 - WGS-84 is required for nearby-stop and real-time location arguments. Search POIs may be GCJ-02 and are labelled with `gpsType`; never pass Amap GCJ-02 coordinates into a WGS-84 field.
+- `bus_get_nearby_stops` returns `proximityVerified` and a warning when the upstream omits stop distances. A city-level fallback must not be presented as a confirmed nearby stop; use Amap or another map source for static stop discovery.
 - The Cloudflare token is a deployment secret and must never be committed.
 
 Cloudflare's current Agents SDK uses `createMcpHandler` for stateless MCP SDK v2 servers. The handler serves Streamable HTTP and does not require a Durable Object.
@@ -54,6 +55,7 @@ Requirements: Node.js 22+, npm, and a Cloudflare account only for deployment.
 npm install
 npm run check
 npm test
+npm run test:mcp -- --live
 npm run build
 npm run dev
 ```
@@ -67,19 +69,23 @@ npm run deploy
 
 The MCP endpoint is `https://<worker-subdomain>.workers.dev/mcp`. Configure the MCP client with the matching Bearer token. Do not publish the token in a repository, issue, screenshot, or chat.
 
+## Live verification (2026-12-11)
+
+The local Worker was started with Wrangler and tested using the official MCP Streamable HTTP client package. The live upstream checks below were executed through the MCP tool calls, not by calling helper functions directly.
+
+- MCP protocol: passed initialization, `tools/list` (12 tools), schema validation, and the protected endpoint's 401 behavior for missing Bearer credentials and query-string-only credentials.
+- CI: TypeScript check, 14 unit tests, local MCP protocol/auth smoke, live upstream smoke, and Wrangler dry-run build all pass. Wrangler is pinned to 4.173.1 so its local runtime supports the declared 2026-12-11 compatibility date.
+- Live city list: Xinyang is `city_id=450`; Nanyang is `city_id=029`. Searching the live city list for `罗山` and `邓州` returned no separate city entries.
+- Jianghuai campus / Luoshan Station: Amap's reference data identifies the campus bus stop as `华水大学` (罗山2路北线/南线) and the Luoshan railway-station bus stop as `火车站` (罗山1路/3路). Chelaile city 450 did not return those lines/stations in line search. Nearby queries at both Luoshan locations returned the same Xinyang urban-core stop list with no distance values, whether given converted WGS-84 or diagnostic raw GCJ-02 coordinates. A control query at the urban-core `龙飞山城` point returned distances, confirming the upstream does not verify proximity for those Luoshan locations. **Do not use Chelaile's city-450 nearby results as campus/Luoshan directions.**
+- Dengzhou railway station: Chelaile city 029 returned `火车站` at 15 m, with `邓州12`, `邓州4`, and `邓州2`. Line detail for `邓州12` returned 火车站 → 金营, first bus 07:00, last bus 18:20, fare 1 元. The realtime endpoint returned `realData=true` but zero vehicles at the late-evening test time; **a live ETA with an operating vehicle has not yet been verified**. Amap listed `邓州12路`, `邓州17路`, and `邓州4路`, so line coverage is not identical across providers.
+- Proximity safety: the Worker now returns `proximityVerified=false` and an explicit warning whenever any returned stop has no upstream distance. This prevents a city-default fallback from being presented as a confirmed nearby stop.
+
 ## Acceptance gates before production
 
-The code and unit tests do not prove that Chelaile currently has usable real-time coverage in every city. In particular, **Xinyang, Luoshan, and Dengzhou are not yet verified**.
+1. Re-run Dengzhou `bus_get_line_realtime` during operating hours and verify an actual vehicle/ETA, not just `realData=true`.
+2. Keep Amap as the static stop/route fallback for Jianghuai campus and Luoshan until Chelaile returns matching stations with verifiable distances.
+3. Validate Dengzhou's route 17 discrepancy and test more than one operating route.
+4. Test early service, late evening, no-service windows, malformed upstream responses, HTTP errors, and timeouts.
+5. Configure Cloudflare-side rate limiting and confirm the deployed endpoint's Host/Origin policy before any production connection.
 
-The source repository's static city-list snapshot (updated 2026-11-23) contains **Xinyang, city_id `450`**. It does not list Luoshan or Dengzhou as separate city entries. Treat `450` only as a test lead: the live `bus_list_cities` response must confirm it before use, and nearby stations/vehicle ETA around the campus, Luoshan, and Dengzhou still require real queries.
-
-Before adding this Worker to the production 12306 Site, verify:
-
-1. `bus_list_cities` resolves the correct city IDs for Xinyang and the service area around Luoshan/Dengzhou.
-2. `bus_search` and `bus_get_nearby_stops` return real stations and lines near the Jianghuai campus, Luoshan Station, and Dengzhou Station.
-3. `bus_get_line_realtime` returns plausible vehicle positions, `realData`, and ETA timestamps; distinguish unavailable data from an empty result.
-4. Coordinate conversions are tested and labelled. Do not silently mix WGS-84 and GCJ-02.
-5. Live tests cover early service, late evening, no-service windows, malformed upstream responses, HTTP errors, and timeouts.
-6. The MCP endpoint is protected by a secret and Cloudflare-side rate limiting before public deployment.
-
-**Current result:** source modules vendored, Worker MCP adapter added, and timetable regression tests specified. Build/CI and real city coverage are still pending. No production Worker or 12306 Site has been changed.
+**Current result:** local MCP client/auth path and Worker build pass; live upstream proves useful partial Dengzhou coverage but does not support the user's Jianghuai/Luoshan bus area. No Worker has been deployed and the production 12306 Site has not been changed.
