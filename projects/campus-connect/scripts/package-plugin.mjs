@@ -9,6 +9,7 @@ const manifestPath = path.join(root, '.claude-plugin', 'plugin.json');
 const mappingPath = path.join(root, 'docs', 'SKILL_TOOL_MAPPING.md');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const mapping = await readFile(mappingPath);
+const workflow = await readFile(path.join(root, 'docs', 'SKILL_WORKFLOW_POLICY.md'));
 
 const skills = ['document-reading', 'assignment-coach', 'campus-briefing', 'course-materials-tutor', 'campus-notices'];
 const files = [
@@ -17,12 +18,13 @@ const files = [
   'skills/document-reading/references/campus-adapter.md',
 ];
 
-const entries = [];
+const entries = [{name: 'plugin.json', data: Buffer.from(JSON.stringify(manifest,null,2)+'\n')}];
 for (const relativePath of files) {
   const data = await readFile(path.join(root, relativePath));
   entries.push({ name: relativePath.replaceAll(path.sep, '/'), data });
 }
 for (const skill of skills) {
+  entries.push({name: 'skills/'+skill+'/references/workflow-policy.md',data:workflow});
   entries.push({
     name: 'skills/' + skill + '/references/tool-mapping.md',
     data: mapping,

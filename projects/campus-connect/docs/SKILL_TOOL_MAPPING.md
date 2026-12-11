@@ -2,7 +2,7 @@
 
 **用途：** 五个业务 Skill 共用的工具契约、触发边界和证据规则。本文档是工具名称、参数限制及生产能力状态的唯一维护源；主 SKILL.md 只写意图、工作流和安全红线。
 
-**核对基线（2026-12-11）：** Campus Connect Site v61 定义 25 个只读工具。附件兼容性沿用 v49 的验收基线。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
+**核对基线（2026-12-11）：** Campus Connect Site v61 定义的 25 个只读工具在 v62 保持兼容；v62 已实测跨课程查询和 DOCX 图文。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
 
 **工具命名说明：** 本表使用 Worker/MCP Server 的 canonical tool name（例如 list_homework）。当前 ChatGPT 连接器会为工具名添加运行时 namespace 前缀（本次观察为 mcp_______）；其他客户端可能使用不同前缀。可复用 Skill 不硬编码该运行时前缀，实际调用时以客户端当前展示的已连接工具名为准。
 
@@ -99,7 +99,7 @@
 - 如果图片参数不可用、或该路径没有交付原生图片，取同一可下载附件发现记录或 embedded_images 返回的 image_attachment_id，作为 parse 的 attachment_id。不传缺失的可选图片参数；后续跟随 embedded_images.next_image_attachment_id。不得构造选择器或跨附件、作业、课程、账号复用。
 - 仅把真正收到并检查过的原生 MCP image 内容块算作视觉证据。通过 image_numbers、locations、block_number、block_kind、paragraph_number、table、row 定位。内容缺失时不得伪造或声称全量核验。
 - ocr_required、partial_ocr_required 是文本层不足的标记，不是 OCR 成功。没有 Worker OCR、AI binding 或替代输出接口。PR #6 维护 Skill、映射、打包及评测，不改变 Worker。
-- 本包包含 document-reading 和 assignment-coach；校园简报、资料和公告是规划中的 Skill，底层工具已映射，不代表已打包发布。
+- 本包包含五项 Skill：校园简报、作业辅导、附件阅读、课程资料查找和校园公告。Skill 更新与 MCP Worker 部署独立。
 
 ## 5. 通用错误与防幻觉规则
 
