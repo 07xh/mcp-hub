@@ -31,22 +31,34 @@ export function decryptResult(ciphertext: string): string {
   return decrypted;
 }
 
-export function parseEncryptedEnvelope(raw: string): unknown {
+function extractFirstJsonObject(raw: string): string {
   const jsonStart = raw.indexOf("{");
   if (jsonStart < 0) throw new Error("Upstream response is not JSON");
 
   let depth = 0;
-  let jsonEnd = jsonStart;
+  let inString = false;
+  let escaped = false;
   for (let i = jsonStart; i < raw.length; i++) {
-    if (raw[i] === "{") depth++;
-    else if (raw[i] === "}") depth--;
-    if (depth === 0) {
-      jsonEnd = i + 1;
-      break;
+    const char = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}") {
+      depth--;
+      if (depth === 0) return raw.slice(jsonStart, i + 1);
+      if (depth < 0) throw new Error("Upstream JSON envelope is malformed");
     }
   }
+  throw new Error("Upstream JSON envelope is incomplete");
+}
 
-  const envelope = JSON.parse(raw.substring(jsonStart, jsonEnd)) as {
+export function parseEncryptedEnvelope(raw: string): unknown {
+  const envelope = JSON.parse(extractFirstJsonObject(raw)) as {
     jsonr?: { data?: { encryptResult?: string } & Record<string, unknown> };
   };
   const data = envelope.jsonr?.data;
