@@ -6,7 +6,7 @@
 
 - **维护者：** [07xh](https://github.com/07xh)
 - **仓库：** [07xh/mcp-hub](https://github.com/07xh/mcp-hub)
-- **最近整理：** 2026-12-10
+- **最近整理：** 2026-12-11
 - **密钥与隐私数据：** 不存放在本仓库
 
 ## 一、收录范围与状态
@@ -349,6 +349,7 @@ mcp-hub/
 - **12306 Rail Engine Adapter v0.1.7**：位于 `projects/12306-rail-engine/`，是独立、只读的 TypeScript 行程算法模块，包含源码、44 项自动化测试和集成说明。
 - 当前只完成源码归档与离线测试，**尚未合并或部署到生产 12306 MCP Site**；生产工具接口和站点状态不因本次提交而改变。
 - 该模块为 clean-room 独立实现，不包含 AstroRail 原始 APK、`libapp.so`、专有资源、登录凭据或证书绕过代码。尚未证明的字段映射和全局最优性仍明确标记为未完成。
+- **车来了实时公交 MCP Worker v0.1.0（候选）**：位于 `projects/chelaile-worker-mcp/`，基于 MIT 许可的 Worker 兼容业务逻辑，增加 Cloudflare Agents SDK v2 远程 MCP 适配与全日历史时刻表回退。提供 12 项只读工具；CI、Worker 构建和信阳/罗山/邓州真实覆盖验收待完成，尚未部署或接入生产 12306 Site。
 
 ## 五、未接入项目的处理原则
 
