@@ -2,7 +2,7 @@
 
 **用途：** 五个业务 Skill 共用的工具契约、触发边界和证据规则。本文档是工具名称、参数限制及生产能力状态的唯一维护源；主 SKILL.md 只写意图、工作流和安全红线。
 
-**核对基线（2026-12-11）：** 当前已连接的 Campus Connect Site 工具目录实际暴露 24 个只读工具。生产 Worker 基线为 v47（源提交 d3af070）。本映射按当前 Site 的实时工具描述和 v47 生产解析响应编写，不按候选分支推断生产能力。
+**核对基线（2026-12-11）：** 当前已连接的 Campus Connect Site 工具目录实际暴露 24 个只读工具。生产 Site：v49。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
 
 **工具命名说明：** 本表使用 Worker/MCP Server 的 canonical tool name（例如 list_homework）。当前 ChatGPT 连接器会为工具名添加运行时 namespace 前缀（本次观察为 mcp_______）；其他客户端可能使用不同前缀。可复用 Skill 不硬编码该运行时前缀，实际调用时以客户端当前展示的已连接工具名为准。
 
@@ -43,9 +43,9 @@
 | **list_notices** | **campus-notices** | **campus-briefing** | limit 1–50；unread_only 可选布尔值；keyword 可选 | 学习通通知标题、时间和摘要；不能据此声称已读取通知正文 |
 | **list_materials** | **course-materials-tutor** | — | course 必填；folder 可选，最多 300 字符；文件夹路径最多六层 | 只返回资料/文件夹名称和类型；不返回文件正文或可供解析的附件 ID |
 | **find_materials** | **course-materials-tutor** | — | course、keyword 必填；max_depth 1–5（默认 2） | 只按名称查找资料/文件夹；不得宣称已读取文件内容 |
-| **list_homework_attachments** | **document-reading** | **assignment-coach** | course、index 必填；index 为作业列表中的 1 起始序号 | 返回作业标题/证据范围、可选 submission_status，以及附件 attachment_id、name、format、source、downloadable、download_status。未提交作业只读取教师题目区；必须保留教师附件与本人提交附件的 source 区分 |
+| **list_homework_attachments** | **document-reading** | **assignment-coach** | course、index 必填；index 为作业列表中的 1 起始序号 | 返回作业标题/证据范围、可选 submission_status，以及附件 attachment_id、name、format、source、downloadable、download_status；可选 image_attachment_id。未提交作业只读取教师题目区；必须保留教师附件与本人提交附件的 source 区分 |
 | **download_homework_attachment** | **document-reading** | — | course、index、attachment_id 必填；ID 最长 24 字符 | 只返回经验证的站点所有者下载链接；size_bytes 可能为 null。链接不是已读取的正文；仅在用户确实需要原文件/下载链接时使用 |
-| **parse_homework_attachment** | **document-reading** | **assignment-coach** | course、index、attachment_id 必填；offset 0–10000；limit 1–5 | v47 生产解析上限为原始附件 8 MiB；DOCX 按段落、PDF 按页、TXT/CSV/PY 按行分页。响应包含 name、format、unit、total、offset、items、next_offset、status；每个 item 以 number、text、truncated 表示内容。必须按返回的 next_offset 继续 |
+| **parse_homework_attachment** | **document-reading** | **assignment-coach** | course、index、attachment_id 必填；offset 0–10000；limit 1–5 | 原始附件上限 8 MiB；按响应的 unit 和 next_offset 处理文本。仅当实时 schema 暴露时使用 include_images、image_offset、image_limit；否则可用响应签发的图片选择器，见第 4 节。 |
 | **get_homework_peer_review** | **不分配给 P0 Skill** | — | course、index 必填 | 当前只验证互评入口/状态，不提供可供可靠评阅的同学报告正文。不得用它给同学评分；若出现 details_available: false，必须明确没有互评详情 |
 | **list_homework_questions** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 返回本人已交作业的题干、题型、选项、图片、公式和分值；按分页读取，不把缺失题目补出来 |
 | **list_homework_answers** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 仅返回学习通当前显示的本人作答记录；若 attempt_scope 说明当前页面未提供可确认的作答正文，不得把它说成空白作答 |
@@ -57,7 +57,7 @@
 | **get_ncwu_notice** | **campus-notices** | — | url 必填，最长 350 字符；必须使用公告列表返回的 URL | 读取公告正文及官网附件链接；不自行拼接或猜测 URL |
 | **get_ncwu_calendar** | **campus-notices** | — | 无参数 | 读取教务处校历页面及其附件链接；只报告实际返回的学年/日期信息 |
 
-## 3. 附件解析契约（生产 v47）
+## 3. 附件解析契约（生产 v49）
 
 ### 3.1 发现与授权
 
@@ -71,15 +71,17 @@
 
 | format | 当前 unit | number 的含义 | 备注 |
 |---|---|---|---|
-| docx | paragraph | 段落序号 | 生产 v47 基线不提供独立表格行/幻灯片块索引 |
+| docx | paragraph / block | 段落号或正文块号 | 表格及图片引用保留响应中的定位 |
 | pdf | page | PDF 页码 | 读取文本层；扫描件可能没有可提取文本 |
 | txt | line | 行号 | 文本行分页 |
-| csv | line | 行号 | 生产 v47 按行返回，不得称为结构化 CSV record/table |
+| csv | record | 记录号 | 带引号的跨行字段仍属于同一记录 |
+| xlsx | row | 返回的行号 | 保留工作表与行定位 |
+| pptx | slide | 幻灯片号 | 保留页内文本和表格 |
 | py | line | 行号 | 作为文本读取，绝不执行 |
 
 **可引用的位置格式：** 文件名 · format · unit number，例如 实验报告.docx · docx · paragraph 3 或 实验报告.pdf · pdf · page 3。只引用实际读取的范围；不要把 DOCX 段落号称为 PDF 页码。
 
-解析响应中没有独立的 page、block_index 或 attachment_id 字段。附件 ID 来自附件发现响应，并作为解析工具输入。Skill 不得要求 MCP 提供它没有返回的字段。
+附件 ID 由发现工具返回；定位以每种格式实际返回的字段为准。
 
 ### 3.3 分页与质量判断
 
@@ -90,15 +92,13 @@
 - 工具返回 isError: true 或 JSON-RPC 错误时是调用失败，不得转换成“无附件/无作业/无内容”。
 - 当前生产工具描述没有 OCR 参数；不得传 ocr=true，不得声称已执行 OCR。
 
-## 4. 生产与候选能力分界
+## 4. v49 图片接口与证据边界
 
-- 当前生产 Site：v47，24 个只读工具；解析格式与响应定位以本文件第 3 节为准。
-- PR #7 的文档解析代码已合入仓库 main，尚未部署到正式 Site。PR #6 只维护 Skill、映射、打包和评测，不改变 Worker。
-- 仓库 main 中的 RC1 增加了 DOCX 内嵌图片提取参数 include_images、image_offset、image_limit；只有实际连接的 Site 工具 schema 暴露这些参数时，Skill 才可调用。当前生产 v47 不支持。
-- 候选图片响应通过 embedded_images 元数据分页；include_images=true 时返回原生 MCP image 内容块。候选关联字段包括 locations、block_number、block_kind、paragraph_number、table、row；文本块以 image_numbers 反向引用图片编号。未部署前不得宣传为生产能力。
-- 候选图片提取不等于 OCR。模型对原生图片内容块的视觉检查与 Worker OCR 是两种不同能力；不得声称 Worker 已执行 OCR。
-- XLSX/PPTX 与结构化 CSV record 仅是仓库中尚未发布的解析能力。此 PR 不加入 get_document_capabilities、ContentBlock v1、OCR 或 response_format=blocks；不得调用或宣传为生产功能。
-- 只有当实际连接的 Site 工具目录和工具参数描述已经出现新能力，且新版本经过独立验收后，才更新本映射及相关 Skill。不能仅凭仓库分支或 schema 草稿升级能力状态。
+- 当实时 schema 暴露全部三个参数时，用原 attachment_id 和 include_images=true、image_offset=0、image_limit=1–3。跟随 embedded_images.next_offset，独立于文本 next_offset。
+- 如果图片参数不可用、或该路径没有交付原生图片，取同一可下载附件发现记录或 embedded_images 返回的 image_attachment_id，作为 parse 的 attachment_id。不传缺失的可选图片参数；后续跟随 embedded_images.next_image_attachment_id。不得构造选择器或跨附件、作业、课程、账号复用。
+- 仅把真正收到并检查过的原生 MCP image 内容块算作视觉证据。通过 image_numbers、locations、block_number、block_kind、paragraph_number、table、row 定位。内容缺失时不得伪造或声称全量核验。
+- ocr_required、partial_ocr_required 是文本层不足的标记，不是 OCR 成功。没有 Worker OCR、AI binding 或替代输出接口。PR #6 维护 Skill、映射、打包及评测，不改变 Worker。
+- 本包包含 document-reading 和 assignment-coach；校园简报、资料和公告是规划中的 Skill，底层工具已映射，不代表已打包发布。
 
 ## 5. 通用错误与防幻觉规则
 

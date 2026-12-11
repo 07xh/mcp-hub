@@ -26,7 +26,7 @@ test('document-reading has portable frontmatter and stays below 500 lines', asyn
   assert.match(skill, /references\/campus-adapter\.md/);
 });
 
-test('document-reading uses only the current v47 parser contract', async () => {
+test('document-reading records the current v49 parser contract', async () => {
   const skill = await read(skillUrl);
   const adapter = await read(adapterUrl);
   const mapping = await read(mappingUrl);
@@ -36,9 +36,9 @@ test('document-reading uses only the current v47 parser contract', async () => {
   }
   assert.match(adapter, /DOCX.*paragraph/);
   assert.match(adapter, /PDF.*page/);
-  assert.match(adapter, /TXT, CSV, PY.*line/);
+  assert.match(adapter, /TXT, PY.*line/);
   assert.match(mapping, /24 个只读工具/);
-  assert.match(mapping, /当前生产 Site：v47/);
+  assert.match(mapping, /生产 Site：v49/);
 });
 
 test('document-reading does not request unshipped candidate capabilities', async () => {
@@ -96,14 +96,14 @@ test('document-reading separates text parsing from visual verification and gates
   ]) assert.ok(skill.includes(field), field);
   assert.match(skill, /native MCP image/);
   assert.match(skill, /visually inspect/);
-  assert.match(skill, /only when.*include_images/s);
-  assert.match(skill, /not claim.*visual_verified/s);
-  assert.match(adapter, /current production.*does not expose.*include_images/s);
+  assert.match(skill, /Only when.*include_images/s);
+  assert.match(skill, /not claim visual_verified/s);
+  assert.match(adapter, /If the optional fields are absent/s);
   assert.match(adapter, /image_limit.*3/);
   assert.match(adapter, /next_offset/);
   assert.match(adapter, /block_number/);
   assert.match(adapter, /paragraph_number/);
-  assert.match(adapter, /table.*row/s);
+  assert.match(adapter, /table and row/s);
 });
 
 test('document-reading evals cover successful, unavailable, and incomplete visual verification', async () => {
@@ -113,4 +113,17 @@ test('document-reading evals cover successful, unavailable, and incomplete visua
   assert.ok(imageCases.some(item => item.negative !== true));
   assert.ok(imageCases.some(item => item.negative === true));
   assert.ok(imageCases.every(item => item.expected.some(value => /visual_verified|视觉核验/.test(value))));
+});
+
+test('v49 fallback uses response-issued selectors with an independent cursor', async () => {
+  const skill = await read(skillUrl);
+  const adapter = await read(adapterUrl);
+  const mapping = await read(mappingUrl);
+  for (const doc of [skill, adapter, mapping]) {
+    assert.match(doc, /image_attachment_id/);
+    assert.match(doc, /embedded_images\.next_image_attachment_id/);
+  }
+  assert.match(skill, /Never construct, alter, or reuse a selector/);
+  assert.match(adapter, /both .*paths are unavailable/);
+  assert.match(mapping, /生产 Site：v49/);
 });

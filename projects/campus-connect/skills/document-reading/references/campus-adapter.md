@@ -1,4 +1,4 @@
-# Campus Connect v47 adapter
+# Campus Connect v49 adapter
 
 This reference adapts the generic document-reading workflow to Campus Connect. For the full 24-tool map, parameter limits, and Skill boundaries, read **references/tool-mapping.md**.
 
@@ -12,32 +12,23 @@ Use the exact returned attachment ID. Preserve source so teacher question files 
 
 ## Production parser contract
 
-The live production Site is Worker v47. It currently describes these parser units:
+The production baseline is v49; verify the actual connected schema and response. Parser units:
 
-- DOCX: paragraph (unit: paragraph, item number is the paragraph number).
+- DOCX: paragraph or block (ordered paragraphs and table rows; use returned locations).
 - PDF: page (unit: page, item number is the PDF page number).
-- TXT, CSV, PY: line (unit: line, item number is the line number).
+- TXT, PY: line. CSV: record. XLSX: row. PPTX: slide. Preserve the returned unit.
 
 The parser returns a legacy paginated response with name, format, unit, total, offset, items, next_offset, and status. Each item carries number, text, and truncated. Start at offset zero, set limit no higher than five, and follow the returned next_offset unchanged until it is null.
 
-The raw attachment limit is 8 MiB. The current production tool description does not expose include_images, image_offset, or image_limit. The live v47 response does not provide embedded_images metadata, native MCP image blocks, or image-to-paragraph locations. Therefore, on the current Site, text parsing can succeed while visual verification remains unavailable. Do not send image arguments that are absent from the live schema.
+The raw attachment limit is 8 MiB. Scanned PDF pages and standalone images can require OCR; the Worker does not perform OCR.
 
-## Candidate DOCX image contract — not yet production
+## v49 image delivery through the existing parse tool
 
-The RC1 Worker source on repository main adds optional DOCX image extraction. This is a candidate contract, not a capability of the currently connected Site. Use it only after the actual connected tool schema exposes all relevant arguments:
-
-- include_images: boolean; defaults to metadata-only behavior when false or omitted.
-- image_offset: independent image pagination offset; begin at 0 and continue with embedded_images.next_offset.
-- image_limit: 1–3 (maximum 3) images per call.
-- embedded_images contains total, offset, items, and next_offset. Each image item reports number, name, mime_type, size_bytes, available, locations, and association_status; included and omitted_reason may also be present.
-- With include_images=true, available images are returned as native MCP content blocks (type image), not as base64 text inside the JSON result.
-- Each image location maps to block_number and block_kind. Paragraph locations also report paragraph_number; table rows report table and row. Text items carry image_numbers that point back to embedded_images item numbers. Reused media can have multiple locations.
-- An image with association_status=unmapped, unavailable metadata, omitted_reason, or no corresponding native MCP image block is not visually verified.
-- The candidate parser's current extraction budget is at most 20 KiB per image and 36 KiB total image payload per response. Larger or unsupported images are reported as omitted, not silently treated as inspected.
-
-The candidate extractor reads image relationships referenced in the main DOCX document body. Do not infer that header/footer or externally linked images were extracted unless the parser reports them.
-
-The candidate does not run OCR or execute code. The assistant visually inspects the native MCP image blocks; this is distinct from a Worker-side OCR operation.
+- If the live schema exposes all three image inputs, use the base attachment ID with include_images=true, image_offset=0, and image_limit from 1 to 3. Continue with embedded_images.next_offset. This cursor is independent of the text next_offset.
+- If the optional fields are absent or do not deliver native images, use the exact image_attachment_id from the matching downloadable attachment in discovery, or from its embedded_images object. Pass that selector as attachment_id to the same parse tool, with the same course and index and no optional image inputs. Follow embedded_images.next_image_attachment_id until null. Never generate, modify, or reuse selectors across source attachments, courses, assignments, or accounts. Selector pages do not complete text pagination.
+- If both image retrieval paths are unavailable, report visual_status=unavailable. If there are native MCP image blocks but the inventory is incomplete, omitted, unmapped or uninspected, report partial.
+- Inspect actual native MCP image blocks. Match embedded_images.items[].number with text image_numbers. Each location carries block_number and block_kind and may carry paragraph_number or table and row. Reused images may have multiple locations.
+- Images from the main DOCX body use response size and format limits; preserve omitted_reason rather than claiming all images were seen. No inference about headers, footers, externally linked images or OCR.
 
 ## Evidence states
 
@@ -45,7 +36,7 @@ For each attachment, report two independent Skill-level fields:
 
 - text_parsed is true only after all relevant text pages are read to next_offset=null with no relevant truncation.
 - visual_verified is true only after every embedded image is delivered as native MCP image content, visually inspected, and mapped to its source block.
-- If no embedded images are reported after a complete inventory, use visual_status=not_applicable. If the live schema lacks image support, use visual_status=unavailable. If some images are omitted, unmapped, or not inspected, use visual_status=partial.
+- If no embedded images are reported after a complete inventory, use visual_status=not_applicable. If neither live path yields native images, use visual_status=unavailable. If some images are omitted, unmapped, or not inspected, use visual_status=partial.
 
 These fields are assessment results authored by the Skill; they are not fields supplied by the MCP tool.
 

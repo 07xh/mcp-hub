@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "skill": "assignment-coach",
-  "baseline": "Campus Connect production Worker v47",
+  "baseline": "Campus Connect production Site v49",
   "cases": [
     {
       "id": "ac-01",

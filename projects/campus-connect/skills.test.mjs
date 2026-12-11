@@ -8,8 +8,8 @@ const adapter = await readFile(new URL('../../skills/campus-connect-document-rea
 test('Campus Connect image workflow is gated by the live parser schema',()=>{
   assert.match(adapter,/Gate image reading on the live tool schema/i);
   assert.match(adapter,/actually exposes all of.*include_images.*image_offset.*image_limit/s);
-  assert.match(adapter,/Current production Campus Connect v47 exposes 24 read-only tools/i);
-  assert.match(adapter,/do not send them; report.*visual_status: unavailable/s);
+  assert.match(adapter,/Current production Campus Connect v49 exposes 24 read-only tools/i);
+  assert.match(adapter,/visual_status: unavailable only if neither live path/);
 });
 
 test('Campus Connect uses the existing parse tool, not a duplicate image tool',()=>{
@@ -22,6 +22,7 @@ test('Campus Connect uses the existing parse tool, not a duplicate image tool',(
 
 test('Image pagination and source association are explicit',()=>{
   assert.match(adapter,/embedded_images\.next_offset/);
+  assert.match(adapter,/embedded_images\.next_image_attachment_id/);
   assert.match(adapter,/image_numbers/);
   assert.match(adapter,/paragraph_number/);
   assert.match(adapter,/table\/row/);
