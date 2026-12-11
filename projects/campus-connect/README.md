@@ -27,3 +27,15 @@
 - 8 MiB 原始附件限制不变；ZIP 解压边界、CRC32、路径和 XML 实体校验见 [DOC-PARSING-UPGRADE.md](DOC-PARSING-UPGRADE.md)。
 
 **当前 CI：** Node 24 下真实依赖安装、59 项测试和 Worker 构建均通过；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收；DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。
+
+
+## 本地真实 PDF 冒烟验收（RC1）
+
+在 Node 24 环境执行 `npm ci` 后，可直接用本地 PDF 验证 Worker 使用的同一 `parseAttachment` / `unpdf@3.0.0` 路径：
+
+```bash
+npm run test:pdf -- "./sample-text.pdf"
+npm run test:pdf -- "./sample-scan.pdf"
+```
+
+可选参数为页偏移和单次页数（1–20）。脚本只输出页数、每页字符数、状态、OCR 标记和文本 SHA-256，不打印正文；PDF 文件只在本机读取，不上传到 GitHub，也不调用 OCR 或 AI 模型。PDF.js 按解析器现有配置可能从 unpkg 获取静态 CMap 资源；不会把 PDF 内容发送给该资源地址。
