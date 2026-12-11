@@ -28,6 +28,11 @@ const coordinate = (min: number, max: number) =>
   }, "Coordinate is outside the valid range");
 const latitude = coordinate(-90, 90);
 const longitude = coordinate(-180, 180);
+function assertCoordinatePair(lat?: string, lng?: string): void {
+  if ((lat === undefined) !== (lng === undefined)) {
+    throw new Error("lat and lng must be supplied together");
+  }
+}
 const atTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM in Beijing time");
 
 function ok(data: unknown) {
@@ -165,14 +170,17 @@ function createServer() {
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
     },
     async ({ city_id, physical_st_id, namesake_st_id, first_line_id, lat, lng }) =>
-      run(() => fetchStopDetail({
-        cityId: city_id,
-        physicalStId: physical_st_id,
-        namesakeStId: namesake_st_id,
-        firstLineId: first_line_id,
-        lat,
-        lng,
-      })),
+      run(() => {
+        assertCoordinatePair(lat, lng);
+        return fetchStopDetail({
+          cityId: city_id,
+          physicalStId: physical_st_id,
+          namesakeStId: namesake_st_id,
+          firstLineId: first_line_id,
+          lat,
+          lng,
+        });
+      }),
   );
 
   server.registerTool(
@@ -189,7 +197,10 @@ function createServer() {
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
     },
     async ({ city_id, line_id, lat, lng }) =>
-      run(() => fetchLineDetail(city_id, line_id, lat, lng)),
+      run(() => {
+        assertCoordinatePair(lat, lng);
+        return fetchLineDetail(city_id, line_id, lat, lng);
+      }),
   );
 
   server.registerTool(
