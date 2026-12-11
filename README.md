@@ -292,6 +292,15 @@ Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结�
 
 这些工具可以组合使用，但不是互相替代的关系。例如，先用万有引擎寻找开源项目，再通过 GitHub 连接器检查真实代码；先用校园通找到课程附件，再读取附件内容并整理成学习笔记。
 
+### 可复用 Skills
+
+仓库新增 `skills/`，将重复工作流提取为可跨支持 Skill 的 Agent 客户端复用的说明包：
+- [chaoxing-attachment-reading](skills/chaoxing-attachment-reading/SKILL.md)：学习通作业附件读取、分页解析和失败边界；依赖校园通现有只读工具。
+- [mcp-hub-maintenance](skills/mcp-hub-maintenance/SKILL.md)：Registry、文档、精选源码、外部 PR 与 Skill 的仓库维护流程。
+- [评测用例](skills/evals/workflow-evaluation.md)：覆盖正向、负向和异常路径。
+
+Skills 只编排意图与工具调用，不增加 MCP 工具、不替代服务端权限控制；详细格式与边界见 [Skills 目录说明](skills/README.md)。
+
 ## 四、仓库目录
 
 ```text
@@ -305,13 +314,19 @@ mcp-hub/
 │       └── registry-validation.yml
 ├── scripts/
 │   ├── validate_registry.py
-│   └── test_validate_registry.py
+│   ├── test_validate_registry.py
+│   └── test_skills.py
 ├── registry/
 │   ├── README.md
 │   ├── mcp-sites.yaml
 │   ├── third-party-mcp.yaml
 │   ├── connectors.yaml
 │   └── projects.yaml
+├── skills/
+│   ├── README.md
+│   ├── chaoxing-attachment-reading/
+│   ├── mcp-hub-maintenance/
+│   └── evals/
 ├── docs/
 │   ├── architecture.md
 │   ├── security.md
@@ -337,6 +352,7 @@ mcp-hub/
 - `registry/connectors.yaml`：应用和工具连接器目录。
 - `registry/projects.yaml`：Hub 内精选源码模块及需要跟踪的外部 GitHub 项目状态。
 - `docs/`：架构、安全、接入维护说明，以及各集成的审查报告。
+- `skills/`：可复用 Agent Skills、按需加载的参考资料和工作流评测用例。
 - `projects/`：经过来源与安全审查的独立源码模块和经维护者批准的公开源码归档。
 - `templates/`：新增集成时使用的模板。
 
