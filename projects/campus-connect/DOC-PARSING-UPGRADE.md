@@ -56,8 +56,9 @@
 - 在用户文件库中的真实实验报告 DOCX 做了本地 OOXML 检查：正文包含 13 个唯一图片关系，均为 PNG；图片总计 113,232 bytes，最大单张 15,560 bytes。按每次最多 3 张分页，实际最大一批为 32,273 bytes，低于 36 KiB 响应预算。原始 DOCX 和图片没有提交到公开仓库。
 - RC1 现已从 `word/document.xml` 中按引用顺序提取正文图片，只跟随内部关系读取 `word/media/` 项；忽略外部关系、路径穿越和不支持的格式。支持 PNG/JPEG/GIF/WebP；单张超过 20 KiB 的图片只返回元数据，不回传图像内容。
 - 仍使用原有 `parse_homework_attachment`，不增加 MCP 工具。默认只返回图片元数据；传入 `include_images=true` 后以标准 MCP image content blocks 返回图片，使用 `image_offset` / `image_limit` 分页，每次最多 3 张、累计图像原始字节不超过 36 KiB。
+- 每个图片元数据项增加 `locations` 与 `association_status`：位置包含 `block_number`、`block_kind`，段落还包含 `paragraph_number`，表格行还包含 `table` / `row`；文本块通过 `image_numbers` 反向引用图片编号。同一媒体文件在多个位置复用时，保留全部位置。仅含图片的段落也保留为空文本锚点块，避免图片失去段落归属。
 - 图片提取不等于 OCR：MCP 不识别图片文字、不调用模型、不需要 AI binding。当前只解析 DOCX 正文中的图片关系，不处理页眉/页脚图片、SVG/EMF/WMF 或文档外部链接图片。
-- 新增合成 DOCX 回归夹具，验证两张 PNG 的分页、原生 MCP image block 转换，以及外部关系和路径穿越关系被忽略。真实 DOCX 的本地 OOXML 结构检查与 CI 合成夹具测试分开记录，不混写成真实 Worker 文件端到端验收。
+- 合成 DOCX 回归夹具验证图片分页、原生 MCP image block 转换、图片与段落/表格行关联、同一媒体跨多个位置复用，以及外部关系和路径穿越关系被忽略。真实 DOCX 的本地 OOXML 结构检查与 CI 合成夹具测试分开记录，不混写成真实 Worker 文件端到端验收。
 
 ## 测试状态
 
