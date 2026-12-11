@@ -135,6 +135,8 @@ async function runLiveSmoke(client) {
         console.log("[LIVE] nearby:", JSON.stringify({
           place: probe.label,
           cityId: probe.cityId,
+          proximityVerified: data.proximityVerified ?? false,
+          note: data.note ?? null,
           stops: stops.map((stop) => ({
             name: stop.sn,
             sId: stop.sId,
