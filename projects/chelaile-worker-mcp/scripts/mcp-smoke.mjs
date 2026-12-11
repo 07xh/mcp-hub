@@ -89,6 +89,43 @@ async function runLiveSmoke(client) {
         console.warn("[LIVE] search warning:", probe.keyword, String(error));
       }
     }
+
+    // WGS-84 test coordinates converted from Amap GCJ-02 bus-stop POI centers:
+    // 华水大学(公交站), 罗山火车站(公交站), and 邓州火车站(公交站).
+    // These are public POI centers, not the user's live/device location.
+    const nearbyProbes = [
+      ...(xinyang ? [
+        { label: "江淮校区华水大学站", cityId: xinyang.cityId, lat: "32.209480", lng: "114.478348" },
+        { label: "罗山火车站公交站", cityId: xinyang.cityId, lat: "32.169806", lng: "114.543900" },
+      ] : []),
+      ...(nanyang ? [
+        { label: "邓州火车站公交站", cityId: nanyang.cityId, lat: "32.684777", lng: "112.066802" },
+      ] : []),
+    ];
+    for (const probe of nearbyProbes) {
+      try {
+        const result = await client.callTool({
+          name: "bus_get_nearby_stops",
+          arguments: { city_id: probe.cityId, lat: probe.lat, lng: probe.lng, limit: 8 },
+        });
+        const data = parseToolResult(result);
+        console.log("[LIVE] nearby:", JSON.stringify({
+          place: probe.label,
+          cityId: probe.cityId,
+          stops: (data.stops ?? []).map((stop) => ({
+            name: stop.sn,
+            distance: stop.distance ?? null,
+            lines: (stop.lines ?? []).map((line) => ({
+              name: line.name,
+              etaSeconds: line.buses?.[0]?.travelTime ?? null,
+              busCount: line.buses?.length ?? 0,
+            })),
+          })),
+        }));
+      } catch (error) {
+        console.warn("[LIVE] nearby warning:", probe.label, String(error));
+      }
+    }
     if (!xinyang || !nanyang) {
       console.warn("[LIVE] one or more expected cities were not returned; nearby coverage remains unverified");
     }
