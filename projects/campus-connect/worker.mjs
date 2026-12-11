@@ -1,4 +1,4 @@
-import {parseAttachment} from './attachments.mjs';
+import {parseAttachment,extractDocxImages} from './attachments.mjs';
 import {noticeSources, ncwuList, ncwuArticle, ncwuCalendar} from './ncwu.mjs';
 import {Campus, configured} from './upstream.mjs';
 import {CampusError} from './shared.mjs';
@@ -30,6 +30,15 @@ const publicOperations = {
 const attachmentKey = {...homeworkKey,attachment_id:string(24)};
 const attachmentArgs = ['course','index','attachment_id'];
 const sessionTtl = 10 * 60 * 1000;
+const mcpContentKey = Symbol('mcp-content');
+const withMcpContent = content => ({[mcpContentKey]:content});
+function imageBase64(bytes) {
+  let binary='';
+  for (let offset=0;offset<bytes.length;offset+=0x8000) {
+    binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+  }
+  return btoa(binary);
+}
 const definitions = [
   ['list_homework_attachments','列出学习通向本人显示的教师题目附件和本人提交附件。未提交作业只查询教师题目附件。',{...homeworkKey},['course','index'],
     async (c,a) => {
@@ -49,6 +58,26 @@ const definitions = [
     async (c,a) => {
       const {item} = await selectedHomework(c,a);
       return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5);
+    }],
+  ['get_homework_attachment_images','从本人有权访问的 DOCX 作业附件提取嵌入图片，通过 MCP image content blocks 返回图片，并保留图片所在段落及相邻文本上下文。此工具不执行 OCR；offset 按图片出现顺序从 0 开始，limit 最多 2 张。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,2)},attachmentArgs,
+    async (c,a) => {
+      const {item} = await selectedHomework(c,a);
+      const extracted = await extractDocxImages(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??2);
+      const content=[{type:'text',text:JSON.stringify({
+        name:extracted.name,format:extracted.format,unit:extracted.unit,total:extracted.total,
+        offset:extracted.offset,next_offset:extracted.next_offset,status:extracted.status,
+      })}];
+      for (const item of extracted.items) {
+        const {image_index,paragraph_index,text_paragraph_number,context,context_before,context_after,
+          filename,mimeType,status} = item;
+        content.push({type:'text',text:JSON.stringify({
+          image_index,paragraph_index,text_paragraph_number,context,context_before,context_after,
+          filename,mimeType,status,
+        })});
+        const image=extracted.images.find(value=>value.image_index===image_index);
+        if (image) content.push({type:'image',mimeType:image.mimeType,data:imageBase64(image.bytes)});
+      }
+      return withMcpContent(content);
     }],
   ['list_ncwu_notices','查看华水公开公告。source 可选 school 学校官网、academic 教务处、student 学生工作处、jianghuai 江淮校区。page 是官网页号。',
     {source:noticeSource,page:integer(1,10),keyword:string()},[],publicOperations.list_ncwu_notices],
@@ -296,6 +325,12 @@ export function createWorker(fetcher = fetch) {
     if (!signedIn) return rpcError(id,-32001,'Sign-in required');
     try {
       const data = await invoke(params?.name,params?.arguments ?? {},env,context);
+      const content=data?.[mcpContentKey];
+      if (content) {
+        const serialized=JSON.stringify(content);
+        if (serialized.length>4_500_000) throw new CampusError('图片结果过大，请缩小图片分页范围。');
+        return result({content});
+      }
       const text = JSON.stringify(data);
       if (text.length > 120000) throw new CampusError('查询结果过大，请缩小范围。');
       return result({content:[{type:'text',text}]});

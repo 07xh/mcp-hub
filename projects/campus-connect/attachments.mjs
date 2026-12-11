@@ -209,48 +209,237 @@ export async function readAttachmentBytes(response, file) {
 function decodeAttachmentName(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
-async function documentXml(data) {
+function zipDirectory(data) {
   const view = new DataView(data.buffer,data.byteOffset,data.byteLength);
   let trailer = data.length-22;
   const min = Math.max(0,data.length-65557);
   while (trailer>=min && !(view.getUint32(trailer,true)===0x06054b50 &&
       view.getUint16(trailer+20,true)===data.length-trailer-22)) trailer--;
-  if (trailer<min || view.getUint16(trailer+4,true) || view.getUint16(trailer+6,true)) attachmentFail('DOCX 压缩目录无效。');
-  const count = view.getUint16(trailer+10,true);
-  let at = view.getUint32(trailer+16,true);
-  for (let i=0;i<count;i++) {
-    if (at+46>trailer || view.getUint32(at,true)!==0x02014b50) break;
-    const nameLength=view.getUint16(at+28,true), extra=view.getUint16(at+30,true), comment=view.getUint16(at+32,true);
-    if (at+46+nameLength+extra+comment>trailer) break;
-    const name = new TextDecoder().decode(data.subarray(at+46,at+46+nameLength));
-    if (name==='word/document.xml') {
-      const method=view.getUint16(at+10,true), flags=view.getUint16(at+8,true);
-      const packed=view.getUint32(at+20,true), expanded=view.getUint32(at+24,true), local=view.getUint32(at+42,true);
-      if ((flags&1) || expanded>4*1024*1024 || local+30>at || view.getUint32(local,true)!==0x04034b50) break;
-      const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
-      if (start+packed>at || ![0,8].includes(method)) break;
-      const input=data.subarray(start,start+packed);
-      if (!method && packed===expanded) return new TextDecoder().decode(input);
-      if (method===8) {
-        const stream = new Blob([input]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-        const reader=stream.getReader(), decoder=new TextDecoder();
-        let result='', size=0;
-        try {
-          for (;;) {
-            const {done,value}=await reader.read();
-            if (done) break;
-            size+=value.length;
-            if (size>expanded) { await reader.cancel(); attachmentFail('DOCX 解压超过声明大小。'); }
-            result+=decoder.decode(value,{stream:true});
-          }
-          if (size===expanded) return result+decoder.decode();
-        } finally { reader.releaseLock(); }
-      }
-      break;
-    }
-    at+=46+nameLength+extra+comment;
+  if (trailer<min || view.getUint16(trailer+4,true)!==0 || view.getUint16(trailer+6,true)!==0) {
+    attachmentFail('DOCX 压缩目录无效。');
   }
-  attachmentFail('DOCX 正文不存在，或文件损坏、加密或超出解析限制。');
+  const diskCount=view.getUint16(trailer+8,true);
+  const count=view.getUint16(trailer+10,true);
+  const directorySize=view.getUint32(trailer+12,true);
+  const directoryOffset=view.getUint32(trailer+16,true);
+  if (diskCount!==count || count===0xffff || directorySize===0xffffffff ||
+      directoryOffset===0xffffffff || count>2048 ||
+      directoryOffset+directorySize>trailer) attachmentFail('DOCX 压缩目录超出解析限制。');
+  const entries=new Map();
+  let at=directoryOffset;
+  for (let i=0;i<count;i++) {
+    if (at+46>directoryOffset+directorySize || view.getUint32(at,true)!==0x02014b50) {
+      attachmentFail('DOCX 压缩目录条目无效。');
+    }
+    const nameLength=view.getUint16(at+28,true);
+    const extra=view.getUint16(at+30,true);
+    const comment=view.getUint16(at+32,true);
+    const end=at+46+nameLength+extra+comment;
+    if (end>directoryOffset+directorySize) attachmentFail('DOCX 压缩目录条目越界。');
+    const name=new TextDecoder().decode(data.subarray(at+46,at+46+nameLength));
+    if (!name || name.includes('\0') || name.startsWith('/') || name.includes('\\') || entries.has(name)) {
+      attachmentFail('DOCX 文件路径无效或重复。');
+    }
+    entries.set(name,{
+      flags:view.getUint16(at+8,true),
+      method:view.getUint16(at+10,true),
+      packed:view.getUint32(at+20,true),
+      expanded:view.getUint32(at+24,true),
+      local:view.getUint32(at+42,true),
+    });
+    at=end;
+  }
+  return {entries,centralOffset:directoryOffset};
+}
+async function zipEntry(data,directory,name,maxExpanded) {
+  const entry=directory.entries.get(name);
+  if (!entry) return null;
+  if ((entry.flags&1) || ![0,8].includes(entry.method)) attachmentFail('DOCX 内含加密或不支持的压缩条目。');
+  if (entry.expanded>maxExpanded) return {tooLarge:true,size:entry.expanded};
+  const view=new DataView(data.buffer,data.byteOffset,data.byteLength);
+  if (entry.local+30>directory.centralOffset || view.getUint32(entry.local,true)!==0x04034b50) {
+    attachmentFail('DOCX 本地文件头无效。');
+  }
+  const localNameLength=view.getUint16(entry.local+26,true);
+  const localExtraLength=view.getUint16(entry.local+28,true);
+  const localName=new TextDecoder().decode(data.subarray(entry.local+30,entry.local+30+localNameLength));
+  const start=entry.local+30+localNameLength+localExtraLength;
+  if (localName!==name || start+entry.packed>directory.centralOffset) attachmentFail('DOCX 文件数据越界。');
+  const input=data.subarray(start,start+entry.packed);
+  if (entry.method===0) {
+    if (entry.packed!==entry.expanded) attachmentFail('DOCX 存储条目长度不一致。');
+    return input.slice();
+  }
+  const stream=new Blob([input]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),chunks=[];
+  let size=0;
+  try {
+    for (;;) {
+      const {done,value}=await reader.read();
+      if (done) break;
+      size+=value.length;
+      if (size>maxExpanded || size>entry.expanded) {
+        await reader.cancel();
+        attachmentFail('DOCX 解压超过声明大小或安全限制。');
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  if (size!==entry.expanded) attachmentFail('DOCX 解压长度与压缩目录不一致。');
+  const output=new Uint8Array(size);
+  let offset=0;
+  for (const chunk of chunks) { output.set(chunk,offset); offset+=chunk.length; }
+  return output;
+}
+async function documentXml(data) {
+  const directory=zipDirectory(data);
+  const bytes=await zipEntry(data,directory,'word/document.xml',4*1024*1024);
+  if (!(bytes instanceof Uint8Array)) attachmentFail('DOCX 正文不存在或超过解析限制。');
+  try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
+  catch { attachmentFail('DOCX 正文编码无效。'); }
+}
+function xmlAttributes(tag) {
+  const attributes={};
+  for (const match of tag.matchAll(/([A-Za-z_][\w:.-]*)\s*=\s*(["'])(.*?)\2/g)) {
+    attributes[match[1]]=decode(match[3]);
+  }
+  return attributes;
+}
+function docxMediaPath(target) {
+  if (typeof target!=='string' || !target.trim() || target.startsWith('/') ||
+      /^[a-z][a-z\d+.-]*:/i.test(target) || target.includes('\0')) return null;
+  const parts=['word'];
+  for (const part of target.replace(/\\/g,'/').split('/')) {
+    if (!part || part==='.') continue;
+    if (part==='..') {
+      if (parts.length<=1) return null;
+      parts.pop();
+    } else {
+      if (part==='.' || part==='..' || part.includes('\0')) return null;
+      parts.push(part);
+    }
+  }
+  const path=parts.join('/');
+  return /^word\/media\/[^/]+$/i.test(path) ? path : null;
+}
+function imageMimeType(bytes) {
+  if (bytes.length>=8 && bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4e && bytes[3]===0x47 &&
+      bytes[4]===0x0d && bytes[5]===0x0a && bytes[6]===0x1a && bytes[7]===0x0a) return 'image/png';
+  if (bytes.length>=3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) return 'image/jpeg';
+  if (bytes.length>=6 && ['GIF87a','GIF89a'].includes(new TextDecoder().decode(bytes.subarray(0,6)))) return 'image/gif';
+  if (bytes.length>=12 && new TextDecoder().decode(bytes.subarray(0,4))==='RIFF' &&
+      new TextDecoder().decode(bytes.subarray(8,12))==='WEBP') return 'image/webp';
+  return null;
+}
+function docxImageOccurrences(xml) {
+  const paragraphs=[],stack=[];
+  const tokens=/<w:p(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>|<\/w:p\s*>|<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>|<(?:a:blip|v:imagedata)\b[^>]*>/g;
+  for (const token of xml.replace(/<!--[\s\S]*?-->/g,'').matchAll(tokens)) {
+    if (token[0].startsWith('</w:p')) {
+      if (!stack.length) attachmentFail('DOCX 段落结构无效。');
+      stack.pop();
+    } else if (token[0].startsWith('<w:p')) {
+      if (token[0].endsWith('/>')) continue;
+      const paragraph={index:paragraphs.length+1,textParts:[],relationshipIds:[]};
+      paragraphs.push(paragraph);
+      stack.push(paragraph);
+    } else if (token[1]!==undefined && stack.length) {
+      stack.at(-1).textParts.push(decode(token[1]));
+    } else if (token[2] && stack.length) {
+      stack.at(-1).textParts.push(token[2]==='tab'?'\t':'\n');
+    } else if (stack.length) {
+      const relId=token[0].match(/(?:r:embed|r:id)\s*=\s*(["'])(.*?)\1/);
+      if (relId) stack.at(-1).relationshipIds.push(decode(relId[2]));
+    }
+  }
+  if (stack.length) attachmentFail('DOCX 段落结构无效。');
+  let textParagraphNumber=0;
+  for (const paragraph of paragraphs) {
+    paragraph.text=paragraph.textParts.join('').trim();
+    delete paragraph.textParts;
+    paragraph.textParagraphNumber=paragraph.text?++textParagraphNumber:null;
+  }
+  const visible=paragraphs.filter(paragraph=>paragraph.text);
+  const occurrences=[];
+  for (const paragraph of paragraphs) {
+    for (const relationshipId of paragraph.relationshipIds) {
+      const before=[...visible].reverse().find(item=>item.index<paragraph.index)?.text ?? null;
+      const after=visible.find(item=>item.index>paragraph.index)?.text ?? null;
+      occurrences.push({
+        image_index:occurrences.length+1,
+        relationship_id:relationshipId,
+        paragraph_index:paragraph.index,
+        text_paragraph_number:paragraph.textParagraphNumber,
+        context:paragraph.text||null,
+        context_before:before,
+        context_after:after,
+      });
+    }
+  }
+  return occurrences;
+}
+export async function extractDocxImages(file,offset=0,limit=2) {
+  if (file?.format!=='docx' || !(file.bytes instanceof Uint8Array)) attachmentFail('图片提取仅支持 DOCX 附件。');
+  if (!Number.isInteger(offset) || offset<0 || offset>10000 ||
+      !Number.isInteger(limit) || limit<1 || limit>2) attachmentFail('图片分页参数无效。');
+  const directory=zipDirectory(file.bytes);
+  const documentBytes=await zipEntry(file.bytes,directory,'word/document.xml',4*1024*1024);
+  if (!(documentBytes instanceof Uint8Array)) attachmentFail('DOCX 正文不存在或超过解析限制。');
+  const relsBytes=await zipEntry(file.bytes,directory,'word/_rels/document.xml.rels',1024*1024);
+  let document,relationshipsXml='';
+  try {
+    document=new TextDecoder('utf-8',{fatal:true}).decode(documentBytes);
+    if (relsBytes instanceof Uint8Array) relationshipsXml=new TextDecoder('utf-8',{fatal:true}).decode(relsBytes);
+  } catch { attachmentFail('DOCX XML 编码无效。'); }
+  const relationships=new Map();
+  for (const match of relationshipsXml.matchAll(/<Relationship\b[^>]*\/?>/g)) {
+    const attributes=xmlAttributes(match[0]);
+    if (!attributes.Id || !/\/image$/i.test(attributes.Type??'')) continue;
+    relationships.set(attributes.Id,{
+      path:attributes.TargetMode==='External'?null:docxMediaPath(attributes.Target),
+      external:attributes.TargetMode==='External',
+    });
+  }
+  const occurrences=docxImageOccurrences(document);
+  const selected=occurrences.slice(offset,offset+limit);
+  const items=[],images=[];
+  const mediaCache=new Map();
+  let totalImageBytes=0;
+  for (const occurrence of selected) {
+    const relationship=relationships.get(occurrence.relationship_id);
+    let status='ok',filename=null,mimeType=null,bytes=null;
+    if (!relationship) status='missing_relationship';
+    else if (relationship.external || !relationship.path) status='external_or_outside_media';
+    else {
+      filename=relationship.path.split('/').at(-1);
+      const entry=directory.entries.get(relationship.path);
+      if (!entry) status='missing_media';
+      else if (entry.expanded>2*1024*1024) status='image_too_large';
+      else if (totalImageBytes+entry.expanded>3*1024*1024) status='response_size_limit';
+      else {
+        bytes=mediaCache.get(relationship.path);
+        if (!bytes) {
+          bytes=await zipEntry(file.bytes,directory,relationship.path,2*1024*1024);
+          if (!(bytes instanceof Uint8Array)) status='image_too_large';
+          else mediaCache.set(relationship.path,bytes);
+        }
+        if (bytes instanceof Uint8Array) {
+          mimeType=imageMimeType(bytes);
+          if (!mimeType) status='unsupported_image_format';
+          else {
+            totalImageBytes+=bytes.length;
+            images.push({...occurrence,filename,mimeType,bytes});
+          }
+        }
+      }
+    }
+    items.push({...occurrence,filename,mimeType,status});
+  }
+  return {
+    name:file.name,format:'docx',unit:'image',total:occurrences.length,offset,
+    items,next_offset:offset+limit<occurrences.length?offset+limit:null,
+    status:occurrences.length?'ok':'no_images',images,
+  };
 }
 export async function parseAttachment(file, offset, limit) {
   if (file.format==='docx') {

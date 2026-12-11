@@ -1,7 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {deflateRawSync} from 'node:zlib';
 import {createWorker} from './worker.mjs';
 import {Campus} from './upstream.mjs';
+
+
+function docxImageFixture() {
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7XcAAAAASUVORK5CYII=','base64');
+  const entries={
+    'word/document.xml':'<w:document xmlns:w="urn:w" xmlns:a="urn:a" xmlns:r="urn:r"><w:body>'+
+      '<w:p><w:r><w:t>运行结果截图</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r></w:p>'+
+      '</w:body></w:document>',
+    'word/_rels/document.xml.rels':'<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>',
+    'word/media/image1.png':png,
+  };
+  const local=[],central=[];
+  let localOffset=0;
+  for (const [name,value] of Object.entries(entries)) {
+    const filename=Buffer.from(name),raw=Buffer.from(value),packed=deflateRawSync(raw);
+    const header=Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50,0);header.writeUInt16LE(20,4);header.writeUInt16LE(8,8);
+    header.writeUInt32LE(packed.length,18);header.writeUInt32LE(raw.length,22);header.writeUInt16LE(filename.length,26);
+    local.push(header,filename,packed);
+    const centralHeader=Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50,0);centralHeader.writeUInt16LE(20,4);centralHeader.writeUInt16LE(20,6);
+    centralHeader.writeUInt16LE(8,10);centralHeader.writeUInt32LE(packed.length,20);centralHeader.writeUInt32LE(raw.length,24);
+    centralHeader.writeUInt16LE(filename.length,28);centralHeader.writeUInt32LE(localOffset,42);
+    central.push(centralHeader,filename);
+    localOffset+=header.length+filename.length+packed.length;
+  }
+  const centralBytes=Buffer.concat(central),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);
+  end.writeUInt32LE(centralBytes.length,12);end.writeUInt32LE(localOffset,16);
+  return Buffer.concat([...local,centralBytes,end]);
+}
 
 const session = 'MOCK-SESSION-SENTINEL';
 const workUrl = 'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/task?enc=MOCK-SIGNATURE%26part%3Da';
@@ -26,7 +58,7 @@ const pages = new Map([
     <li onclick="goTask(this);" data="${assignedUrl.replace('workId=42','workId=45')}"><p class="overHidden2 fl">显示已交内容的待批阅作业</p><p class="status fl">待批阅</p></li>
     ${Array.from({length:11},(_,i)=>`<li onclick="goTask(this);" data="${workUrl}"><p class="overHidden2 fl">更多作业 ${i+1}</p><p class="status fl">已完成</p></li>`).join('')}`],
   ['/mooc-ans/mooc2/work/eval-list','<h2 class="taskTitle">互评</h2><div class="dataHead"></div><div class="dataBody"><div class="dataBody_td">fixture-private-classmate</div></div>'],
-  ['/mooc-ans/mooc2/work/view','作业详情 模拟作业 题量：3 满分：100 作答时间：12-07 09:00 至 12-10 12:00 得分：0 分 <div class="stuAnswerContent"><a href="https://d0.cldisk.com/report.txt?sig=MOCK-SIGNATURE">报告.txt</a></div><div class="questionLi">成绩 99 分</div>'],
+  ['/mooc-ans/mooc2/work/view','作业详情 模拟作业 题量：3 满分：100 作答时间：12-07 09:00 至 12-10 12:00 得分：0 分 <div class="stuAnswerContent"><a href="https://d0.cldisk.com/report.txt?sig=MOCK-SIGNATURE">报告.txt</a><a href="https://d0.cldisk.com/report.docx?sig=MOCK-SIGNATURE">实验报告.docx</a></div><div class="questionLi">成绩 99 分</div>'],
   ['/exam-ans/exam/test/examcode/examlist','<tr class="dataTr"><td>1</td><td>模拟考试</td><td>12-10</td><td>90</td><td>未考</td><td></td><td></td><td>线上</td><td></td></tr>'],
   ['/mooc2-ans/mycourse/studentcourse','已完成任务点: <span>1</span>/2<div class="chapter_item" title="模拟小节"><span class="catalog_sbar">1.1</span><span class="catalog_points_yi">1</span></li>'],
   ['/mooc2-ans/coursedata/stu-datalist',`<dt onclick="toOpen('模拟讲义','pdf',4,'','','',0,0,'','MOCK-SIGNATURE'">`],
@@ -55,6 +87,10 @@ const worker = createWorker(async function (target,init) {
     fileReads++;
     assert.equal(init.headers.has('cookie'),false);
     assert.equal(init.headers.get('referer'),'https://mooc1.chaoxing.com/');
+    if (url.pathname==='/report.docx') return new Response(docxImageFixture(),{headers:{
+      'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'content-disposition':'attachment; filename="实验报告.docx"'
+    }});
     if (url.pathname==='/download/fixture-embedded') return new Response('列一,列二\n一,二');
     return new Response('fixture attachment');
   }
@@ -105,7 +141,7 @@ const rpc = (method,params,authorized=true,values=env) => worker.fetch(new Reque
 test('MCP discovery and strict read-only allowlist',async () => {
   assert.deepEqual((await rpc('server/discover')).result.supportedVersions,['2026-07-28']);
   const tools = (await rpc('tools/list')).result.tools;
-  assert.equal(tools.length,24);
+  assert.equal(tools.length,25);
   assert.ok(tools.every(t=>t.annotations.readOnlyHint));
   assert.equal((await rpc('tools/call',{name:'login'})).result.isError,true);
   assert.equal((await rpc('tools/call',{name:'list_courses'},false)).error.code,-32001);
@@ -171,6 +207,27 @@ test('peer links are scoped to the listed course and never return classmates’ 
   assert.match(invalid.content[0].text,/与当前课程不匹配/);
 });
 
+test('returns DOCX images as MCP image content blocks with paragraph context',async()=>{
+  const listed=(await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:1}})).result;
+  assert.equal(listed.isError,undefined,listed.content[0].text);
+  const file=JSON.parse(listed.content[0].text).items.find(item=>item.name==='实验报告.docx');
+  assert.ok(file,'synthetic DOCX attachment should be listed');
+  const result=(await rpc('tools/call',{name:'get_homework_attachment_images',arguments:{
+    course,index:1,attachment_id:file.attachment_id,offset:0,limit:2
+  }})).result;
+  assert.equal(result.isError,undefined,result.content?.[0]?.text);
+  assert.equal(result.content[0].type,'text');
+  const summary=JSON.parse(result.content[0].text);
+  assert.equal(summary.total,1);
+  assert.equal(summary.next_offset,null);
+  assert.equal(result.content[1].type,'text');
+  const metadata=JSON.parse(result.content[1].text);
+  assert.equal(metadata.paragraph_index,1);
+  assert.equal(metadata.context,'运行结果截图');
+  assert.equal(result.content[2].type,'image');
+  assert.equal(result.content[2].mimeType,'image/png');
+  assert.ok(Buffer.from(result.content[2].data,'base64').subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+});
 test('authenticated attachment listing and download keep upstream signatures server-side',async () => {
   const listed = (await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:1}})).result;
   assert.equal(listed.isError,undefined,listed.content[0].text);

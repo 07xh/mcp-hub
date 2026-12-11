@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deflateRawSync} from 'node:zlib';
-import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
+import {findHomeworkAttachments, parseAttachment,extractDocxImages,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
 
 function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r></w:p><w:p><w:r><w:t>第二段</w:t></w:r></w:p>') {
   const file=Buffer.from('word/document.xml');
@@ -27,6 +27,57 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   end.writeUInt32LE(local.length+file.length+packed.length,16);
   return new Uint8Array(Buffer.concat([local,file,packed,central,file,end]));
 }
+
+function zipFixture(entries) {
+  const localParts=[],centralParts=[];
+  let localOffset=0;
+  for (const [name,value] of Object.entries(entries)) {
+    const filename=Buffer.from(name);
+    const raw=Buffer.from(value);
+    const packed=deflateRawSync(raw);
+    const local=Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50,0);
+    local.writeUInt16LE(20,4);
+    local.writeUInt16LE(8,8);
+    local.writeUInt32LE(packed.length,18);
+    local.writeUInt32LE(raw.length,22);
+    local.writeUInt16LE(filename.length,26);
+    localParts.push(local,filename,packed);
+    const central=Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50,0);
+    central.writeUInt16LE(20,4);
+    central.writeUInt16LE(20,6);
+    central.writeUInt16LE(8,10);
+    central.writeUInt32LE(packed.length,20);
+    central.writeUInt32LE(raw.length,24);
+    central.writeUInt16LE(filename.length,28);
+    central.writeUInt32LE(localOffset,42);
+    centralParts.push(central,filename);
+    localOffset+=local.length+filename.length+packed.length;
+  }
+  const centralBytes=Buffer.concat(centralParts);
+  const end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0);
+  end.writeUInt16LE(Object.keys(entries).length,8);
+  end.writeUInt16LE(Object.keys(entries).length,10);
+  end.writeUInt32LE(centralBytes.length,12);
+  end.writeUInt32LE(localOffset,16);
+  return new Uint8Array(Buffer.concat([...localParts,centralBytes,end]));
+}
+function docxImageFixture() {
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7XcAAAAASUVORK5CYII=','base64');
+  const document='<w:document xmlns:w="urn:w" xmlns:a="urn:a" xmlns:r="urn:r"><w:body>'+
+    '<w:p><w:r><w:t>实验六：函数</w:t></w:r></w:p>'+
+    '<w:p><w:r><w:t>运行结果截图</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r></w:p>'+
+    '</w:body></w:document>';
+  const rels='<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>';
+  return {bytes:zipFixture({
+    'word/document.xml':document,
+    'word/_rels/document.xml.rels':rels,
+    'word/media/image1.png':png,
+  }),png};
+}
+
 function pdfFixture() {
   const drawing='BT /F1 16 Tf 24 80 Td (Campus PDF sample) Tj ET';
   const objects=[
@@ -52,6 +103,40 @@ test('attachment discovery is scoped to visible question or student answer conte
     '<a href="/mooc-ans/mooc2/work/submit">submit.pdf</a></div>';
   const files=findHomeworkAttachments(html,'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view');
   assert.deepEqual(files.map(file=>file.name),['report.pdf']);
+});
+test('extracts DOCX embedded images as safe media with paragraph context',async()=>{
+  const fixture=docxImageFixture();
+  const file=await readAttachmentBytes(new Response(fixture.bytes),{name:'实验六.docx'});
+  const result=await extractDocxImages(file,0,2);
+  assert.equal(result.status,'ok');
+  assert.equal(result.total,1);
+  assert.equal(result.next_offset,null);
+  assert.equal(result.items[0].paragraph_index,2);
+  assert.equal(result.items[0].text_paragraph_number,2);
+  assert.equal(result.items[0].context,'运行结果截图');
+  assert.equal(result.items[0].status,'ok');
+  assert.equal(result.images[0].mimeType,'image/png');
+  assert.deepEqual(result.images[0].bytes,fixture.png);
+});
+test('does not fetch external DOCX image relationships or expose SVG as an image block',async()=>{
+  const fixture=docxImageFixture();
+  const xml='<w:document xmlns:w="urn:w" xmlns:a="urn:a" xmlns:r="urn:r"><w:body>'+
+    '<w:p><w:r><w:t>外部图片</w:t></w:r><a:blip r:embed="rIdExternal"/></w:p>'+
+    '<w:p><w:r><w:t>SVG 图片</w:t></w:r><a:blip r:embed="rIdSvg"/></w:p>'+
+    '</w:body></w:document>';
+  const rels='<Relationships>'+
+    '<Relationship Id="rIdExternal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.invalid/image.png" TargetMode="External"/>'+
+    '<Relationship Id="rIdSvg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image.svg"/>'+
+    '</Relationships>';
+  const bytes=zipFixture({
+    'word/document.xml':xml,
+    'word/_rels/document.xml.rels':rels,
+    'word/media/image.svg':'<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'安全边界.docx'});
+  const result=await extractDocxImages(file,0,2);
+  assert.deepEqual(result.items.map(item=>item.status),['external_or_outside_media','unsupported_image_format']);
+  assert.equal(result.images.length,0);
 });
 test('decodes real ZIP and PDF bytes and paginates text',async()=>{
   const docx=await readAttachmentBytes(new Response(docxFixture()),{name:'报告.docx'});
