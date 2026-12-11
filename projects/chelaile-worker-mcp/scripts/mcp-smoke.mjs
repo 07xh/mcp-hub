@@ -8,7 +8,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 const root = fileURLToPath(new URL("..", import.meta.url));
 const wrangler = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
 const port = Number(process.env.MCP_SMOKE_PORT ?? 8791);
-const baseUrl = \`http://localhost:\${port}\`;
+const baseUrl = `http://localhost:${port}`;
 const token = "local-smoke-only-secret-never-use-in-production-2026";
 const live = process.argv.includes("--live");
 let logs = "";
@@ -142,7 +142,7 @@ async function main() {
     "--port",
     String(port),
     "--var",
-    \`MCP_ACCESS_TOKEN:\${token}\`,
+    `MCP_ACCESS_TOKEN:${token}`,
   ], {
     cwd: root,
     env: { ...process.env, CI: "1" },
@@ -183,7 +183,7 @@ async function main() {
       { versionNegotiation: { mode: "auto" } },
     );
     const transport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
-      requestInit: { headers: { Authorization: \`Bearer \${token}\` } },
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
     });
     await client.connect(transport);
 
@@ -203,7 +203,7 @@ async function main() {
       "bus_get_timetable",
       "bus_refresh_lines",
     ];
-    for (const name of expected) assert.ok(names.has(name), \`tools/list is missing \${name}\`);
+    for (const name of expected) assert.ok(names.has(name), `tools/list is missing ${name}`);
     assert.equal(listed.tools.length, expected.length, "unexpected tool count");
     assert.ok(listed.tools.every((tool) => tool.annotations?.readOnlyHint === true),
       "every exposed tool must be marked read-only");
