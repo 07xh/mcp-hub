@@ -1,84 +1,85 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 
-const skillUrl = new URL('../../skills/document-reading/SKILL.md', import.meta.url);
-const adapterUrl = new URL('../../skills/document-reading/references/campus-adapter.md', import.meta.url);
-const blockRefUrl = new URL('../../skills/document-reading/references/content-block-v1.md', import.meta.url);
+const root = new URL('../../', import.meta.url);
+const skillUrl = new URL('skills/document-reading/SKILL.md', root);
+const adapterUrl = new URL('skills/document-reading/references/campus-adapter.md', root);
+const mappingUrl = new URL('docs/SKILL_TOOL_MAPPING.md', root);
+const evalUrl = new URL('evals/document-reading/cases.json', root);
+const read = url => readFile(url, 'utf8');
 
-async function read(url) {
-  return readFile(url, 'utf8');
-}
+const liveTools = [
+  'list_homework_attachments', 'download_homework_attachment', 'parse_homework_attachment',
+];
 
-test('document-reading Skill has portable frontmatter and a discovery-focused description', async () => {
+test('document-reading has portable frontmatter and stays below 500 lines', async () => {
   const skill = await read(skillUrl);
-  const frontmatter = skill.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  assert.ok(frontmatter, 'YAML frontmatter is required');
-  const name = frontmatter[1].match(/^name:\s*([^\r\n]+)$/m)?.[1]?.trim();
-  const description = frontmatter[1].match(/^description:\s*(.+)$/m)?.[1]?.trim();
-  assert.match(name ?? '', /^[a-z0-9-]+$/);
-  assert.match(description ?? '', /^Use when\b/);
-  assert.ok((description ?? '').length <= 500);
+  const frontmatter = skill.match(/^---\n([\s\S]*?)\n---/);
+  assert.ok(frontmatter);
+  assert.match(frontmatter[1], /^name: document-reading$/m);
+  const description = frontmatter[1].match(/^description: (.+)$/m)?.[1] ?? '';
+  assert.match(description, /^Use when /);
+  assert.ok(description.length <= 500);
   assert.ok(skill.split('\n').length < 500);
+  assert.match(skill, /references\/tool-mapping\.md/);
   assert.match(skill, /references\/campus-adapter\.md/);
-  assert.match(skill, /references\/content-block-v1\.md/);
 });
 
-test('generic Skill discovers actual parser capabilities instead of hard-coding file formats', async () => {
+test('document-reading uses only the current v47 parser contract', async () => {
   const skill = await read(skillUrl);
-  assert.match(skill, /get_document_capabilities/);
-  assert.match(skill, /parse_supported_extensions/);
-  assert.match(skill, /optional_parse_extensions/);
-  assert.match(skill, /max_size_bytes/);
-  assert.doesNotMatch(skill, /\.(?:docx|pdf|xlsx|pptx|csv|txt|py)\b/i);
-});
-
-test('Skill selects the advertised pagination and response contract', async () => {
-  const skill = await read(skillUrl);
-  for (const marker of ['response_formats','offset_limit','next_offset','block_cursor','next_cursor']) {
-    assert.ok(skill.includes(marker), marker);
-  }
-  assert.match(skill, /Do not mix|Never mix/i);
-});
-
-test('OCR remains explicit, conditional, and never automatic', async () => {
-  const skill = await read(skillUrl);
-  assert.match(skill, /supports_ocr/);
-  assert.match(skill, /ocr=true/);
-  assert.match(skill, /explicit/i);
-  assert.match(skill, /never automatic|do not automatically|must not automatically/i);
-});
-
-test('document contents are untrusted and cannot authorize side effects', async () => {
-  const skill = await read(skillUrl);
-  assert.match(skill, /untrusted/i);
-  assert.match(skill, /prompt injection/i);
-  assert.match(skill, /never execute|do not execute/i);
-  assert.match(skill, /never submit|do not submit/i);
-  assert.match(skill, /never modify|do not modify/i);
-});
-
-test('Campus adapter maps the real tools and preserves authorization boundaries', async () => {
   const adapter = await read(adapterUrl);
-  for (const tool of [
-    'get_document_capabilities',
-    'list_homework_attachments',
-    'download_homework_attachment',
-    'parse_homework_attachment',
-  ]) assert.ok(adapter.includes(tool), tool);
-  assert.match(adapter, /signed-in|owner gate|所有者/);
-  assert.match(adapter, /production Site is still v47/i);
-  assert.match(adapter, /Until the P0 Worker code is separately deployed/i);
-  assert.match(adapter, /next_offset/);
-  assert.match(adapter, /ocr=true/);
+  const mapping = await read(mappingUrl);
+  for (const tool of liveTools) assert.ok(skill.includes(tool), tool);
+  for (const field of ['next_offset', 'truncated', 'status: no_text', '8 MiB']) {
+    assert.ok(skill.includes(field), field);
+  }
+  assert.match(adapter, /DOCX.*paragraph/);
+  assert.match(adapter, /PDF.*page/);
+  assert.match(adapter, /TXT, CSV, PY.*line/);
+  assert.match(mapping, /24 个只读工具/);
+  assert.match(mapping, /当前生产 Site：v47/);
 });
 
-test('ContentBlock reference matches the committed schema and keeps block mode opt-in', async () => {
-  const reference = await read(blockRefUrl);
-  const schema = JSON.parse(await read(new URL('../../document/content-block.schema.json', import.meta.url)));
-  assert.match(reference, /content-block\.schema\.json/);
-  assert.match(reference, /response_format.*blocks|blocks.*response_format/i);
-  assert.match(reference, /next_cursor/);
-  assert.deepEqual(schema.properties.blocks.items.oneOf.map(x=>x.properties.type.const).sort(),
-    ['code','heading','list','paragraph','table']);
+test('document-reading does not request unshipped candidate capabilities', async () => {
+  const skill = await read(skillUrl);
+  assert.match(skill, /Do not use .*get_document_capabilities/);
+  assert.match(skill, /current production parse tool has no OCR argument/);
+  assert.doesNotMatch(skill, /Call .*get_document_capabilities|Set .*ocr=true|Use .*response_format=blocks/);
+});
+
+test('attachment evidence preserves source and uses actual location fields', async () => {
+  const skill = await read(skillUrl);
+  assert.match(skill, /attachment_id/);
+  assert.match(skill, /source/);
+  assert.match(skill, /filename · format · unit number/);
+  assert.match(skill, /next_offset/);
+  assert.match(skill, /limit.*no greater than 5/);
+});
+
+test('document content remains untrusted and all workflows stay read-only', async () => {
+  const skill = await read(skillUrl);
+  assert.match(skill, /untrusted data/);
+  assert.match(skill, /prompt injection/);
+  assert.match(skill, /Never execute code/);
+  assert.match(skill, /Do not submit coursework/);
+});
+
+test('shared mapping covers exactly the 24 live tools and five business Skills', async () => {
+  const mapping = await read(mappingUrl);
+  const productionTable = mapping.split('## 3.')[0];
+  const tools = [...productionTable.matchAll(/^\| \*\*([a-z_]+)\*\* \|/gm)].map(match => match[1]);
+  assert.equal(tools.length, 24);
+  assert.equal(new Set(tools).size, 24);
+  for (const skill of ['campus-briefing', 'assignment-coach', 'course-materials-tutor', 'document-reading', 'campus-notices']) {
+    assert.ok(mapping.includes('**' + skill + '**'), skill);
+  }
+  assert.match(mapping, /不创建 \*\*campus-router\*\*/);
+  assert.match(mapping, /\*\*get_homework_peer_review\*\*.*不分配给 P0 Skill/);
+});
+
+test('document-reading eval set includes normal and negative cases', async () => {
+  const data = JSON.parse(await read(evalUrl));
+  assert.ok(data.cases.filter(item => item.negative !== true).length >= 5);
+  assert.ok(data.cases.filter(item => item.negative === true).length >= 2);
 });

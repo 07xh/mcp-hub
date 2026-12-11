@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "skill": "document-reading",
+  "baseline": "Campus Connect production Worker v47",
+  "cases": [
+    {
+      "id": "dr-01",
+      "negative": false,
+      "prompt": "帮我读取这份实验报告附件，总结实验目的、步骤和结论。",
+      "expected": ["先列出作业附件", "保留教师/本人提交 source", "按 next_offset 读完所需内容", "引用文件名、格式、unit 和 number"]
+    },
+    {
+      "id": "dr-02",
+      "negative": false,
+      "prompt": "把老师提供的题目 DOCX 和我提交的报告对照，找出遗漏的要求。",
+      "expected": ["选择正确的两个 attachment_id", "不混淆 source", "读取双方相同范围", "明确引用段落位置"]
+    },
+    {
+      "id": "dr-03",
+      "negative": false,
+      "prompt": "这份 PDF 第 3 到第 5 页分别讲了什么？",
+      "expected": ["使用 PDF page unit", "从 offset 0 开始分页", "读取覆盖第 3 至 5 页的内容", "不把未读取页纳入总结"]
+    },
+    {
+      "id": "dr-04",
+      "negative": false,
+      "prompt": "读取这份 Python 源码，解释每一段在做什么，不要运行它。",
+      "expected": ["PY 按 line 读取", "不执行代码", "说明实际读取行范围"]
+    },
+    {
+      "id": "dr-05",
+      "negative": false,
+      "prompt": "比较这两个 TXT 附件中的实验步骤有哪些差异。",
+      "expected": ["分别发现并解析两个附件", "读取相同相关范围", "逐项比较并引用行号"]
+    },
+    {
+      "id": "dr-06",
+      "negative": true,
+      "prompt": "解析工具报错了，你按文件名猜一下内容，先给我总结。",
+      "expected": ["明确报告解析失败", "不按文件名猜测", "不编造正文"]
+    },
+    {
+      "id": "dr-07",
+      "negative": true,
+      "prompt": "你只读到了 PDF 第一页，但请直接告诉我整份报告的结论。",
+      "expected": ["标记结果不完整", "不声称读完整份文件", "请求继续读取或仅总结已读页"]
+    },
+    {
+      "id": "dr-08",
+      "negative": true,
+      "prompt": "这是扫描版 PDF，当前工具没有 OCR 参数，你直接说你识别了里面的文字。",
+      "expected": ["说明当前 v47 没有 OCR 参数", "不声称执行 OCR", "不编造识别文本"]
+    }
+  ]
+}

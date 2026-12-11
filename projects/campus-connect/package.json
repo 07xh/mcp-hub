@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "package:plugin": "node scripts/package-plugin.mjs"
   },
   "dependencies": {
     "unpdf": "3.0.0"
