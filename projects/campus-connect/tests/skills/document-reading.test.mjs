@@ -84,3 +84,33 @@ test('document-reading eval set includes normal and negative cases', async () =>
   assert.ok(data.cases.filter(item => item.negative !== true).length >= 5);
   assert.ok(data.cases.filter(item => item.negative === true).length >= 2);
 });
+
+
+test('document-reading separates text parsing from visual verification and gates image calls by live schema', async () => {
+  const skill = await read(skillUrl);
+  const adapter = await read(adapterUrl);
+  for (const field of [
+    'text_parsed', 'visual_verified', 'visual_status', 'embedded_images',
+    'include_images', 'image_offset', 'image_limit', 'image_numbers',
+    'block_number', 'paragraph_number',
+  ]) assert.ok(skill.includes(field), field);
+  assert.match(skill, /native MCP image/);
+  assert.match(skill, /visually inspect/);
+  assert.match(skill, /only when.*include_images/s);
+  assert.match(skill, /not claim.*visual_verified/s);
+  assert.match(adapter, /current production.*does not expose.*include_images/s);
+  assert.match(adapter, /image_limit.*3/);
+  assert.match(adapter, /next_offset/);
+  assert.match(adapter, /block_number/);
+  assert.match(adapter, /paragraph_number/);
+  assert.match(adapter, /table.*row/s);
+});
+
+test('document-reading evals cover successful, unavailable, and incomplete visual verification', async () => {
+  const data = JSON.parse(await read(evalUrl));
+  const imageCases = data.cases.filter(item => /^dr-(09|10|11)$/.test(item.id));
+  assert.equal(imageCases.length, 3);
+  assert.ok(imageCases.some(item => item.negative !== true));
+  assert.ok(imageCases.some(item => item.negative === true));
+  assert.ok(imageCases.every(item => item.expected.some(value => /visual_verified|视觉核验/.test(value))));
+});
