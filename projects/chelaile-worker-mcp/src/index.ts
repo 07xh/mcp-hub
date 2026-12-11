@@ -36,12 +36,17 @@ function assertCoordinatePair(lat?: string, lng?: string): void {
 const atTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM in Beijing time");
 
 function ok(data: unknown) {
-  const structuredContent =
+  const payload =
     data && typeof data === "object" && !Array.isArray(data)
       ? data as Record<string, unknown>
       : { data };
+  const structuredContent = {
+    ...payload,
+    source: "chelaile",
+    retrievedAt: new Date().toISOString(),
+  };
   return {
-    content: [{ type: "text" as const, text: JSON.stringify(data) }],
+    content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }],
     structuredContent,
   };
 }
