@@ -310,7 +310,7 @@ function createServer() {
             return fields.length === 4 &&
               fields[0].trim().length > 0 &&
               fields[1].trim().length > 0 &&
-              /^\d+$/.test(fields[3].trim());
+              /^[1-9]\d*$/.test(fields[3].trim());
           });
         }, "Expected at most 10 lineId,stopId,nextId,targetOrder groups"),
       },
