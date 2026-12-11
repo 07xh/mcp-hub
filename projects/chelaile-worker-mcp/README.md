@@ -36,7 +36,7 @@ The adapter intentionally omits IP-based location and reverse-geocoding tools: a
 ## Architecture and security
 
 - `agents/mcp/server` `createMcpHandler` builds a fresh MCP SDK v2 server per request; no Durable Object or per-session state is needed.
-- `MCP_ACCESS_TOKEN` is mandatory for `/mcp`. Only an `Authorization: Bearer ...` header is accepted; query-string credentials are rejected.
+- `MCP_ACCESS_TOKEN` is mandatory and must be at least 32 characters for `/mcp`. Only an `Authorization: Bearer ...` header is accepted; query-string credentials are rejected.
 - `/health` is a public, no-store health endpoint and does not expose upstream data.
 - CORS is disabled for the MCP handler. Do not add wildcard browser access.
 - No Cookie, user account, location history, or write operation is used.
