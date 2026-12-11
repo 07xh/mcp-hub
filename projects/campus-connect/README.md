@@ -11,21 +11,35 @@
 
 私有待交作业接口支持 `course_limit`（1–4），与 MCP 一致；省略时仍每页查最多 4 门课。
 
-## Skill 与 MCP 交付
+## Skill 与 MCP 双线交付
 
-- **MCP**：`npm run test:mcp`、`npm run build`。Worker 负责认证、只读工具和来源数据，不依赖 Skill 或模型。
-- **Skill**：`npm run test:skills`、`npm run package:plugin`。独立指令包包含校园简报、作业辅导、附件阅读、课程资料、校园公告，不包含 Worker 或凭据，不会新增服务能力。
-- [共享映射](docs/SKILL_TOOL_MAPPING.md)记录已支持的能力。回归用实际 MCP `tools/list` 核对工具名和只读约束；客户端以其显示的实时工具为准。独立打包成功不表示已经安装。
+MCP 与 Skill 分开维护，Skill 不会增加 Worker 的服务能力，也不会越过 MCP 的权限边界。
+
+| Skill | 负责的任务 | 明确不负责 |
+|---|---|---|
+| `campus-briefing` | 本人课表、待交作业、截止时间、考试、进度 | 解题、附件正文、学校公告正文 |
+| `assignment-coach` | 本人作业题目、答案、成绩、教师评语、错题；本人互评状态 | 代交作业、修改成绩、给同学评分 |
+| `course-materials-tutor` | 课程资料名称、目录、章节、任务点 | 通用资料正文、课程视频播放、进度写入 |
+| `document-reading` | 教师/本人作业附件读取、比较、图文证据 | 通用课程资料查找、提交/编辑文件 |
+| `campus-notices` | 学习通通知、华水官网公告、校历 | 本人课表和作业待办 |
+
+- **MCP 测试与构建**：`npm run test:mcp`、`npm run build`。Worker 负责身份、只读工具和来源数据，不依赖 Skill 或模型。
+- **Skill 测试**：`npm run test:skills`。检查五项 Skill 的边界、工具引用、分页/失败规则和正反向评测案例。评测 JSON 是场景规格，不代表已完成模型端到端触发测试。
+- **Claude Skill 包**：`npm run package:plugin`。输出包含五项 Skill、共享工具映射、共享路由说明、附件适配器、README 和 MIT 许可证；打包时拒绝符号链接、越界路径和疑似密钥。
+- 公开仓库的 Claude 包不包含 Worker、凭据或私有 ChatGPT Site App 绑定。ChatGPT App-backed 插件保留私有 App 绑定并单独发布；两端复用相同的五份 `SKILL.md` 和参考文件。
+- [共享工具映射](docs/SKILL_TOOL_MAPPING.md)是 canonical MCP 契约；[Skill 路由矩阵](docs/SKILL_ROUTING.md)解决复合请求的主/协作 Skill 选择。**不创建 campus-router**。
+- [评测案例说明](evals/README.md)明确区分静态契约测试和真实客户端触发验收。独立打包成功不等于已经安装或通过客户端运行验收。
 
 ## 作业题面与查询提速
 
-- `list_pending_homework` 跨课程汇总明确未交的作业。每页最多 4 门课，每门最多返回 12 份；发现截断或失败时保留范围提示。可选查询前 8 份的截止时间，并区分没有可见日期、读取失败、限流和未查。私有站首页的「待交作业」可直接按课程组翻页，无需等待聊天插件的目录刷新。
-
+- `list_pending_homework` 跨课程汇总明确未交的作业。每页最多 4 门课，每门最多返回 12 份；发现截断或失败时保留范围提示。可选查询前 8 份的截止时间，并区分没有可见日期、读取失败、限流和未查。
 - 未交作业可以通过 `list_homework_questions` 读取学校页面实际展示的教师题干、选项、分值及题型。不会作答、提交、返回草稿或读取未公布答案；读取不完整时会明确标注。
 - 同一登录会话连续查询时，短暂复用课程及作业入口信息，作业列表、状态、题目和选项仍实时读取。显式调用 `list_courses` 仍从学习通刷新课程。
 - [测速与回归验收](docs/PERFORMANCE.md) 将线上计时、模拟请求计数和示意图区分开来。
 
 ![校园通作业题面效果示意，使用模拟数据](docs/media/campus-assignment-demo.svg)
+
+## 部署边界
 
 部署目标为 ChatGPT Sites 的 Cloudflare Worker。Sites 原生部署产物为 JavaScript ES 模块，无法直接启动上游 Python 3.10+、requests、PyCryptodome 与 FastMCP 的进程。保留原始 HTTP 客户端及 MIT 许可证作为移植来源，Worker 不加载 Python 文件。若使用原版客户端，需单独的受支持 Python 进程和 HTTPS 托管，并为私有 Site 与该服务建立鉴权；本站采用原生 Worker，无需额外服务器。
 
@@ -37,11 +51,11 @@
 
 上游为 [DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)，由 Wu Jiale 以 MIT 许可证发布。见 LICENSE。
 
+## 附件解析说明
 
-作业附件工具在学习通已授权的作业页面读取教师题目附件和本人提交附件。对于未提交作业，只读取教师题目区。先调用 `list_homework_attachments`。当 `downloadable` 为 true 时，使用返回的附件 ID 调用 `download_homework_attachment` 或 `parse_homework_attachment`。生成下载链接时只验证访问入口，`size_bytes` 为 `null`，点击后才获取文件并校验。文件上限 8 MiB。RC1 候选增加 DOCX 段落/表格行、XLSX 工作表行、PPTX 幻灯片文字/表格和更完整的 CSV 记录解析；保留 PDF 文本层、TXT/PY 分页。图片和扫描版 PDF 若没有足够文本层，会返回 `ocr_required` 标记；MCP 不调用模型，也不需要配置 AI binding。DOCX 可通过 `include_images=true` 分页返回正文内嵌图片的原生 MCP image 内容；默认只返回图片元数据。
+作业附件工具在学习通已授权的作业页面读取教师题目附件和本人提交附件。对于未提交作业，只读取教师题目区。先调用 `list_homework_attachments`。当 `downloadable` 为 true 时，使用返回的附件 ID 调用 `parse_homework_attachment`。只有用户明确需要原文件/下载链接时才调用 `download_homework_attachment`。文件上限 8 MiB。DOCX 按段落/表格块读取，XLSX 按工作表行、PPTX 按幻灯片读取，CSV 按记录读取，PDF 按文本页读取，TXT/PY 按行读取。DOCX 正文图片可通过当前 live schema 的可选图片参数分页返回原生 MCP image 内容；没有原生图片内容时不得宣称完成视觉核验。扫描版 PDF 和独立图片可能返回 `ocr_required`；MCP 不调用模型或 OCR。
 
 `list_homework` 开启 `include_deadlines` 后每页最多 8 条。请使用返回的 `next_offset` 翻页。遇到跳转较多或上游错误的单条作业时可使用 `get_homework_detail` 单独查询。作业详情的 `score` 为数值或 `null`。
-
 
 ## 文档解析升级 RC1（历史记录）
 
@@ -52,7 +66,6 @@
 - 8 MiB 原始附件限制不变；ZIP 解压边界、CRC32、路径和 XML 实体校验见 [DOC-PARSING-UPGRADE.md](DOC-PARSING-UPGRADE.md)。
 
 **RC1 当时的 CI：** Node 24 下真实依赖安装、59 项测试和 Worker 构建均通过；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收；DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。
-
 
 ## 本地真实 PDF 冒烟验收（RC1）
 
