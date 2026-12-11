@@ -1,6 +1,6 @@
 # 校园通 v47 生产状态记录
 
-更新日期：2026-12-10
+更新日期：2026-12-11
 
 ## 当前生产版本
 
@@ -50,3 +50,13 @@
 ## 安全与隐私边界
 
 公开 Hub 仅记录版本、能力和可公开的验证摘要。所有者白名单、附件权限检查和学习通会话仍由私有 Site 管理。不得向公开仓库提交私有 Site 地址、Hosting 项目标识、`ALLOWED_USER_IDS` 的实际值、Cookie、令牌、课程个人记录或完整私有源码。
+
+
+## 文档解析升级 RC1 候选状态（2026-12-11）
+
+- 候选分支：`feat/campus-v47-doc-parsing-rc1`，Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)。
+- Node 24 锁定依赖 CI：66/66 测试通过，Worker 构建通过；Registry 校验通过。
+- 新增通用 `document-reading` Skill 与 Campus Connect 适配 Skill；六项 Skill 契约回归测试已纳入 Worker 测试套件。
+- DOCX 图片通过合成夹具验证原生 MCP image content block、段落/表格行关联、分页和重复媒体位置；真实 DOCX 样本仅在本地检查 OOXML 结构，未上传。
+- 真实 PDF Worker 差分仍未完成。当前生产连接的 `parse_homework_attachment` 仍只接受原有文本分页参数，不暴露 `include_images`、`image_offset`、`image_limit`。
+- 本候选尚未合并、未部署到原私有 Site。不得将 66 项 CI 通过表述为生产图片识别通过。
