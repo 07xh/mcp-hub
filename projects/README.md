@@ -13,4 +13,4 @@
 
 - **B站学习助手 Site MCP v8**：[查看 Worker 源码归档](bilibili-study-site/README.md)。生产部署与独立的 [Python MCP 仓库](https://github.com/07xh/bilibili-study-mcp) 见[状态与验收记录](../docs/bilibili-study-mcp-status.md)。
 
-- **车来了实时公交 MCP Worker v0.1.0（候选）**：[查看源码与验收门禁](chelaile-worker-mcp/README.md)。基于 Justintunsday 的 MIT Worker 兼容业务层，移植 KamijoToma 的末班车时刻表修复；当前仅有源码与回归测试，尚未部署或验证信阳/罗山/邓州实时覆盖。
+- **车来了实时公交 MCP Worker v0.1.0（候选）**：[查看源码与验收记录](chelaile-worker-mcp/README.md)。MCP 客户端初始化、12 项工具发现、Bearer 鉴权、14 项单测、live upstream smoke 和 Wrangler 构建通过；邓州火车站部分线路可用，信阳/罗山附近查询无可信距离，已加 `proximityVerified` 警告。未部署、未接入生产 12306 Site。
