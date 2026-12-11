@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-12-10"
+updated_at: "2026-12-11"
 secrets_stored_here: false
 
 items:
@@ -29,6 +29,15 @@ items:
     production_status: "deployed"
     status_document: "docs/bilibili-study-mcp-status.md"
     summary: "已部署 v8 Worker 源码归档，源提交 c9dba0f。生产 Hosting 配置由原私有 Site 管理。"
+
+  - id: "chelaile-worker-mcp"
+    name: "车来了实时公交 MCP Worker"
+    source: "local"
+    path: "projects/chelaile-worker-mcp"
+    status: "in-development"
+    production_status: "not-integrated"
+    status_document: "projects/chelaile-worker-mcp/README.md"
+    summary: "v0.1.0 候选 Worker MCP：12 项只读工具，基于 MIT Worker 兼容业务层并移植全日末班车回退；CI、Worker 构建及信阳/罗山/邓州实时覆盖验收待完成。"
 
   - id: "bilibili-study-mcp"
     name: "B站学习助手 Python MCP"
