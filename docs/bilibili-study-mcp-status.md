@@ -6,7 +6,9 @@
 
 ## 一、线上私有 Site
 
-- 部署版本为 Worker `v8`，对应源码提交 `c9dba0f`，保留 10 项工具。[查看 Hub 中的 Worker 源码](../projects/bilibili-study-site/README.md)。
+- 生产部署为 Worker `v11`，对应私有源码提交 `652fd0d`，保留 20 项工具。生产源码以私有 Sites 仓库为准。[Hub 中的 v8 源码归档](../projects/bilibili-study-site/README.md)对应历史提交 `c9dba0f` 和 10 项工具。
+- 2026-12-11 以生产 v10 为基线发布 v11，修复重复扫码可能覆盖现有会话的问题，并细分账号接口的失败阶段。25 项自动化测试及构建通过。
+- v11 线上复测中，视频元数据和二维码生成各自返回 HTTP 412。账号状态显示未登录。真实扫码、收藏夹、点赞与登录态字幕读取仍待验收。
 - 支持显式选择匿名 `dm-view`、字幕轨道 ID 和分页。已对齐上游客户端的 JSON 请求头，并为轨道请求携带对应视频页来源。
 - 离线工具支持 SRT、WebVTT 和 BCC JSON，单次文本上限为 120,000 字符。线上 BCC 样例成功导入，并保留起止时间。
 - 弹幕错误响应可识别为 JSON 或 HTML，Windows CRLF 检出可生成独立 Worker。17 项本地测试和构建通过。
