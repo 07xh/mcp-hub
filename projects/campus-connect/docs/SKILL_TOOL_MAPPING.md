@@ -2,7 +2,7 @@
 
 **用途：** 五个业务 Skill 共用的工具契约、触发边界和证据规则。本文档是工具名称、参数限制及生产能力状态的唯一维护源；主 SKILL.md 只写意图、工作流和安全红线。
 
-**核对基线（2026-12-11）：** 当前已连接的 Campus Connect Site 工具目录实际暴露 24 个只读工具。生产 Site：v49。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
+**核对基线（2026-12-11）：** Campus Connect Site v61 定义 25 个只读工具。附件兼容性沿用 v49 的验收基线。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
 
 **工具命名说明：** 本表使用 Worker/MCP Server 的 canonical tool name（例如 list_homework）。当前 ChatGPT 连接器会为工具名添加运行时 namespace 前缀（本次观察为 mcp_______）；其他客户端可能使用不同前缀。可复用 Skill 不硬编码该运行时前缀，实际调用时以客户端当前展示的已连接工具名为准。
 
@@ -26,7 +26,7 @@
 
 **不创建 campus-router。** 五个 Skill 的 description 应互斥描述主任务；复合请求按上述规则协作，客户端负责一级 Skill 选择。
 
-## 2. 当前生产工具映射（24 项）
+## 2. 当前生产工具映射（25 项）
 
 “主 Skill”是该工具的主要业务归属；“协作 Skill”表示在复合任务中可复用，不代表每次都要调用。
 
@@ -36,6 +36,7 @@
 | **list_courses** | **campus-briefing** | **assignment-coach**、**course-materials-tutor** | 无参数 | 返回当前账号可见课程及课程 ID、名称、教师；用于解析后续 course 参数 |
 | **get_schedule** | **campus-briefing** | — | week 可选，1–30；未提供时查当前教学周 | 课表日期按北京时间；未返回的周次不得推测 |
 | **list_homework** | **campus-briefing** | **assignment-coach** | course 必填；offset 0–9999；limit 1–20；include_deadlines 可选布尔值 | 返回作业列表、总数和 next_offset；开启截止时间查询时每页最多 8 项。单项可能有 deadline: null 与 deadline_error，这表示截止时间读取失败，不表示没有截止时间 |
+| **list_pending_homework** | **campus-briefing** | **assignment-coach** | course_offset 0–10000；course_limit 1–4；include_deadlines 可选 | 跨课程列出明确未交的本人作业；核对 coverage、deadline_coverage 和 next_course_offset。只查询每页前 8 个截止时间，不把未知日期当作无截止。 |
 | **get_homework_detail** | **campus-briefing** | **assignment-coach** | course 必填；index 1–10000 | 返回指定作业的题量、满分、时间及当前可见得分；不得推测缺失分数 |
 | **list_exams** | **campus-briefing** | — | 无参数 | 仅报告接口返回的本人考试安排与状态 |
 | **get_progress** | **campus-briefing** | **course-materials-tutor** | course 必填 | 返回指定课程任务点进度；空结果不等于其他接口均无数据 |
@@ -47,7 +48,7 @@
 | **download_homework_attachment** | **document-reading** | — | course、index、attachment_id 必填；ID 最长 24 字符 | 只返回经验证的站点所有者下载链接；size_bytes 可能为 null。链接不是已读取的正文；仅在用户确实需要原文件/下载链接时使用 |
 | **parse_homework_attachment** | **document-reading** | **assignment-coach** | course、index、attachment_id 必填；offset 0–10000；limit 1–5 | 原始附件上限 8 MiB；按响应的 unit 和 next_offset 处理文本。仅当实时 schema 暴露时使用 include_images、image_offset、image_limit；否则可用响应签发的图片选择器，见第 4 节。 |
 | **get_homework_peer_review** | **不分配给 P0 Skill** | — | course、index 必填 | 当前只验证互评入口/状态，不提供可供可靠评阅的同学报告正文。不得用它给同学评分；若出现 details_available: false，必须明确没有互评详情 |
-| **list_homework_questions** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 返回本人已交作业的题干、题型、选项、图片、公式和分值；按分页读取，不把缺失题目补出来 |
+| **list_homework_questions** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 返回题干、题型、选项、图片、公式和分值；未交作业仅返回教师可见题面，明确标记缺失，不开始答题。按分页读取 |
 | **list_homework_answers** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 仅返回学习通当前显示的本人作答记录；若 attempt_scope 说明当前页面未提供可确认的作答正文，不得把它说成空白作答 |
 | **list_published_homework_answers** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 只返回成绩页已经显示的正确答案/参考答案；未发布或未返回时不得自行补写为“官方答案” |
 | **get_homework_grading** | **assignment-coach** | — | course、index 必填；offset 0–10000；limit 1–20 | 只返回本人得分、判分和教师在成绩页显示的评语；区分教师评分与 Skill 自己的分析 |

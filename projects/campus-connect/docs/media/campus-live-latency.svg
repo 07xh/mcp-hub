@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" role="img" aria-labelledby="title desc">
+<title id="title">校园通：作业题面插件实测</title><desc id="desc">优化前后各五次，展示全部耗时样本及中位数。</desc>
+<rect width="880" height="320" rx="18" fill="#f2f7f4"/><g font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" fill="#15332d">
+<text x="32" y="51" font-size="24" font-weight="700">作业题面插件实测</text><text x="34" y="81" font-size="13" fill="#43675d">优化前后各 5 次；点为每次调用，竖线为中位数</text>
+<path d="M198 109V251" stroke="#cedfd8"/><text x="198" y="276" font-size="12" text-anchor="middle">0s</text>
+<path d="M318 109V251" stroke="#cedfd8"/><text x="318" y="276" font-size="12" text-anchor="middle">2s</text>
+<path d="M438 109V251" stroke="#cedfd8"/><text x="438" y="276" font-size="12" text-anchor="middle">4s</text>
+<path d="M558 109V251" stroke="#cedfd8"/><text x="558" y="276" font-size="12" text-anchor="middle">6s</text>
+<path d="M678 109V251" stroke="#cedfd8"/><text x="678" y="276" font-size="12" text-anchor="middle">8s</text>
+<path d="M798 109V251" stroke="#cedfd8"/><text x="798" y="276" font-size="12" text-anchor="middle">10s</text>
+<text x="37" y="139" font-size="15" font-weight="700">优化前</text><text x="37" y="162" font-size="13" fill="#526879">7.52 s 中位</text>
+<circle cx="649.08" cy="134" r="5" fill="#526879" />
+<circle cx="752.82" cy="143" r="5" fill="#526879" />
+<circle cx="689.34" cy="156" r="5" fill="#526879" />
+<circle cx="505.86" cy="150" r="5" fill="#526879" />
+<circle cx="365.46" cy="159" r="5" fill="#526879" />
+<path d="M649.08 125v44" stroke="#526879" stroke-width="3"/>
+<text x="37" y="213" font-size="15" font-weight="700">优化后</text><text x="37" y="236" font-size="13" fill="#087458">4.27 s 中位</text>
+<circle cx="795.66" cy="208" r="5" fill="#087458" />
+<circle cx="454.32" cy="217" r="5" fill="#087458" />
+<circle cx="281.34" cy="230" r="5" fill="#087458" />
+<circle cx="539.70" cy="224" r="5" fill="#087458" />
+<circle cx="345.00" cy="233" r="5" fill="#087458" />
+<path d="M454.32 199v44" stroke="#087458" stroke-width="3"/>
+</g></svg>

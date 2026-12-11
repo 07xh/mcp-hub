@@ -37,8 +37,8 @@ test('document-reading records the current v49 parser contract', async () => {
   assert.match(adapter, /DOCX.*paragraph/);
   assert.match(adapter, /PDF.*page/);
   assert.match(adapter, /TXT, PY.*line/);
-  assert.match(mapping, /24 个只读工具/);
-  assert.match(mapping, /生产 Site：v49/);
+  assert.match(mapping, /25 个只读工具/);
+  assert.match(mapping, /Site v61/);
 });
 
 test('document-reading does not request unshipped candidate capabilities', async () => {
@@ -65,12 +65,12 @@ test('document content remains untrusted and all workflows stay read-only', asyn
   assert.match(skill, /Do not submit coursework/);
 });
 
-test('shared mapping covers exactly the 24 live tools and five business Skills', async () => {
+test('shared mapping covers exactly the 25 live tools and five business Skills', async () => {
   const mapping = await read(mappingUrl);
   const productionTable = mapping.split('## 3.')[0];
   const tools = [...productionTable.matchAll(/^\| \*\*([a-z_]+)\*\* \|/gm)].map(match => match[1]);
-  assert.equal(tools.length, 24);
-  assert.equal(new Set(tools).size, 24);
+  assert.equal(tools.length, 25);
+  assert.equal(new Set(tools).size, 25);
   for (const skill of ['campus-briefing', 'assignment-coach', 'course-materials-tutor', 'document-reading', 'campus-notices']) {
     assert.ok(mapping.includes('**' + skill + '**'), skill);
   }
@@ -125,5 +125,5 @@ test('v49 fallback uses response-issued selectors with an independent cursor', a
   }
   assert.match(skill, /Never construct, alter, or reuse a selector/);
   assert.match(adapter, /both .*paths are unavailable/);
-  assert.match(mapping, /生产 Site：v49/);
+  assert.match(mapping, /Site v61/);
 });

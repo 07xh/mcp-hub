@@ -230,6 +230,125 @@ export function pendingHomeworkQuestions(html,entityDecoder) {
   return pendingHomeworkContent(html,entityDecoder).questions;
 }
 
+
+// In this exact assigned-page layout aria-hidden removes the label and body
+// from the accessibility tree, not from the visual page. Never relax other
+// visibility rules, descend into form controls, or unhide arbitrary nodes.
+function assignedVisualChoices(group,decode,blocked) {
+  const rows=group.children.filter(n=>typeof n!=='string' && !isHomeworkHidden(n) && !blocked(n) &&
+    n.tag==='div' && hasClass(n,'answerBg') && hasClass(n,'workTextWrap'));
+  if(rows.length<2 || rows.length>12)return [];
+  const unhideFromAccessibility=node=>{
+    const attrs={...node.attrs};
+    delete attrs['aria-hidden'];
+    const rendered={...node,attrs};
+    return isHomeworkHidden(rendered) || blocked(rendered) ||
+      /(?:^|\s)(?:sr-only|sr_only|visually-hidden)(?:\s|$)/.test(attrs.class ?? '') ? null : rendered;
+  };
+  const result=rows.map((row,i)=>{
+    const parts=row.children.filter(n=>typeof n!=='string' && n.attrs['aria-hidden']==='true');
+    if(parts.length!==2 || parts[0].tag!=='span' || parts[1].tag!=='div')return null;
+    const labelNode=unhideFromAccessibility(parts[0]);
+    const body=unhideFromAccessibility(parts[1]);
+    const label=cleanHomeworkText(homeworkText(labelNode,decode,blocked));
+    if(!body || label!==String.fromCharCode(65+i))return null;
+    const text=homeworkText(body,decode,blocked).replace(/^[\t\r\n ]+|[\t\r\n ]+$/g,'').replaceAll('\u00a0',' ');
+    const content=homeworkMedia(body,decode,blocked);
+    return text.trim() || content.images.length || content.formulas.length ?
+      {label,position:i+1,text,...content} : null;
+  });
+  return result.every(Boolean) ? result : [];
+}
+
+// Read only visible teacher material; never read an answer editor or answer key.
+export function teacherHomeworkQuestions(html, decode) {
+  const table = classNode(homeworkTree(html),'mark_table');
+  if (!table) return [];
+  const blocked = node => ['input','button','textarea','select','iframe'].includes(node.tag) ||
+    ['stuAnswerContent','rightAnswerContent','teacherAnswerContent','referenceAnswer','analysis',
+      'rightAnswer','correctAnswer','mark_score'].some(name=>hasClass(node,name)) ||
+    (node.tag==='a' && /(?:javascript:|\/(?:start|save|submit)\b)/i.test(decode(node.attrs.href ?? '')));
+  const omit = node=>blocked(node) || hasClass(node,'stem_answer');
+  const text = node=>cleanHomeworkText(homeworkText(node,decode,omit));
+  const optionText = node=>cleanHomeworkText(homeworkText(node,decode,blocked));
+  const find = (node,name)=>[...homeworkNodes(node,omit)].find(n=>hasClass(n,name));
+  const rows = [...homeworkNodes(table,omit)].filter(n=>hasClass(n,'questionLi'));
+  const groups = [...homeworkNodes(table,omit)].filter(n=>hasClass(n,'mark_item'));
+  const kind = /不定项选择题|单选题|多选题|判断题|填空题|简答题|论述题|计算题|编程题|程序题|名词解释|匹配题|阅读理解|复合题|其他题/;
+  const items = [];
+  for (const [index,row] of rows.entries()) {
+    const title = find(row,'mark_name') ?? row.children.map(renderedHomeworkHeading).find(Boolean);
+    const prompt = find(row,'qtContent') ?? title;
+    if (!prompt) continue;
+    const stem = text(prompt);
+    const media = homeworkMedia(prompt,decode,omit);
+    if (!stem && !media.images.length && !media.formulas.length) continue;
+    const group = groups.find(g=>[...homeworkNodes(g,omit)].includes(row));
+    const type = (text(find(group,'type_tit'))+' '+text(title)).match(kind)?.[0] ?? null;
+    const points = numberIn(text(find(title,'colorShallow')),/(\d+(?:\.\d+)?)\s*分/) ??
+      numberIn(text(title),/(?:满分|本题分值|分值)\s*[:：]\s*(\d+(?:\.\d+)?)/);
+    // Some assigned pages render their official choice list inside stem_answer.
+    // Permit only positively identified groups of visible A/B/... options there;
+    // textareas, field values and answer-key subtrees remain excluded.
+    const optionNodes = [...homeworkNodes(row,blocked)].filter(n=>n!==row && n!==prompt && n!==title);
+    const known = n=>['qtDetail','mark_letter','option-list','option_list','choice-list'].some(k=>hasClass(n,k));
+    const optionGroups = [...optionNodes.filter(known),...optionNodes.filter(n=>
+      !known(n) && (n.tag==='ul' || n.tag==='ol' || n.attrs.role==='list' ||
+        n.children.filter(child=>typeof child!=='string' && child.tag==='label').length>=2))];
+    let options = optionNodes.filter(n=>n.tag==='div' && hasClass(n,'qtDetail') && hasClass(n,'stem_answer'))
+      .map(n=>assignedVisualChoices(n,decode,blocked)).find(result=>result.length) ?? [];
+    for (const optionGroup of options.length ? [] : optionGroups) {
+      const groupOptions = [];
+      for (const option of optionGroup.children) {
+        if (typeof option==='string' || isHomeworkHidden(option) || blocked(option)) continue;
+        const displayed = optionText(option);
+        const inline = displayed.match(/^\[?([A-Z])(?:[.．、:：)\]）]|\s|$)\s*([\s\S]*)$/);
+        let label=inline?.[1], body=inline?.[2];
+        if (!label) {
+          const labelNode = [...homeworkNodes(option,blocked)].find(n=>n!==option &&
+            ['span','em','i','b','strong','div'].includes(n.tag) &&
+            /^[A-Z][.．、:：)）]?$/.test(optionText(n)));
+          const visibleLabel = labelNode && optionText(labelNode);
+          if (visibleLabel && displayed.startsWith(visibleLabel)) {
+            label=visibleLabel[0];
+            body=cleanHomeworkText(homeworkText(option,decode,n=>n===labelNode||blocked(n)));
+          }
+        }
+        const optMedia = homeworkMedia(option,decode,blocked);
+        if (!label || (!body && !optMedia.images.length && !optMedia.formulas.length)) {
+          groupOptions.length=0;
+          break;
+        }
+        groupOptions.push({label,text:body ?? '',...optMedia});
+      }
+      if(groupOptions.length>=2 && groupOptions.length<=12 &&
+         groupOptions.every((option,i)=>option.label===String.fromCharCode(65+i))) {options=groupOptions;break;}
+    }
+    if(!options.length) {
+      for(const container of optionNodes.filter(n=>hasClass(n,'qtDetail') || hasClass(n,'stem_answer'))) {
+        const children=container.children.filter(n=>typeof n!=='string'&&!isHomeworkHidden(n)&&!blocked(n));
+        const visibleRows=[...homeworkNodes(container,blocked)].filter(n=>hasClass(n,'answerBg'));
+        if(visibleRows.length<2 || visibleRows.length>12)continue;
+        const rendered=visibleRows.map((option,i)=>{
+          const childIndex=children.indexOf(option);
+          const sibling=childIndex>=0 ? children[childIndex+1] : null;
+          const node=[...homeworkNodes(option,blocked)].find(n=>hasClass(n,'workTextWrap')) ??
+            (sibling && hasClass(sibling,'workTextWrap') && !hasClass(sibling,'answerBg') ? sibling : null);
+          if(!node)return null;
+          const value=optionText(node);
+          const content=homeworkMedia(node,decode,blocked);
+          if(!value&&!content.images.length&&!content.formulas.length)return null;
+          return {position:i+1,label:null,text:value,...content};
+        });
+        if(rendered.every(Boolean)){options=rendered;break;}
+      }
+    }
+    const optionAccess = options.length ? 'visible' : type && /选择|单选|多选/.test(type) ? 'not_exposed' : 'unknown';
+    items.push({number:index+1,type,stem,points,options,option_access:optionAccess,...media});
+  }
+  return items;
+}
+
 export function homeworkPage(items, offset = 0, limit = 10) {
   return {total:items.length,offset,items:items.slice(offset,offset+limit),
     next_offset:offset+limit<items.length ? offset+limit : null};

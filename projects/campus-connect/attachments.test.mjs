@@ -446,3 +446,52 @@ test('rejects Office ZIP path traversal and XML entity declarations',async()=>{
   const file=await readAttachmentBytes(new Response(bytes),{name:'unsafe.xlsx'});
   await assert.rejects(parseAttachment(file,0,5),/不允许的文档声明/);
 });
+
+test('legacy clients paginate issued DOCX image handles without new arguments or cross-assignment access', async()=>{
+  const {createWorker}=await import('./worker.mjs');
+  const origin='https://campus.example';
+  const env={ALLOWED_USER_IDS:'mock-owner',CHAOXING_PHONE:'mock-phone',CHAOXING_PASSWORD:'mock-password'};
+  const detail='https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view';
+  const items=[1,2].map(i=>'<li onclick="goTask(this);" data="'+detail+'?enc=work'+i+'"><p class="overHidden2">模拟 '+i+'</p><p class="status">已完成</p></li>').join('');
+  const fixture=docxImageFixture();
+  let downloads=0;
+  const worker=createWorker(async(target,init)=>{
+    const u=new URL(target);
+    if(u.pathname==='/login')return new Response('登录');
+    if(u.pathname==='/fanyalogin')return Response.json({status:true},{headers:{'set-cookie':'session=mock; Domain=.chaoxing.com; Path=/'}});
+    if(u.pathname==='/base')return new Response("var uid = '1'; var fid = '42'");
+    if(u.pathname.endsWith('/courselistdata'))return new Response('<a href="stucoursemiddle?courseid=1&clazzid=2&cpi=3"></a><span class="course-name" title="示例课程"></span>');
+    if(u.pathname.endsWith('/stucoursemiddle'))return new Response('<input id="workEnc" value="fixture">');
+    if(u.pathname.endsWith('/work/list'))return new Response(items);
+    if(u.pathname.endsWith('/work/view'))return new Response('<div class="stuAnswerContent"><a href="https://d0.cldisk.com/'+u.searchParams.get('enc')+'.docx?sig=fixture">报告.docx</a></div>');
+    if(u.hostname==='d0.cldisk.com'){downloads++;assert.equal(init.headers.has('cookie'),false);return new Response(fixture);}
+    return new Response('unhandled',{status:404});
+  });
+  const call=async(name,args,user='mock-owner')=>{
+    const res=await worker.fetch(new Request(origin+'/mcp',{method:'POST',headers:{'oai-authenticated-user-id':user},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{course:'1-2-3',...args}}})}),env);
+    return res.json();
+  };
+  const parse=result=>JSON.parse(result.content.find(x=>x.type==='text').text);
+  const discovery=(await call('list_homework_attachments',{index:1})).result;
+  assert.equal(discovery.isError,undefined);
+  const f=parse(discovery).items.find(x=>x.format==='docx');
+  assert.match(f.image_attachment_id,/^img_/);
+  assert.doesNotMatch(discovery.content[0].text,/sig=|cldisk/);
+  const first=(await call('parse_homework_attachment',{index:1,attachment_id:f.image_attachment_id})).result;
+  assert.equal(first.isError,undefined,first.content[0].text);
+  const a=parse(first);
+  assert.equal(a.mode,'embedded_image_page');
+  assert.equal(a.items,undefined);
+  assert.equal(a.next_offset,null);
+  assert.equal(a.embedded_images.items[0].number,1);
+  assert.equal(first.content.filter(x=>x.type==='image').length,1);
+  assert.match(a.embedded_images.next_image_attachment_id,/^img_/);
+  const second=(await call('parse_homework_attachment',{index:1,attachment_id:a.embedded_images.next_image_attachment_id})).result;
+  assert.equal(parse(second).embedded_images.items[0].number,2);
+  assert.equal(parse(second).embedded_images.next_image_attachment_id,null);
+  assert.equal(second.content.filter(x=>x.type==='image').length,1);
+  assert.equal((await call('parse_homework_attachment',{index:2,attachment_id:f.image_attachment_id})).result.isError,true);
+  assert.equal((await call('parse_homework_attachment',{index:1,attachment_id:f.image_attachment_id},'other')).error.code,-32001);
+  assert.equal(downloads,2);
+});

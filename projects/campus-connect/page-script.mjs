@@ -204,4 +204,66 @@ ncwu('close').addEventListener('click', () => {
   const target = detailTrigger === byId('calendar-shortcut') ? ncwu('calendar') : detailTrigger;
   target?.focus();
 });
+
+const pending = id => byId('pending-' + id);
+let nextCourse = null;
+let deadlineFilter = false;
+let pendingBusy = false;
+const deadlineLabels = {
+  not_checked:'截止时间未查', not_exposed:'学习通未显示截止时间',
+  read_failed:'截止时间读取失败', rate_limited:'上游限流，截止时间未取得',
+};
+async function loadPending(offset) {
+  if (pendingBusy) return;
+  pendingBusy = true;
+  pending('start').disabled = pending('next').disabled = true;
+  pending('list').setAttribute('aria-busy','true');
+  pending('status').dataset.error = 'false';
+  pending('status').textContent = '正在查看本组课程的待交作业…';
+  try {
+    const params = new URLSearchParams({course_offset:String(offset), include_deadlines:deadlineFilter?'1':'0'});
+    const response = await fetch('/api/pending-homework?' + params.toString());
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '不能读取作业，请重试。');
+    const rows = data.items.map(item => {
+      const row = document.createElement('li');
+      const content = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = item.title;
+      const meta = document.createElement('p');
+      meta.textContent = [item.course, item.status, item.deadline ? '截止 ' + item.deadline + '（北京时间）' :
+        (deadlineLabels[item.deadline_status] || '截止时间未知')].join(' · ');
+      content.append(title,meta);
+      row.append(content);
+      return row;
+    });
+    pending('list').replaceChildren(...rows);
+    const checked = data.courses.filter(x=>x.status==='checked').length;
+    const gaps = data.courses.filter(x=>x.status!=='checked' || x.truncated).map(x=>x.course || '未命名课程');
+    pending('status').textContent = '已检查本组 ' + checked + '/' + data.courses.length + ' 门课程。' +
+      (rows.length ? '显示 ' + rows.length + ' 份待交作业。' : '已查课程未发现待交作业。') +
+      (gaps.length ? ' 结果不全：' + gaps.join('、') + '。' : '');
+    nextCourse = data.next_course_offset;
+    pending('next').hidden = nextCourse===null;
+  } catch (error) {
+    pending('status').dataset.error = 'true';
+    pending('status').textContent = '本次查询失败。' + (error.message || '请重试。');
+  } finally {
+    pendingBusy = false;
+    pending('start').disabled = pending('next').disabled = false;
+    pending('list').setAttribute('aria-busy','false');
+  }
+}
+pending('query').addEventListener('submit', event => {
+  event.preventDefault();
+  if (pendingBusy) return;
+  deadlineFilter = pending('deadlines').checked;
+  nextCourse = null;
+  pending('next').hidden = true;
+  pending('list').replaceChildren();
+  loadPending(0);
+});
+pending('next').addEventListener('click', () => {
+  if (nextCourse!==null) loadPending(nextCourse);
+});
 `;

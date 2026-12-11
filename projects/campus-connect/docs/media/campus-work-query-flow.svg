@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 311" role="img" aria-labelledby="title desc">
+  <title id="title">校园通重复查询路径示意</title>
+  <desc id="desc">首次需要拿到学习通课程索引和作业入口，热路径复用它们，作业列表与题面仍实时读取。</desc>
+  <rect width="880" height="311" rx="20" fill="#102d28"/>
+  <g font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif">
+    <text x="32" y="47" font-size="24" font-weight="700" fill="#f0fff8">同一会话再查作业</text>
+    <text x="32" y="75" font-size="13" fill="#b7d7cc">请求路径示意 · 仅复用导航，内容照常刷新</text>
+    <text x="32" y="132" font-size="14" font-weight="700" fill="#eefbf6">首次</text>
+    <text x="32" y="213" font-size="14" font-weight="700" fill="#eefbf6">短时间重查</text>
+    <g fill="#1a433b" stroke="#6c9c8f">
+      <rect x="135" y="104" width="150" height="45" rx="9"/><rect x="315" y="104" width="150" height="45" rx="9"/>
+      <rect x="135" y="185" width="330" height="45" rx="9" stroke-dasharray="5 5"/>
+    </g>
+    <g fill="#a8e5cf">
+      <rect x="495" y="104" width="150" height="45" rx="9"/><rect x="675" y="104" width="167" height="45" rx="9"/>
+      <rect x="495" y="185" width="150" height="45" rx="9"/><rect x="675" y="185" width="167" height="45" rx="9"/>
+    </g>
+    <g fill="none" stroke="#a6c4bc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M292 126h15l-4-4m4 4-4 4 M472 126h15l-4-4m4 4-4 4 M652 126h15l-4-4m4 4-4 4 M472 207h15l-4-4m4 4-4 4 M652 207h15l-4-4m4 4-4 4"/>
+    </g>
+    <g text-anchor="middle" font-size="14" fill="#eefbf6">
+      <text x="210" y="132">课程索引</text><text x="390" y="132">作业入口</text><text x="300" y="213">复用课程索引和作业入口 · 30 秒</text>
+    </g>
+    <g text-anchor="middle" font-size="14" font-weight="700" fill="#102d28">
+      <text x="570" y="132">请求作业列表</text><text x="759" y="132">请求题面 / 详情</text>
+      <text x="570" y="213">请求作业列表</text><text x="759" y="213">请求题面 / 详情</text>
+    </g>
+    <text x="32" y="273" font-size="12" fill="#b7d7cc">实线绿色节点为每次实时读取。缓存按站点、所有者和登录会话隔离。</text>
+  </g>
+</svg>

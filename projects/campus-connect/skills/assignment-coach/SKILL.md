@@ -25,7 +25,7 @@ Do not use it for general schedule/deadline summaries (**campus-briefing**), cou
 
 3. **Choose the minimum evidence needed.**
    - Use get_homework_detail for a single assignment's summary, question count, timing, maximum score, or currently visible score.
-   - Use list_homework_questions to read the question statement, type, options, images, formulas, and points. Follow its next_offset until complete; each page limit is at most 20.
+   - Use list_homework_questions to read the question statement, type, options, images, formulas, and points. Follow its next_offset until complete; each page limit is at most 20. For unsubmitted work, use the returned teacher-only scope; never start an attempt to read questions. Respect question_access and option_access; do not infer missing options or official answers.
    - Use list_homework_answers only for the user's own answer records. Respect attempt_scope; if the page does not provide readable answer text, do not describe the user's answer as blank or invent it.
    - Use list_published_homework_answers only for answers/reference answers that the platform has actually published. Never label your own reasoning as an official answer.
    - Use get_homework_grading for the user's own score, verdict, and teacher comments. Keep the platform's grading separate from your explanation.

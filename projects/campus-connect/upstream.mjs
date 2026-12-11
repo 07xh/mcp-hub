@@ -1,6 +1,6 @@
 import {attachmentDownloadTarget, attachmentTarget, findHomeworkAttachments, isAttachmentPreview, readAttachmentBytes, teacherAttachmentEvidence} from './attachments.mjs';
 import {CampusError, decode, parseJson, safeDecodeURIComponent} from './shared.mjs';
-import {homeworkText, homeworkNodes, homeworkQuestions, homeworkTree, hasHomeworkPeerPage, pendingHomeworkContent} from './homework.mjs';
+import {homeworkText, homeworkNodes, homeworkQuestions, homeworkTree, hasHomeworkPeerPage, pendingHomeworkContent, teacherHomeworkQuestions} from './homework.mjs';
 // Adapted from xuexitong-cli (Wu Jiale, MIT). See LICENSE and vendor/client.py.
 const domain = 'chaoxing.com';
 const endpoint = {
@@ -78,13 +78,20 @@ function cookieExpiration(attributes, now) {
   const timestamp = Date.parse(expires);
   return Number.isFinite(timestamp) ? timestamp : null;
 }
+const navigationTtl = 30_000;
+const navigationRouteLimit = 16;
 export class Campus {
   #cookies = new Map();
   #budget;
   #deadlineBudget;
   #fid;
   #courses;
-  constructor(fetcher = fetch, budget = {remaining:45}) { this.fetcher = fetcher; this.#budget = budget; }
+  #navigation;
+  constructor(fetcher = fetch, budget = {remaining:45}, navigation) {
+    this.fetcher = fetcher;
+    this.#budget = budget;
+    this.#navigation = navigation;
+  }
   #pruneCookies(now = Date.now()) {
     for (const [key,cookie] of this.#cookies) {
       if (cookie.expiresAt != null && cookie.expiresAt<=now) this.#cookies.delete(key);
@@ -226,8 +233,9 @@ export class Campus {
           isAttachmentStatus ? '附件状态' : '附件下载';
         fail('学习通'+phase+'拒绝此请求（HTTP 403）。');
       }
-      if (res.status === 429) fail('上游请求过于频繁，请稍后重试。');
-      fail('学习通' + stage + '返回 HTTP ' + res.status + '。');
+      if (res.status === 429) fail('上游请求过于频繁，请稍后重试。','upstream_rate_limited');
+      fail('学习通' + stage + '返回 HTTP ' + res.status + '。',
+        name==='homework' && [400,403].includes(res.status) ? 'work_route_rejected' : undefined);
     }
     if (name === 'attachment' || name === 'attachmentPreview' &&
         /attachment|application\/(?:octet-stream|pdf|vnd\.)/i.test(
@@ -263,8 +271,13 @@ export class Campus {
     if (!this.#cookies.size) fail('学习通确认登录成功，但站点没有收到有效的会话 Cookie。');
     await this.verifySession();
   }
-  async courses() {
+  async courses({refresh=false}={}) {
     if (this.#courses) return this.#courses;
+    const previous=this.#navigation?.courses;
+    if (!refresh && previous?.expires>Date.now()) {
+      this.#courses=previous.items;
+      return this.#courses;
+    }
     if (!this.#fid) fail('上游账号页面未返回学校标识。');
     const page = await this.request('courses', {courseType: 1, courseFid: this.#fid, courseTeacherid: 0, courseOrderBy: 0});
     const courses = new Map();
@@ -276,7 +289,10 @@ export class Campus {
       courses.set(id, {id, courseid, clazzid, cpi, name: decode(part.match(/course-name[^>]*title="([^"]+)"/)?.[1] ?? ''),
         teacher: decode(part.match(/<p class="line2 color3"[^>]*title="([^"]+)"/)?.[1] ?? '')});
     }
-    this.#courses = [...courses.values()];
+    this.#courses = Object.freeze([...courses.values()].map(Object.freeze));
+    if (this.#navigation && this.#courses.length) {
+      this.#navigation.courses={items:this.#courses,expires:Date.now()+navigationTtl};
+    }
     return this.#courses;
   }
   async course(query) {
@@ -322,12 +338,35 @@ export class Campus {
     }
     return {items:items.slice(0,50), truncated: Boolean(queue.length || items.length > 50)};
   }
-  async homework(c) {
+  async #workRoute(c) {
     const part = await this.coursePage(c);
     const enc = hidden(part, 'workEnc');
     if (!enc) fail('课程未返回作业访问参数。');
-    const {html:page,pageUrl} = await this.request('homework', {courseId:c.courseid, classId:c.clazzid, cpi:c.cpi,
-      ut:'s', openc:hidden(part,'openc'), enc, t:Date.now(), stuenc:hidden(part,'enc'), isdisplaytable:2});
+    return {enc,openc:hidden(part,'openc'),stuenc:hidden(part,'enc')};
+  }
+  async homework(c) {
+    const routes=this.#navigation?.workRoutes;
+    const cached=routes?.get(c.id);
+    const fromCache=cached?.expires>Date.now();
+    const load=async () => {
+      const route=await this.#workRoute(c);
+      if (routes) {
+        routes.set(c.id,{route,expires:Date.now()+navigationTtl});
+        if (routes.size>navigationRouteLimit) routes.delete(routes.keys().next().value);
+      }
+      return route;
+    };
+    const list=route=>this.request('homework',{courseId:c.courseid,classId:c.clazzid,cpi:c.cpi,
+      ut:'s',...route,t:Date.now(),isdisplaytable:2});
+    let response;
+    try {
+      response=await list(fromCache ? cached.route : await load());
+    } catch(error) {
+      if (!(fromCache && error instanceof CampusError && error.code==='work_route_rejected')) throw error;
+      if (routes.get(c.id)===cached) routes.delete(c.id);
+      response=await list(await load());
+    }
+    const {html:page,pageUrl}=response;
     const items = [];
     for (const row of homeworkNodes(homeworkTree(page))) {
       if (row.tag!=='li' || !/^goTask\s*\(/.test(row.attrs.onclick ?? '') || !row.attrs.data) continue;
@@ -459,6 +498,29 @@ export class Campus {
     const resolved = matching.length===1 ? matching[0] : links.length===1 ? links[0] : null;
     if (!resolved) fail('学习通预览页未提供可确认的附件下载链接。');
     return readAttachmentBytes(await this.request('attachment',{},resolved.url.href,undefined,0,file.url.href),file);
+  }
+  async homeworkQuestionList(course,item) {
+    if (!item) fail('作业序号超出范围。');
+    if (!/^(?:未交|未提交|待提交)$/.test(item.status)) {
+      const {metadata,questions} = await this.homeworkRead(item);
+      return {metadata,questions,question_scope:'own_submitted',question_access:'available'};
+    }
+    const unavailable = () => ({metadata:this.homeworkMetadata(item,''),questions:[],
+      question_scope:'teacher_visible',question_access:'not_exposed',
+      question_access_note:'未找到可确认且与本课程对应的教师题干；未开始作答或提交。请从官方页面查看或提供题目截图。'});
+    const url = new URL(item.url);
+    const identity = assignedWorkIdentity(url);
+    if (!identity || identity.split(':')[0]!==course.courseid || identity.split(':')[1]!==course.clazzid) return unavailable();
+    const page = await this.homeworkPageForRead(item,true);
+    const finalUrl = new URL(page.pageUrl);
+    if (assignedWorkIdentity(finalUrl)!==identity) return unavailable();
+    const metadata = this.homeworkMetadata(item,page.html);
+    const questions = teacherHomeworkQuestions(page.html,decode);
+    const incomplete = metadata.question_count!=null && questions.length!==metadata.question_count ||
+      questions.some(q=>q.option_access==='not_exposed');
+    return {metadata,questions,question_scope:'teacher_visible',
+      question_access:!questions.length ? 'not_exposed' : incomplete ? 'partial' : 'available',
+      ...(!questions.length || incomplete ? {question_access_note:'只返回页面实际显示的教师题面和选项；缺失内容请从官方页面查看或提供截图。'} : {})};
   }
   async homeworkRead(item) {
     if (!item) fail('作业序号超出范围。');
