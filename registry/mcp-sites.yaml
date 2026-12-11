@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-12-10"
+updated_at: "2026-12-11"
 secrets_stored_here: false
 
 items:
@@ -14,13 +14,13 @@ items:
       - "驾车、公共交通、步行路线规划，以及天气查询"
     verification:
       status: "partially-verified"
-      last_checked: "2026-12-09"
-      evidence: "已报告高德连接配置、POI 搜索、地理编码和天气查询成功；铁路与地图联合行程查询已有实际使用记录。"
+      last_checked: "2026-12-11"
+      evidence: "私有 Site v8 已部署；线上回归核对中转文本、JSON 站码、余票及高德地理编码。实测指定邓州站（DOF）时，邓州东（DDF）只作为备选显示。"
       limitations:
         - "当前总体仍按部分验证记录；未逐项实测的可选服务不能视为已验收。"
         - "余票、票价和中转结果以对应上游实时返回为准。"
     secrets_stored_here: false
-    notes: "独立只读算法模块见 projects/12306-rail-engine/；当前仅归档源码与测试，尚未接入或部署到生产 Site。公开目录不包含 Site 地址、密钥、账号信息或部署配置。"
+    notes: "独立只读算法模块见 projects/12306-rail-engine/；v0.1.7 归档原样保留，44 项测试复跑通过。Site v8 仅复用行程日期归一化，完整规划、跨站校验、新排序和区间估算未接入。公开目录不保存 Site 地址、密钥、账号或私有部署配置。"
 
   - id: "campus-connect"
     name: "校园通"
