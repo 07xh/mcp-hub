@@ -1,0 +1,45 @@
+const imageData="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";
+const headers={
+  'cache-control':'no-store',
+  'content-type':'application/json; charset=utf-8',
+  'x-content-type-options':'nosniff',
+  'access-control-allow-origin':'*',
+  'access-control-allow-methods':'GET, POST, OPTIONS',
+  'access-control-allow-headers':'content-type, authorization'
+};
+const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
+const tool={
+  name:'test_mcp_image_content',
+  description:'Return one synthetic image as an MCP image content block. Ask the model to describe the visible shapes and colours; no private data or upstream services are involved.',
+  inputSchema:{type:'object',properties:{},required:[],additionalProperties:false},
+  annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}
+};
+export default {
+  async fetch(request) {
+    const url=new URL(request.url);
+    if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
+    if(url.pathname==='/health'&&request.method==='GET') {
+      return json({ok:true,service:'campus-connect-image-content-test',mode:'synthetic-only',private_data:false});
+    }
+    if(url.pathname==='/mcp'&&request.method==='POST') {
+      let rpc;
+      try { rpc=await request.json(); } catch { return json({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}}); }
+      if(!rpc||rpc.jsonrpc!=='2.0'||typeof rpc.method!=='string') return json({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid request'}});
+      const id=rpc.id??null;
+      const result=value=>json({jsonrpc:'2.0',id,result:value});
+      const error=(code,message)=>json({jsonrpc:'2.0',id,error:{code,message}});
+      if(rpc.method==='server/discover') return result({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+      if(rpc.method==='tools/list') return result({tools:[tool]});
+      if(rpc.method==='tools/call') {
+        if(rpc.params?.name!=='test_mcp_image_content') return result({isError:true,content:[{type:'text',text:'Only the synthetic image test tool is enabled.'}]});
+        return result({content:[
+          {type:'text',text:'Synthetic MCP image fixture attached. Please describe what is visible in the image.'},
+          {type:'image',mimeType:'image/png',data:imageData}
+        ]});
+      }
+      return error(-32601,'Method not found');
+    }
+    if(url.pathname==='/'&&request.method==='GET') return json({service:'Campus Connect MCP image test',endpoint:'/mcp',tool:'test_mcp_image_content'});
+    return json({error:'Not found'},404);
+  }
+};
