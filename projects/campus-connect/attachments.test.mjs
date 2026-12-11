@@ -57,12 +57,14 @@ function docxImageFixture() {
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64');
   const document='<w:document xmlns:w="urn:test" xmlns:r="urn:relationships" xmlns:a="urn:drawing"><w:body>'+
     '<w:p><w:r><w:t>含截图的实验报告</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r></w:p>'+
-    '<w:p><w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
+    '<w:p><w:r><w:t>代码截图</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>运行结果</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId5"/></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl>'+
     '<w:p><w:r><w:drawing><a:blip r:embed="rId3"/></w:drawing></w:r></w:p>'+
-    '<w:p><w:r><w:drawing><a:blip r:embed="rId4"/></w:drawing></w:r></w:p></w:body></w:document>';
+    '<w:p><w:r><w:drawing><a:blip r:embed="rId4"/></w:drawing></w:r></w:p></w:body></w:document';
   const relationships='<Relationships>'+
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>'+
     '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/>'+
+    '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/>'+
     '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.invalid/external.png" TargetMode="External"/>'+
     '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../outside.png"/>'+
     '</Relationships>';
@@ -345,6 +347,20 @@ test('extracts DOCX embedded raster images as paginated MCP image payloads',asyn
   assert.equal(second.embedded_images.items[0].number,2);
   assert.equal(second._mcp_images.length,1);
   assert.equal(second.embedded_images.next_offset,null);
+});
+
+
+test('maps embedded DOCX images to their source paragraphs and table rows',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture()),{name:'含截图的实验报告.docx'});
+  const result=await parseAttachment(file,0,10,{includeImages:true,imageOffset:0,imageLimit:3});
+  assert.deepEqual(result.embedded_images.items.map(item=>item.locations),[
+    [{block_number:1,block_kind:'paragraph',paragraph_number:1}],
+    [
+      {block_number:2,block_kind:'paragraph',paragraph_number:2},
+      {block_number:3,block_kind:'table_row',table:1,row:1},
+    ],
+  ]);
+  assert.deepEqual(result.items.map(item=>item.image_numbers??[]),[[1],[2],[2]]);
 });
 
 test('reports DOCX image metadata without returning image bytes by default',async()=>{
