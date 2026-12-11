@@ -22,7 +22,7 @@ This project does **not** call the third-party hosted API endpoint from the sour
 | `bus_get_city_config` | Read city refresh/display policy |
 | `bus_search` | Search lines, stops, and POIs |
 | `bus_search_more` | Fetch more search results |
-| `bus_get_nearby_stops` | Nearby stops and available real-time arrivals |
+| `bus_get_nearby_stops` | Nearby stops and available real-time arrivals, with proximity-confidence warning |
 | `bus_get_stop_detail` | Stop platforms, lines, and metro associations |
 | `bus_get_line_detail` | Line station order, first/last times, fare, and vehicle list |
 | `bus_get_line_realtime` | Realtime vehicles and ETA for a specific line/stop |
