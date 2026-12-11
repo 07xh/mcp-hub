@@ -36,5 +36,7 @@ jobs:
         run: npm run check
       - name: Timetable regression tests
         run: npm test
+      - name: MCP client protocol, authentication, and live upstream smoke
+        run: npm run test:mcp -- --live
       - name: Cloudflare Worker build
         run: npm run build
