@@ -1,0 +1,27 @@
+{
+  "name": "chelaile-worker-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only Cloudflare Worker MCP adapter for Chelaile realtime bus data",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "build": "wrangler deploy --dry-run --outdir .wrangler/build",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.36.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20260914.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "22.10.0",
+    "tsx": "4.19.2",
+    "typescript": "5.7.2",
+    "wrangler": "4.131.2"
+  }
+}
