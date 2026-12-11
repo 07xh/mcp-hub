@@ -1,0 +1,38 @@
+name: Campus Connect Worker Tests
+
+on:
+  push:
+    branches: [main, feat/campus-v47-doc-parsing-rc1]
+    paths:
+      - "projects/campus-connect/**"
+      - ".github/workflows/campus-connect.yml"
+  pull_request:
+    paths:
+      - "projects/campus-connect/**"
+      - ".github/workflows/campus-connect.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campus-connect-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: projects/campus-connect
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: projects/campus-connect/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

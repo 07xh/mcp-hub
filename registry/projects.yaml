@@ -12,6 +12,15 @@ items:
     status_document: "projects/12306-rail-engine/README.md"
     summary: "v0.1.7 独立只读 TypeScript 行程算法模块；源码归档与离线测试通过，尚未接入生产 12306 MCP Site。"
 
+  - id: "campus-connect-source"
+    name: "校园通 MCP v47 源码归档"
+    source: "local"
+    path: "projects/campus-connect"
+    status: "active"
+    production_status: "deployed"
+    status_document: "projects/campus-connect/README.md"
+    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 59 项测试和构建通过；DOCX 正文图片提取已通过合成夹具，真实样本 13 个 PNG 关系完成本地 OOXML 核对；真实 PDF Worker 文件差分与部署待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于 MCP 运行范围。"
+
   - id: "bilibili-study-site-worker"
     name: "B站学习助手 Site Worker"
     source: "local"

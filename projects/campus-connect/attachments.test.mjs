@@ -1,7 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deflateRawSync} from 'node:zlib';
+import {execFileSync} from 'node:child_process';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {deflateRawSync,deflateSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
+import {createOfficeZip} from './office.mjs';
+
+function crc32(bytes) {
+  let crc=0xffffffff;
+  for (const byte of bytes) { crc^=byte; for (let bit=0;bit<8;bit++) crc=crc&1?0xedb88320^(crc>>>1):crc>>>1; }
+  return (crc^0xffffffff)>>>0;
+}
+function zipFixture(entries) {
+  const locals=[],centrals=[]; let offset=0;
+  for (const [name,value] of Object.entries(entries)) {
+    const filename=Buffer.from(name),raw=Buffer.from(value),packed=deflateRawSync(raw),crc=crc32(raw);
+    const local=Buffer.alloc(30); local.writeUInt32LE(0x04034b50,0); local.writeUInt16LE(20,4); local.writeUInt16LE(8,8);
+    local.writeUInt32LE(crc,14); local.writeUInt32LE(packed.length,18); local.writeUInt32LE(raw.length,22); local.writeUInt16LE(filename.length,26);
+    locals.push(local,filename,packed);
+    const central=Buffer.alloc(46); central.writeUInt32LE(0x02014b50,0); central.writeUInt16LE(20,4); central.writeUInt16LE(20,6);
+    central.writeUInt16LE(8,10); central.writeUInt32LE(crc,16); central.writeUInt32LE(packed.length,20); central.writeUInt32LE(raw.length,24);
+    central.writeUInt16LE(filename.length,28); central.writeUInt32LE(offset,42);
+    centrals.push(central,filename); offset+=local.length+filename.length+packed.length;
+  }
+  const centralBytes=Buffer.concat(centrals),localBytes=Buffer.concat(locals),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0); end.writeUInt16LE(Object.keys(entries).length,8); end.writeUInt16LE(Object.keys(entries).length,10);
+  end.writeUInt32LE(centralBytes.length,12); end.writeUInt32LE(localBytes.length,16);
+  return new Uint8Array(Buffer.concat([localBytes,centralBytes,end]));
+}
 
 function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r></w:p><w:p><w:r><w:t>第二段</w:t></w:r></w:p>') {
   const file=Buffer.from('word/document.xml');
@@ -10,12 +39,14 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   const local=Buffer.alloc(30);
   local.writeUInt32LE(0x04034b50);
   local.writeUInt16LE(8,8);
+  local.writeUInt32LE(crc32(xml),14);
   local.writeUInt32LE(packed.length,18);
   local.writeUInt32LE(xml.length,22);
   local.writeUInt16LE(file.length,26);
   const central=Buffer.alloc(46);
   central.writeUInt32LE(0x02014b50);
   central.writeUInt16LE(8,10);
+  central.writeUInt32LE(crc32(xml),16);
   central.writeUInt32LE(packed.length,20);
   central.writeUInt32LE(xml.length,24);
   central.writeUInt16LE(file.length,28);
@@ -27,6 +58,31 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   end.writeUInt32LE(local.length+file.length+packed.length,16);
   return new Uint8Array(Buffer.concat([local,file,packed,central,file,end]));
 }
+function docxImageFixture(withProperties = false) {
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64');
+  const paragraphProperties=withProperties?'<w:pPr><w:keepNext/></w:pPr>':'';
+  const rowProperties=withProperties?'<w:trPr><w:cantSplit/></w:trPr>':'';
+  const document='<w:document xmlns:w="urn:test" xmlns:r="urn:relationships" xmlns:a="urn:drawing"><w:body>'+
+    '<w:p>'+paragraphProperties+'<w:r><w:t>含截图的实验报告</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r>'+
+    '<w:r><w:drawing><a:blip r:embed="rId3"/></w:drawing></w:r><w:r><w:drawing><a:blip r:embed="rId4"/></w:drawing></w:r></w:p>'+
+    '<w:p>'+paragraphProperties+'<w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
+    '<w:tbl><w:tr>'+rowProperties+'<w:tc><w:p>'+paragraphProperties+'<w:r><w:t>运行结果</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId5"/></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+  const relationships='<Relationships>'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/>'+
+    '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/>'+
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.invalid/external.png" TargetMode="External"/>'+
+    '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../outside.png"/>'+
+    '</Relationships>';
+  return zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'word/document.xml':document,
+    'word/_rels/document.xml.rels':relationships,
+    'word/media/image1.png':png,
+    'word/media/image2.png':png,
+  });
+}
+
 function pdfFixture() {
   const drawing='BT /F1 16 Tf 24 80 Td (Campus PDF sample) Tj ET';
   const objects=[
@@ -45,6 +101,41 @@ function pdfFixture() {
   return new TextEncoder().encode(pdf+'xref\n0 6\n'+offsets.join('')+
     'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n');
 }
+function pdfImageFixture() {
+  const raw=Buffer.alloc(32*16*3,255);
+  for (let y=4;y<12;y++) for (let x=4;x<28;x++) {
+    if ((x+y)%3!==0) {
+      const at=(y*32+x)*3;
+      raw[at]=raw[at+1]=raw[at+2]=0;
+    }
+  }
+  const packed=deflateSync(raw);
+  const content=Buffer.from('q 32 0 0 16 0 0 cm /Im0 Do Q');
+  const image=Buffer.concat([
+    Buffer.from(`<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`),
+    packed,
+    Buffer.from('\nendstream'),
+  ]);
+  const objects=[
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
+    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 32 16] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
+    image,
+    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`),content,Buffer.from('\nendstream')]),
+  ];
+  const chunks=[Buffer.from('%PDF-1.4\n')];
+  const offsets=[0];
+  let length=chunks[0].length;
+  for (const [i,object] of objects.entries()) {
+    offsets.push(length);
+    const prefix=Buffer.from(`${i+1} 0 obj\n`),suffix=Buffer.from('\nendobj\n');
+    chunks.push(prefix,object,suffix);
+    length+=prefix.length+object.length+suffix.length;
+  }
+  const xref=Buffer.from(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`);
+  return new Uint8Array(Buffer.concat([...chunks,xref]));
+}
+
 test('attachment discovery is scoped to visible question or student answer content',()=>{
   const html='<a href="https://d0.cldisk.com/unrelated.pdf">unrelated.pdf</a>'+
     '<div class="stuAnswerContent"><a href="https://d0.cldisk.com/file.pdf?sig=private">report.pdf</a>'+
@@ -62,6 +153,38 @@ test('decodes real ZIP and PDF bytes and paginates text',async()=>{
   assert.equal((await parseAttachment(file,0,1)).items[0].text,'Campus PDF sample');
   await assert.rejects(readAttachmentBytes(new Response('<html>登录</html>',{headers:{'content-type':'text/html'}}),{name:'fake.pdf'}),/未返回附件文件/);
   await assert.rejects(readAttachmentBytes(new Response('file',{headers:{'content-length':'8388609'}}),{name:'large.pdf'}),/限制/);
+});
+
+test('marks scanned PDF pages as requiring external OCR without calling a model',async()=>{
+  const file=await readAttachmentBytes(new Response(pdfImageFixture()),{name:'扫描样本.pdf'});
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.status,'ocr_required');
+  assert.deepEqual(result.ocr_required_pages,[1]);
+  assert.equal(result.items[0].text,'');
+  assert.equal(result.items[0].status,'ocr_required');
+  assert.equal(result.items[0].ocr_required,true);
+  assert.equal(result.ocr_status,undefined);
+});
+
+test('PDF smoke script reports the original byte count after parsing',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'campus-pdf-smoke-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const input=join(directory,'fixture.pdf');
+  const bytes=pdfFixture();
+  await writeFile(input,bytes);
+  const script=fileURLToPath(new URL('./scripts/pdf-smoke.mjs',import.meta.url));
+  const result=JSON.parse(execFileSync(process.execPath,[script,input],{encoding:'utf8'}));
+  assert.equal(result.size_bytes,bytes.byteLength);
+  assert.equal(result.pages[0].status,'ok');
+});
+
+test('keeps text PDF pages on native extraction without OCR markers',async()=>{
+  const file=await readAttachmentBytes(new Response(pdfFixture()),{name:'文本样本.pdf'});
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.status,'ok');
+  assert.equal(result.items[0].status,'ok');
+  assert.equal(result.items[0].text,'Campus PDF sample');
+  assert.equal(result.ocr_required_pages,undefined);
 });
 
 test('discovers official editor attachments by source and honors a disabled download setting',()=>{
@@ -176,4 +299,150 @@ test('ignores commented download controls and preserves actual download restrict
   const [blocked] = findHomeworkAttachments('<!-- <input id="allowDownloadAttachment" value="1"> -->'+
     '<input id="allowDownloadAttachment" value="0">'+page,base);
   assert.equal(blocked.download_status,'disabled');
+});
+
+
+test('parses XLSX shared strings, inline strings, formulas and paginates rows',async()=>{
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>',
+    'xl/workbook.xml':'<workbook xmlns:r="urn:r"><sheets><sheet name="成绩表" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml':'<sst><si><t>姓名</t></si><si><r><t>课程</t></r><r><t>名称</t></r></si></sst>',
+    'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>张三</t></is></c><c r="B2"><f>1+2</f><v>3</v></c></row></sheetData></worksheet>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'成绩.xlsx'});
+  assert.equal(file.format,'xlsx');
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.unit,'row');
+  assert.equal(result.total,2);
+  assert.equal(result.items[0].sheet,'成绩表');
+  assert.deepEqual(result.items[0].cells.map(cell=>cell.value),['姓名','课程名称']);
+  const next=await parseAttachment(file,1,1);
+  assert.equal(next.items[0].cells[0].value,'张三');
+  assert.equal(next.items[0].cells[1].formula,'=1+2');
+});
+
+test('preserves XLSX cell coordinates after blank self-closing cells',async()=>{
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'xl/workbook.xml':'<workbook xmlns:r="urn:r"><sheets><sheet name="空单元格" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>左列</t></is></c><c r="B1" s="1" t="inlineStr"/><c r="C1" t="inlineStr"><is><t>右列</t></is></c></row></sheetData></worksheet>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'空单元格.xlsx'});
+  const result=await parseAttachment(file,0,5);
+  assert.deepEqual(result.items[0].cells.map(cell=>[cell.ref,cell.value]),[['A1','左列'],['C1','右列']]);
+});
+
+test('parses PPTX slide text and table structure',async()=>{
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'ppt/slides/slide1.xml':'<p:sld><a:p><a:r><a:t>实验报告</a:t></a:r></a:p><a:tbl><a:tr><a:tc><a:p><a:r><a:t>项目</a:t></a:r></a:p></a:tc><a:tc><a:p><a:r><a:t>结果</a:t></a:r></a:p></a:tc></a:tr></a:tbl></p:sld>',
+    'ppt/slides/slide2.xml':'<p:sld><a:p><a:r><a:t>结论</a:t></a:r></a:p></p:sld>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'实验汇报.pptx'});
+  const result=await parseAttachment(file,0,1);
+  assert.equal(result.unit,'slide');
+  assert.equal(result.total,2);
+  assert.match(result.items[0].text,/实验报告/);
+  assert.match(result.items[0].text,/项目 \| 结果/);
+  assert.equal(result.items[0].table_count,1);
+});
+
+test('extracts DOCX embedded raster images as paginated MCP image payloads',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture()),{name:'含截图的实验报告.docx'});
+  const first=await parseAttachment(file,0,5,{includeImages:true,imageOffset:0,imageLimit:1});
+  assert.equal(first.embedded_images.total,2);
+  assert.equal(first.embedded_images.items[0].number,1);
+  assert.equal(first.embedded_images.items[0].mime_type,'image/png');
+  assert.equal(first.embedded_images.items[0].available,true);
+  assert.equal(first.embedded_images.next_offset,1);
+  assert.equal(first._mcp_images.length,1);
+  assert.equal(first._mcp_images[0].type,'image');
+  assert.equal(first._mcp_images[0].mimeType,'image/png');
+  assert.equal(Buffer.from(first._mcp_images[0].data,'base64').length,69);
+  const second=await parseAttachment(file,0,5,{includeImages:true,imageOffset:1,imageLimit:3});
+  assert.equal(second.embedded_images.items[0].number,2);
+  assert.equal(second._mcp_images.length,1);
+  assert.equal(second.embedded_images.next_offset,null);
+});
+
+
+test('maps embedded DOCX images to their source paragraphs and table rows',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture()),{name:'含截图的实验报告.docx'});
+  const result=await parseAttachment(file,0,10,{includeImages:true,imageOffset:0,imageLimit:3});
+  assert.deepEqual(result.embedded_images.items.map(item=>item.locations),[
+    [{block_number:1,block_kind:'paragraph',paragraph_number:1}],
+    [
+      {block_number:2,block_kind:'paragraph',paragraph_number:2},
+      {block_number:3,block_kind:'table_row',table:1,row:1},
+    ],
+  ]);
+  assert.deepEqual(result.items.map(item=>item.image_numbers??[]),[[1],[2],[2]]);
+});
+
+test('DOCX properties do not close a source paragraph or table row',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture(true)),{name:'Office properties.docx'});
+  const result=await parseAttachment(file,0,10,{includeImages:true});
+  assert.deepEqual(result.embedded_images.items.map(item=>item.association_status),['mapped','mapped']);
+  assert.deepEqual(result.embedded_images.items.map(item=>item.locations),[
+    [{block_number:1,block_kind:'paragraph',paragraph_number:1}],
+    [
+      {block_number:2,block_kind:'paragraph',paragraph_number:2},
+      {block_number:3,block_kind:'table_row',table:1,row:1},
+    ],
+  ]);
+  assert.deepEqual(result.items.map(item=>item.image_numbers??[]),[[1],[2],[2]]);
+  assert.equal(result._mcp_images.length,2);
+});
+
+test('reports DOCX image metadata without returning image bytes by default',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture()),{name:'含截图的实验报告.docx'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.embedded_images.total,2);
+  assert.equal(result._mcp_images,undefined);
+  assert.equal(result.embedded_images.items.length,2);
+});
+
+test('preserves DOCX table rows as structured blocks',async()=>{
+  const table='<w:tbl><w:tr><w:tc><w:p><w:r><w:t>项目</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>结果</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const file=await readAttachmentBytes(new Response(docxFixture('<w:p><w:r><w:t>实验记录</w:t></w:r></w:p>'+table)),{name:'表格.docx'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.unit,'block');
+  assert.equal(result.items.length,2);
+  assert.equal(result.items[1].kind,'table_row');
+  assert.equal(result.items[1].text,'项目,结果');
+  assert.deepEqual(result.items[1].cells,['项目','结果']);
+  assert.equal(result.items[1].table,1);
+  assert.equal(result.items[1].row,1);
+});
+
+test('parses CSV quoted commas and embedded newlines as records',async()=>{
+  const file=await readAttachmentBytes(new Response('姓名,备注\r\n张三,"第一行,内容\n第二行"\r\n李四,通过\r\n'),{name:'名单.csv'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.unit,'record');
+  assert.equal(result.total,3);
+  assert.deepEqual(result.items[1].cells,['张三','第一行,内容\n第二行']);
+});
+
+test('marks standalone images as requiring external OCR without model access',async()=>{
+  const png=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0]);
+  const file=await readAttachmentBytes(new Response(png),{name:'截图.png'});
+  const result=await parseAttachment(file,0,5);
+  assert.equal(result.status,'ocr_required');
+  assert.equal(result.ocr_required,true);
+  assert.deepEqual(result.items,[]);
+  assert.equal(result.ocr_used,undefined);
+});
+
+
+
+test('rejects Office ZIP path traversal and XML entity declarations',async()=>{
+  assert.throws(()=>createOfficeZip(zipFixture({'../outside.xml':'x'})),/非法文件路径/);
+  const bytes=zipFixture({
+    '[Content_Types].xml':'<Types/>',
+    'xl/workbook.xml':'<!DOCTYPE workbook [<!ENTITY secret SYSTEM "file:///etc/passwd">]><workbook>&secret;</workbook>',
+  });
+  const file=await readAttachmentBytes(new Response(bytes),{name:'unsafe.xlsx'});
+  await assert.rejects(parseAttachment(file,0,5),/不允许的文档声明/);
 });

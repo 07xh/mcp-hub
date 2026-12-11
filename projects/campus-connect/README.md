@@ -1,6 +1,6 @@
 # 校园通 MCP v47
 
-此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。
+此目录归档生产第 47 版的源码和测试，源提交为 `d3af070`。MCP 服务入口是 `worker.mjs`，HTTP 路由为 `POST /mcp`。当前开发分支加入文档解析升级 RC1 候选（Draft PR [#7](https://github.com/07xh/mcp-hub/pull/7)）；Node 24 下真实依赖 CI 已通过（59/59 测试及 Worker 构建）。学习通真实 DOCX/PY/CSV/TXT 样本与补充 Office 样本已完成差分；DOCX 图片提取代码通过合成夹具，真实样本的 13 个 PNG 图片关系已完成本地 OOXML 核对；真实 PDF 文件的 Worker 解析差分仍待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。生产 Site 仍以原 v47 部署为准。
 
 面向站点所有者的学习通只读查询。部署目标为 ChatGPT Sites 的 Cloudflare Worker。Sites 原生部署产物为 JavaScript ES 模块，无法直接启动上游 Python 3.10+、requests、PyCryptodome 与 FastMCP 的进程。保留原始 HTTP 客户端及 MIT 许可证作为移植来源，Worker 不加载 Python 文件。若使用原版客户端，需单独的受支持 Python 进程和 HTTPS 托管，并为私有 Site 与该服务建立鉴权；本站采用原生 Worker，无需额外服务器。
 
@@ -13,6 +13,29 @@
 上游为 [DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)，由 Wu Jiale 以 MIT 许可证发布。见 LICENSE。
 
 
-作业附件工具在学习通已授权的作业页面读取教师题目附件和本人提交附件。对于未提交作业，只读取教师题目区。先调用 `list_homework_attachments`。当 `downloadable` 为 true 时，使用返回的附件 ID 调用 `download_homework_attachment` 或 `parse_homework_attachment`。生成下载链接时只验证访问入口，`size_bytes` 为 `null`，点击后才获取文件并校验。文件上限 8 MiB，解析逐段读取 DOCX 正文、逐页读取 PDF 文本层、逐行读取 TXT、CSV 或 Python 源码。Python 源码按文本读取。扫描版 PDF 可能没有可提取文本。
+作业附件工具在学习通已授权的作业页面读取教师题目附件和本人提交附件。对于未提交作业，只读取教师题目区。先调用 `list_homework_attachments`。当 `downloadable` 为 true 时，使用返回的附件 ID 调用 `download_homework_attachment` 或 `parse_homework_attachment`。生成下载链接时只验证访问入口，`size_bytes` 为 `null`，点击后才获取文件并校验。文件上限 8 MiB。RC1 候选增加 DOCX 段落/表格行、XLSX 工作表行、PPTX 幻灯片文字/表格和更完整的 CSV 记录解析；保留 PDF 文本层、TXT/PY 分页。图片和扫描版 PDF 若没有足够文本层，会返回 `ocr_required` 标记；MCP 不调用模型，也不需要配置 AI binding。DOCX 可通过 `include_images=true` 分页返回正文内嵌图片的原生 MCP image 内容；默认只返回图片元数据。
 
 `list_homework` 开启 `include_deadlines` 后每页最多 8 条。请使用返回的 `next_offset` 翻页。遇到跳转较多或上游错误的单条作业时可使用 `get_homework_detail` 单独查询。作业详情的 `score` 为数值或 `null`。
+
+
+## 文档解析升级 RC1（开发候选，未部署）
+
+- 新增 `office.mjs`：有界 ZIP/OOXML 读取，覆盖 DOCX 表格行、XLSX 工作表/单元格/公式、PPTX 幻灯片文字与表格。
+- 改善 CSV 引号、转义和跨行字段解析；为 PDF.js 配置 CMap 路径以改善中文字体映射。
+- `parse_homework_attachment` 保留原有分页参数，并增加可选 `include_images`、`image_offset`、`image_limit`；不新增 MCP 工具、不开放提交或写入操作。
+- 图片及扫描版 PDF 的文本层不足时标记 `ocr_required`；MCP 不调用模型，不增加 Workers AI 或 AI binding 依赖。DOCX 正文图片可按需以 MCP image content blocks 返回，最多 3 张/次，单张 20 KiB、单次 36 KiB 上限。
+- 8 MiB 原始附件限制不变；ZIP 解压边界、CRC32、路径和 XML 实体校验见 [DOC-PARSING-UPGRADE.md](DOC-PARSING-UPGRADE.md)。
+
+**当前 CI：** Node 24 下真实依赖安装、59 项测试和 Worker 构建均通过；此前的 LiberationSans URL 提示已消失，仅剩依赖弃用和 Actions 运行时兼容提示。**差分验收：** 学习通真实 DOCX/PY/CSV/TXT 与补充 DOCX 表格、XLSX、PPTX 样本已完成；真实 PDF 文件的 Worker 解析差分仍待验收；DOCX 图片提取已通过合成夹具 CI，真实样本的 13 个 PNG 关系已完成本地 OOXML 核对，但未把原始文件上传到 CI。扫描 PDF 与图片只标记 `ocr_required`，外部 OCR 不属于本 MCP 运行范围。此候选代码进入仓库不代表已部署到私有生产 Site。
+
+
+## 本地真实 PDF 冒烟验收（RC1）
+
+在 Node 24 环境执行 `npm ci` 后，可直接用本地 PDF 验证 Worker 使用的同一 `parseAttachment` / `unpdf@3.0.0` 路径：
+
+```bash
+npm run test:pdf -- "./sample-text.pdf"
+npm run test:pdf -- "./sample-scan.pdf"
+```
+
+可选参数为页偏移和单次页数（1–20）。脚本只输出页数、每页字符数、状态、OCR 标记和文本 SHA-256，不打印正文；PDF 文件只在本机读取，不上传到 GitHub，也不调用 OCR 或 AI 模型。PDF.js 按解析器现有配置可能从 unpkg 获取静态 CMap 资源；不会把 PDF 内容发送给该资源地址。
