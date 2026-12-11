@@ -188,8 +188,8 @@ export function reshapeBus(b: RawBus): LeanBus {
 
 export export function reshapeNearby(raw: RawNearbyResponse, limit: number): LeanNearby {
   const stops = (raw.nearSts ?? []).slice(0, limit).map((s) => {
-      const distance = sanitizeDistance(s.distance);
-      return {
+    const distance = sanitizeDistance(s.distance);
+    return {
       sId: s.sId ?? "",
       sn: s.sn ?? "",
       ...(distance != null ? { distance } : {}),
@@ -220,8 +220,8 @@ export export function reshapeNearby(raw: RawNearbyResponse, limit: number): Lea
           lastTime: sub.lastTime ?? "",
         })),
       })),
-      };
-    });
+    };
+  });
   const hasMissingDistance = stops.some((stop) => stop.distance == null);
   const proximityVerified = stops.length > 0 && !hasMissingDistance;
   return {
@@ -234,7 +234,6 @@ export export function reshapeNearby(raw: RawNearbyResponse, limit: number): Lea
       : {}),
   };
 }
-
 export function reshapeStopDetail(raw: RawStopDetailResponse): LeanStopDetail {
   const stations = (raw.stationList ?? []).map<LeanStation>((st) => {
     const distance = sanitizeDistance(st.distance);
