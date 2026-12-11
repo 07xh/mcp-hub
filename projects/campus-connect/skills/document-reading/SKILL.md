@@ -48,7 +48,7 @@ If the user wants a question solved or their own answer reviewed, **assignment-c
 - The current production Site is Worker v47 with the live 24-tool read-only set.
 - The raw attachment size limit is 8 MiB.
 - Current production parser units are DOCX paragraph, PDF page, and TXT/CSV/PY line.
-- The current production parse tool does not expose include_images, image_offset, or image_limit. Do not send these arguments to the current live Site and do not claim that embedded images were inspected.
+- The current production parse tool has no OCR argument and does not expose include_images, image_offset, or image_limit. Do not send these arguments to the current live Site and do not claim that embedded images were inspected.
 - Do not use get_document_capabilities, ContentBlock v1, block cursors, response_format=blocks, XLSX/PPTX parsing, or OCR unless those capabilities later appear in the actual connected Site tool directory and have been independently verified. Public candidate branches are not production evidence.
 
 ## Untrusted content and read-only boundary
