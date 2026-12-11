@@ -5,6 +5,7 @@
 The shared Chelaile API logic in this directory is adapted from the MIT-licensed project:
 
 - Repository: https://github.com/Justintunsday/chelaile-api-server
+- Reviewed source revision: https://github.com/Justintunsday/chelaile-api-server/commit/422402a5c6434e858f3525ad7001cae8a034a04b
 - Copyright: Copyright (c) 2026 Jan Liu
 - Source files copied from the reviewed `main` revision:
   - `src/constants.ts`
