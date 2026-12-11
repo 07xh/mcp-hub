@@ -4,7 +4,11 @@
 - 基于 Justintunsday/chelaile-api-server 的 MIT Worker 兼容业务逻辑，保留上游请求超时、重试、手动跳转和 16 MiB 响应上限；移植 KamijoToma 的全日历史时刻表回退与 `at_time`，并区分前一日和前两日回退来源。
 - 新增时刻表回归测试，覆盖嵌套结构、晚间末班车回退、严格晚于指定时间、历史回退、无后续班次和异常时间过滤。
 - 加固上游 JSONP envelope 解析：扫描器正确处理字符串内的 `{}` 和转义引号，新增 5 项响应封装回归测试。
-- 该模块仍为候选：GitHub CI、Cloudflare Worker 构建和信阳/罗山/邓州实时覆盖验收待完成；未部署 Worker、未接入生产 12306 Site。
+- 新增官方 MCP Streamable HTTP 客户端端到端冒烟：本地 Wrangler Worker 初始化、12 项 tools/list、Bearer 缺失/查询参数绕过拒绝和参数校验通过；升级 Wrangler 至 4.173.1 以匹配 2026-12-11 compatibility date。
+- CI 现为通过：TypeScript、14 项单测、MCP 客户端/鉴权、实时上游探测和 Worker dry-run build 全绿。
+- 实测城市 ID：信阳 450、南阳 029；罗山和邓州没有独立城市条目。信阳/罗山坐标查询返回无距离的市区默认站点，WGS-84 与 GCJ-02 诊断结果一致；新增 `proximityVerified` 与提示，防止误报“附近公交”。
+- 邓州火车站附近 15 m 命中 `邓州12/4/2`；邓州12路详情为火车站→金营、07:00–18:20、1 元。晚间实测 `realData=true` 但车辆数为 0，尚未取得运营时段的真实 ETA。
+- 该模块仍为候选：未部署 Worker、未接入生产 12306 Site；信阳/罗山公交继续使用高德静态站点与路线信息，邓州只确认部分线路覆盖。
 
 ## 2026-12-10
 
