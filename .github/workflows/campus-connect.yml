@@ -50,6 +50,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: campus-connect-image-test-worker
-          path: dist/server/index.js
+          path: projects/campus-connect/dist/server/index.js
           if-no-files-found: error
           retention-days: 3
