@@ -64,7 +64,7 @@ parse_homework_attachment(course, index, attachment_id, offset=0, limit=5)
 - `limit` 最大为 5；不要请求更大的页数。
 - 使用返回的 `next_offset` 原样读取下一页，直到它为 `null`。
 - 每页保留 `name`、`format`、`unit`、`total`、`offset`、`items`、`next_offset` 和 `status`。
-- 如果用户明确要求下载原文件，而不是提取正文，才调用 `download_homework_attachment(course, index, attachment_id)`。该工具返回的是受站点保护的下载入口；`size_bytes=null` 不代表文件大小为零，也不代表文件内容已被读取。
+- 如果用户明确要求下载原文件，而不是提取正文，才调用 `download_homework_attachment(course, index, attachment_id)`。该工具返回 `download_url`，指向校园通 Site 的受保护下载端点；仅允许 Site 白名单中配置的所有者访问。工具调用成功不代表文件字节已返回给当前用户；如果当前客户端无法打开该链接，必须如实说明，不能声称文件已交付。`size_bytes=null` 不代表文件大小为零，也不代表文件内容已被读取。
 - `downloadable=false` 时不要尝试下载或解析，也不要寻找替代端点。解释工具返回的限制状态即可。
 
 ### 4. 解析结果与分页

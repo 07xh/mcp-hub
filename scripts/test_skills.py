@@ -73,7 +73,7 @@ class SkillPackageTests(unittest.TestCase):
     def test_attachment_skill_keeps_core_safety_and_paging_rules(self):
         _, content = read_skill("chaoxing-attachment-reading")
         for required in ("list_homework_attachments", "parse_homework_attachment",
-                         "downloadable=true", "next_offset", "8 MiB", "不执行代码"):
+                         "downloadable=true", "next_offset", "8 MiB", "不执行代码", "仅允许 Site 白名单中配置的所有者访问"):
             self.assertIn(required, content)
 
     def test_maintenance_skill_keeps_release_and_security_boundaries(self):

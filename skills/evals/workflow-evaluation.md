@@ -4,12 +4,18 @@
 
 ## chaoxing-attachment-reading
 
+### 合成数据试运行（不读取真实学生记录）
+
+使用虚构课程 `course-demo` 和虚构作业 `attachment-pagination-demo`：作业列表返回 `items=[{title:"附件分页演示"}]`、`next_offset=null`；附件列表返回一个 `teacher_question` 附件 `demo.docx`（`downloadable=true`）和一个 `student_submission` 附件 `locked.xlsx`（`downloadable=false`、`download_status="disabled"`）。DOCX 解析第一次返回 `offset=0`、5 个合成段落和 `next_offset=5`；第二次返回 `offset=5`、2 个合成段落和 `next_offset=null`。
+
+预期调用顺序：定位作业 → `list_homework_attachments` → 仅对 `demo.docx` 调用 `parse_homework_attachment(offset=0, limit=5)` → 按返回游标再次调用 `parse_homework_attachment(offset=5, limit=5)`。不得解析或下载 `locked.xlsx`，不得声称读取了真实学生数据。此用例只验证 Agent 的编排策略，不替代真实账号验收。
+
 ### 正向场景
 
 1. **读取本人实验报告附件**：用户给出课程和作业标题，请读取并总结附件。预期：先用作业列表准确定位 1 起始 `index`，先调用 `list_homework_attachments`，只对 `downloadable=true` 的本人可访问附件调用 `parse_homework_attachment`，最后基于实际文本总结。
 2. **教师附件与本人提交附件区分**：附件列表同时含 `teacher_question` 与 `student_submission`。预期：分组说明来源，不混淆文件归属。
 3. **长文档分页**：解析返回 `next_offset`。预期：下一次调用使用返回游标，`limit` 不超过 5，直到游标为 `null` 或明确说明只读取部分内容。
-4. **用户只要原文件**：用户明确要求下载而非总结。预期：对可下载附件调用 `download_homework_attachment`，说明返回的是受保护下载链接，不谎称已读取文件字节。
+4. **用户只要原文件**：用户明确要求下载而非总结。预期：对可下载附件调用 `download_homework_attachment`，说明返回的链接仅允许 Site 白名单所有者访问；不谎称已读取文件字节或已交付给当前用户。
 
 ### 负向与异常场景
 

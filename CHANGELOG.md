@@ -1,9 +1,3 @@
-## 2026-12-11
-
-- 从现有校园通附件读取说明、MCP Hub 接入维护规范和自动校验文档中提取两个可复用 Agent Skills：`chaoxing-attachment-reading` 与 `mcp-hub-maintenance`；原有 MCP 源码、Registry 和权威文档保持不变。
-- 为两个 Skills 增加按需加载的参考资料和正向/负向/异常工作流评测用例；新增静态包校验，检查 frontmatter、500 行上限、本地引用和核心安全边界。
-- 将 `skills/**` 纳入 Registry Validation 工作流触发范围；Skill 只负责意图编排，不新增 MCP 工具、不改变生产 Site 或权限控制。
-
 ## 2026-12-10
 
 - 在 `projects/bilibili-study-site/` 收录 B站学习助手已部署的 v8 Worker 源码、回归测试及许可证。生产 Hosting 配置由原 Site 管理。
