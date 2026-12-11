@@ -47,8 +47,9 @@
 
 - 本轮在本地文件库中检查了一份 2 页文本型 PDF：使用 pypdf/Poppler 提取到第 1、2 页分别为 716、689 个字符，未发现页面图像对象。
 - 同时检查了一份 1 页扫描 PDF：文本层仅有 16 个字符，包含 1 张 JPEG 页面图像，尺寸为 1535×2048。
-- 上述是对真实文件的本地结构与文本层检查；原始 PDF 未提交到公开仓库。它们**尚未通过 RC1 Worker 的真实 `unpdf@3.0.0` 路径完成差分**，不能将 Poppler/pypdf 结果表述为 Worker 验收通过。
+- 上述是对真实文件的本地结构与文本层检查；原始 PDF 未提交到公开仓库。当时的 Poppler/pypdf 检查不代表 Worker 验收；后续单独执行了下述真实文件回归。
 - GitHub Actions 使用锁定的真实 `unpdf@3.0.0` 依赖运行 PDF.js 集成测试：文本 PDF 保持原生文本提取；扫描 PDF 文本层不足时返回 `ocr_required` 和页码。测试夹具为生成式 PDF，不替代上述真实文件的 Worker 差分。
+- 2026-12-11 私有样本回归：同一份两页文本 PDF 经 v47 和 RC1 的 Worker MCP 入口逐页解析，文本哈希完全一致。私有样本包内的一页扫描 PDF 在 v47 返回 `no_text`，RC1 返回 `ocr_required`；第一页无文本，分页无差异。测试用本地 Worker 和模拟上游，并非正式 Site 实测。
 - 扫描 PDF 需要外部 OCR；MCP 不调用 Workers AI，也不需要配置 `AI` binding。文本层不足的页面保留原有可提取文字并标记 `ocr_required`，由外部 OCR 工具处理。
 
 ### DOCX 内嵌图片提取
@@ -60,12 +61,14 @@
 - 图片提取不等于 OCR：MCP 不识别图片文字、不调用模型、不需要 AI binding。当前只解析 DOCX 正文中的图片关系，不处理页眉/页脚图片、SVG/EMF/WMF 或文档外部链接图片。
 - 合成 DOCX 回归夹具验证图片分页、原生 MCP image block 转换、图片与段落/表格行关联、同一媒体跨多个位置复用，以及外部关系和路径穿越关系被忽略。真实 DOCX 的本地 OOXML 结构检查与 CI 合成夹具测试分开记录，不混写成真实 Worker 文件端到端验收。
 
+- 真实 DOCX 样本随后通过本地 Worker MCP 工具回归：修复前 13 张图均返回，但都未关联；修复后 13 张均关联到正确段落。合成回归覆盖 `w:pPr` 和 `w:trPr`，原始附件未提交。ChatGPT 客户端的图片显示仍需独立 Site 验收。
+
 ## 测试状态
 
 - GitHub Actions：Run [#48550154541](https://github.com/07xh/mcp-hub/actions/runs/48550154541) 在 Node 24 下完成，真实锁定依赖安装、`npm test`、`npm run build` 均成功。
 - Node 24 真实依赖 CI：PR Run [#48571976353](https://github.com/07xh/mcp-hub/actions/runs/48571976353) 通过；59 项测试通过、0 失败，Worker 构建成功。Office 专项本地回归 6 项通过，包含空白 XLSX 单元格列引用修复。
 - Worker 构建：`dist/server/index.js` 为 1,502,302 bytes，gzip 后 478,880 bytes。移除 OCR 模型调用后，构建体积较前一候选明显下降。
-- 最新 CI 已不再出现 `TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`；仍有 `punycode`、`url.parse()` 依赖弃用提示及 GitHub Actions Node 20 兼容提示。Registry 校验 [#48571975970](https://github.com/07xh/mcp-hub/actions/runs/48571975970) 通过；真实 PDF 文件的 Worker 差分仍未完成。
+- 最新 CI 已不再出现 `TypeError: Failed to parse URL from nullLiberationSans-Regular.ttf`；仍有 `punycode`、`url.parse()` 依赖弃用提示及 GitHub Actions Node 20 兼容提示。Registry 校验 [#48571975970](https://github.com/07xh/mcp-hub/actions/runs/48571975970) 通过；真实 PDF 文件的本地 Worker 差分结果见上。
 - 8 MiB 原始附件上限、原有附件权限和只读工具边界保持不变。
 
 ## 当前发布状态

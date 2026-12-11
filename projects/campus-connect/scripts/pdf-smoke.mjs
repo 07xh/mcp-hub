@@ -27,6 +27,8 @@ try {
     throw new Error('输入文件不是有效的 PDF 文件头。');
   }
 
+  // PDF.js can transfer and detach the input buffer during parsing.
+  const sizeBytes = bytes.byteLength;
   const result = await parseAttachment({
     name: basename(path),
     format: 'pdf',
@@ -44,7 +46,7 @@ try {
 
   console.log(JSON.stringify({
     file: basename(path),
-    size_bytes: bytes.byteLength,
+    size_bytes: sizeBytes,
     total_pages: result.total,
     offset: result.offset,
     next_offset: result.next_offset,

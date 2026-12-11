@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {deflateRawSync,deflateSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
 import {createOfficeZip} from './office.mjs';
@@ -53,13 +58,15 @@ function docxFixture(content = '<w:p><w:r><w:t>第一段 &amp; 示例</w:t></w:r
   end.writeUInt32LE(local.length+file.length+packed.length,16);
   return new Uint8Array(Buffer.concat([local,file,packed,central,file,end]));
 }
-function docxImageFixture() {
+function docxImageFixture(withProperties = false) {
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64');
+  const paragraphProperties=withProperties?'<w:pPr><w:keepNext/></w:pPr>':'';
+  const rowProperties=withProperties?'<w:trPr><w:cantSplit/></w:trPr>':'';
   const document='<w:document xmlns:w="urn:test" xmlns:r="urn:relationships" xmlns:a="urn:drawing"><w:body>'+
-    '<w:p><w:r><w:t>含截图的实验报告</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r>'+
+    '<w:p>'+paragraphProperties+'<w:r><w:t>含截图的实验报告</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r>'+
     '<w:r><w:drawing><a:blip r:embed="rId3"/></w:drawing></w:r><w:r><w:drawing><a:blip r:embed="rId4"/></w:drawing></w:r></w:p>'+
-    '<w:p><w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
-    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>运行结果</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId5"/></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+    '<w:p>'+paragraphProperties+'<w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
+    '<w:tbl><w:tr>'+rowProperties+'<w:tc><w:p>'+paragraphProperties+'<w:r><w:t>运行结果</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId5"/></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
   const relationships='<Relationships>'+
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>'+
     '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/>'+
@@ -157,6 +164,18 @@ test('marks scanned PDF pages as requiring external OCR without calling a model'
   assert.equal(result.items[0].status,'ocr_required');
   assert.equal(result.items[0].ocr_required,true);
   assert.equal(result.ocr_status,undefined);
+});
+
+test('PDF smoke script reports the original byte count after parsing',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'campus-pdf-smoke-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const input=join(directory,'fixture.pdf');
+  const bytes=pdfFixture();
+  await writeFile(input,bytes);
+  const script=fileURLToPath(new URL('./scripts/pdf-smoke.mjs',import.meta.url));
+  const result=JSON.parse(execFileSync(process.execPath,[script,input],{encoding:'utf8'}));
+  assert.equal(result.size_bytes,bytes.byteLength);
+  assert.equal(result.pages[0].status,'ok');
 });
 
 test('keeps text PDF pages on native extraction without OCR markers',async()=>{
@@ -360,6 +379,21 @@ test('maps embedded DOCX images to their source paragraphs and table rows',async
     ],
   ]);
   assert.deepEqual(result.items.map(item=>item.image_numbers??[]),[[1],[2],[2]]);
+});
+
+test('DOCX properties do not close a source paragraph or table row',async()=>{
+  const file=await readAttachmentBytes(new Response(docxImageFixture(true)),{name:'Office properties.docx'});
+  const result=await parseAttachment(file,0,10,{includeImages:true});
+  assert.deepEqual(result.embedded_images.items.map(item=>item.association_status),['mapped','mapped']);
+  assert.deepEqual(result.embedded_images.items.map(item=>item.locations),[
+    [{block_number:1,block_kind:'paragraph',paragraph_number:1}],
+    [
+      {block_number:2,block_kind:'paragraph',paragraph_number:2},
+      {block_number:3,block_kind:'table_row',table:1,row:1},
+    ],
+  ]);
+  assert.deepEqual(result.items.map(item=>item.image_numbers??[]),[[1],[2],[2]]);
+  assert.equal(result._mcp_images.length,2);
 });
 
 test('reports DOCX image metadata without returning image bytes by default',async()=>{

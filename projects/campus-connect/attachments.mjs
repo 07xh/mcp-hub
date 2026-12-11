@@ -270,7 +270,7 @@ function bytesToBase64(bytes) {
 function docxImageLocation(xml, at, blocks) {
   const prefix = xml.slice(0,at);
   const rowOpen = [...prefix.matchAll(/<w:tr(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>/g)].at(-1);
-  const rowClose = prefix.lastIndexOf('</w:tr');
+  const rowClose = [...prefix.matchAll(/<\/w:tr\s*>/g)].at(-1)?.index ?? -1;
   let position;
   let kind;
   if (rowOpen && rowOpen.index > rowClose) {
@@ -278,7 +278,7 @@ function docxImageLocation(xml, at, blocks) {
     kind = 'table_row';
   } else {
     const paragraphOpen = [...prefix.matchAll(/<w:p(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>/g)].at(-1);
-    const paragraphClose = prefix.lastIndexOf('</w:p');
+    const paragraphClose = [...prefix.matchAll(/<\/w:p\s*>/g)].at(-1)?.index ?? -1;
     if (!paragraphOpen || paragraphOpen.index <= paragraphClose) return null;
     position = paragraphOpen.index;
     kind = 'paragraph';
