@@ -23,7 +23,7 @@ test('GPT interprets actual image blocks without requiring external vision or OC
   assert.match(skill,/GPT's native image-understanding capability/);
   assert.match(skill,/Do not call an external OCR or vision API/);
   assert.match(skill,/does not perform OCR/);
-  assert.match(reusable,/model's own available multimodal capability/);
+  assert.match(reusable,/its own available multimodal capability/);
 });
 
 test('Skill distinguishes protocol tests from end-to-end visual verification',()=>{
