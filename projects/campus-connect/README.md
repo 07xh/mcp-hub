@@ -11,6 +11,12 @@
 
 私有待交作业接口支持 `course_limit`（1–4），与 MCP 一致；省略时仍每页查最多 4 门课。
 
+## Skill 与 MCP 交付
+
+- **MCP**：`npm run test:mcp`、`npm run build`。Worker 负责认证、只读工具和来源数据，不依赖 Skill 或模型。
+- **Skill**：`npm run test:skills`、`npm run package:plugin`。独立指令包包含校园简报、作业辅导、附件阅读、课程资料、校园公告，不包含 Worker 或凭据，不会新增服务能力。
+- [共享映射](docs/SKILL_TOOL_MAPPING.md)记录已支持的能力。回归用实际 MCP `tools/list` 核对工具名和只读约束；客户端以其显示的实时工具为准。独立打包成功不表示已经安装。
+
 ## 作业题面与查询提速
 
 - `list_pending_homework` 跨课程汇总明确未交的作业。每页最多 4 门课，每门最多返回 12 份；发现截断或失败时保留范围提示。可选查询前 8 份的截止时间，并区分没有可见日期、读取失败、限流和未查。私有站首页的「待交作业」可直接按课程组翻页，无需等待聊天插件的目录刷新。

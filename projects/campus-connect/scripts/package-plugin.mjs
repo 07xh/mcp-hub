@@ -10,12 +10,11 @@ const mappingPath = path.join(root, 'docs', 'SKILL_TOOL_MAPPING.md');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const mapping = await readFile(mappingPath);
 
-const skills = ['document-reading', 'assignment-coach'];
+const skills = ['document-reading', 'assignment-coach', 'campus-briefing', 'course-materials-tutor', 'campus-notices'];
 const files = [
   '.claude-plugin/plugin.json',
-  'skills/document-reading/SKILL.md',
+  ...skills.map(skill => 'skills/' + skill + '/SKILL.md'),
   'skills/document-reading/references/campus-adapter.md',
-  'skills/assignment-coach/SKILL.md',
 ];
 
 const entries = [];
