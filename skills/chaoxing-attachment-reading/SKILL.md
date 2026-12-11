@@ -69,6 +69,8 @@ parse_homework_attachment(course, index, attachment_id, offset=0, limit=5)
 
 ### 4. 解析结果与分页
 
+- DOCX 当前只提取 Word XML 中的文本段落（包括含文本的表格段落），不提取嵌入图片，也不对截图执行 OCR。若报告中出现“源代码”“运行结果”等标签但没有对应正文，必须说明这些内容未被当前解析器提取；不能推断用户没有完成，也不能编造代码、截图内容或实验结果。
+
 解析结果按实际返回的 `unit` 理解：
 
 - DOCX：按正文段落分页。
