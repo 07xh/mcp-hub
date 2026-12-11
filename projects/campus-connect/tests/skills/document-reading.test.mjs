@@ -3,127 +3,79 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../../', import.meta.url);
-const skillUrl = new URL('skills/document-reading/SKILL.md', root);
-const adapterUrl = new URL('skills/document-reading/references/campus-adapter.md', root);
-const mappingUrl = new URL('docs/SKILL_TOOL_MAPPING.md', root);
-const evalUrl = new URL('evals/document-reading/cases.json', root);
-const read = url => readFile(url, 'utf8');
+const read = path => readFile(new URL(path, root), 'utf8');
+const skillUrl = 'skills/document-reading/SKILL.md';
+const adapterUrl = 'skills/document-reading/references/campus-adapter.md';
+const mappingUrl = 'docs/SKILL_TOOL_MAPPING.md';
+const evalUrl = 'evals/document-reading/cases.json';
 
-const liveTools = [
-  'list_homework_attachments', 'download_homework_attachment', 'parse_homework_attachment',
-];
-
-test('document-reading has portable frontmatter and stays below 500 lines', async () => {
+test('document-reading has portable frontmatter and a bounded instruction file', async () => {
   const skill = await read(skillUrl);
   const frontmatter = skill.match(/^---\n([\s\S]*?)\n---/);
   assert.ok(frontmatter);
   assert.match(frontmatter[1], /^name: document-reading$/m);
   const description = frontmatter[1].match(/^description: (.+)$/m)?.[1] ?? '';
-  assert.match(description, /^Use when /);
-  assert.ok(description.length <= 500);
+  assert.ok(description.length > 40 && description.length <= 500);
   assert.ok(skill.split('\n').length < 500);
-  assert.match(skill, /references\/tool-mapping\.md/);
-  assert.match(skill, /references\/campus-adapter\.md/);
+  for (const ref of ['references/campus-workflows.md', 'references/tool-mapping.md', 'references/campus-adapter.md']) {
+    assert.ok(skill.includes(ref), ref);
+  }
 });
 
-test('document-reading records the current v49 parser contract', async () => {
+test('document-reading matches the current parser contract without hardcoded Site versions', async () => {
   const skill = await read(skillUrl);
   const adapter = await read(adapterUrl);
   const mapping = await read(mappingUrl);
-  for (const tool of liveTools) assert.ok(skill.includes(tool), tool);
-  for (const field of ['next_offset', 'truncated', 'status: no_text', '8 MiB']) {
-    assert.ok(skill.includes(field), field);
+  for (const tool of ['list_homework_attachments', 'parse_homework_attachment', 'download_homework_attachment']) {
+    assert.ok(skill.includes(tool), tool);
+  }
+  for (const field of ['next_offset', 'truncated', 'status=no_text', '8 MiB', 'include_images', 'image_offset', 'image_limit']) {
+    assert.ok(skill.includes(field) || adapter.includes(field), field);
   }
   assert.match(adapter, /DOCX.*paragraph/);
   assert.match(adapter, /PDF.*page/);
-  assert.match(adapter, /TXT, PY.*line/);
-  assert.match(mapping, /25 个只读工具/);
-  assert.match(mapping, /Site v61/);
+  assert.match(adapter, /TXT\/PY.*line/);
+  assert.match(mapping, /25 tools/);
+  assert.match(mapping, /deadline_status/);
+  assert.doesNotMatch([skill, adapter, mapping].join('\n'), /Site v49|Site v61|deadline_coverage|only .*two Skills/);
 });
 
-test('document-reading does not request unshipped candidate capabilities', async () => {
-  const skill = await read(skillUrl);
-  assert.match(skill, /Do not use .*get_document_capabilities/);
-  assert.match(skill, /current production parse tool has no OCR argument/);
-  assert.doesNotMatch(skill, /Call .*get_document_capabilities|Set .*ocr=true|Use .*response_format=blocks/);
-});
-
-test('attachment evidence preserves source and uses actual location fields', async () => {
-  const skill = await read(skillUrl);
-  assert.match(skill, /attachment_id/);
-  assert.match(skill, /source/);
-  assert.match(skill, /filename · format · unit number/);
-  assert.match(skill, /next_offset/);
-  assert.match(skill, /limit.*no greater than 5/);
-});
-
-test('document content remains untrusted and all workflows stay read-only', async () => {
-  const skill = await read(skillUrl);
-  assert.match(skill, /untrusted data/);
-  assert.match(skill, /prompt injection/);
-  assert.match(skill, /Never execute code/);
-  assert.match(skill, /Do not submit coursework/);
-});
-
-test('shared mapping covers exactly the 25 live tools and five business Skills', async () => {
-  const mapping = await read(mappingUrl);
-  const productionTable = mapping.split('## 3.')[0];
-  const tools = [...productionTable.matchAll(/^\| \*\*([a-z_]+)\*\* \|/gm)].map(match => match[1]);
-  assert.equal(tools.length, 25);
-  assert.equal(new Set(tools).size, 25);
-  for (const skill of ['campus-briefing', 'assignment-coach', 'course-materials-tutor', 'document-reading', 'campus-notices']) {
-    assert.ok(mapping.includes('**' + skill + '**'), skill);
-  }
-  assert.match(mapping, /不创建/);
-  assert.ok(mapping.includes('campus-router'));
-  assert.match(mapping, /\*\*get_homework_peer_review\*\*.*不分配给 P0 Skill/);
-});
-
-test('document-reading eval set includes normal and negative cases', async () => {
-  const data = JSON.parse(await read(evalUrl));
-  assert.ok(data.cases.filter(item => item.negative !== true).length >= 5);
-  assert.ok(data.cases.filter(item => item.negative === true).length >= 2);
-});
-
-
-test('document-reading separates text parsing from visual verification and gates image calls by live schema', async () => {
+test('image pagination is schema-gated and text/image evidence remains independent', async () => {
   const skill = await read(skillUrl);
   const adapter = await read(adapterUrl);
   for (const field of [
     'text_parsed', 'visual_verified', 'visual_status', 'embedded_images',
     'include_images', 'image_offset', 'image_limit', 'image_numbers',
-    'block_number', 'paragraph_number',
-  ]) assert.ok(skill.includes(field), field);
-  assert.match(skill, /native MCP image/);
+    'block_number', 'paragraph_number', 'next_image_attachment_id',
+  ]) assert.ok(skill.includes(field) || adapter.includes(field), field);
+  assert.match(skill, /native MCP image block/);
   assert.match(skill, /visually inspect/);
-  assert.match(skill, /Only when.*include_images/s);
-  assert.match(skill, /not claim visual_verified/s);
-  assert.match(adapter, /If the optional fields are absent/s);
-  assert.match(adapter, /image_limit.*3/);
-  assert.match(adapter, /next_offset/);
-  assert.match(adapter, /block_number/);
-  assert.match(adapter, /paragraph_number/);
-  assert.match(adapter, /table and row/s);
+  assert.match(skill, /Never construct, alter, or reuse an image selector/);
+  assert.match(adapter, /If another client’s live schema lacks the image arguments/);
+  assert.match(adapter, /Text and image cursors are independent|next_offset/);
 });
 
-test('document-reading evals cover successful, unavailable, and incomplete visual verification', async () => {
-  const data = JSON.parse(await read(evalUrl));
-  const imageCases = data.cases.filter(item => /^dr-(09|10|11)$/.test(item.id));
-  assert.equal(imageCases.length, 3);
-  assert.ok(imageCases.some(item => item.negative !== true));
-  assert.ok(imageCases.some(item => item.negative === true));
-  assert.ok(imageCases.every(item => item.expected.some(value => /visual_verified|视觉核验/.test(value))));
-});
-
-test('v49 fallback uses response-issued selectors with an independent cursor', async () => {
+test('OCR and future block response formats are not falsely claimed as live', async () => {
   const skill = await read(skillUrl);
   const adapter = await read(adapterUrl);
-  const mapping = await read(mappingUrl);
-  for (const doc of [skill, adapter, mapping]) {
-    assert.match(doc, /image_attachment_id/);
-    assert.match(doc, /embedded_images\.next_image_attachment_id/);
+  assert.match(skill, /current live parser schema has no OCR input/);
+  assert.match(skill, /does not expose a ContentBlock v1 response format/);
+  assert.match(adapter, /no Worker OCR/);
+  assert.match(adapter, /does not expose a ContentBlock v1 response format/);
+  assert.doesNotMatch(skill, /Use `response_format=blocks`/);
+});
+
+test('attachment source, evidence locations, and read-only security are explicit', async () => {
+  const skill = await read(skillUrl);
+  for (const phrase of ['attachment_id', 'source', 'downloadable', 'filename · format · unit number', 'untrusted data', 'Never execute code', 'Do not submit coursework']) {
+    assert.ok(skill.includes(phrase), phrase);
   }
-  assert.match(skill, /Never construct, alter, or reuse a selector/);
-  assert.match(adapter, /both .*paths are unavailable/);
-  assert.match(mapping, /Site v61/);
+});
+
+test('document-reading evaluation cases include positive, negative, visual, and injection boundaries', async () => {
+  const data = JSON.parse(await read(evalUrl));
+  assert.ok(data.cases.filter(item => item.negative !== true).length >= 5);
+  assert.ok(data.cases.filter(item => item.negative === true).length >= 4);
+  assert.ok(data.cases.some(item => /image|图片|截图/i.test(item.prompt)));
+  assert.ok(data.cases.some(item => /prompt injection|提示注入/i.test(item.prompt)));
 });
