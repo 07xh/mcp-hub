@@ -340,6 +340,7 @@ function docxImageOccurrences(xml) {
       stack.pop();
     } else if (token[0].startsWith('<w:p')) {
       if (token[0].endsWith('/>')) continue;
+      if (paragraphs.length>=50000) attachmentFail('DOCX 段落数量超过图片提取安全限制。');
       const paragraph={index:paragraphs.length+1,textParts:[],relationshipIds:[]};
       paragraphs.push(paragraph);
       stack.push(paragraph);
@@ -374,6 +375,7 @@ function docxImageOccurrences(xml) {
   const occurrences=[];
   for (const paragraph of paragraphs) {
     for (const relationshipId of paragraph.relationshipIds) {
+      if (occurrences.length>=512) attachmentFail('DOCX 图片数量超过当前提取安全限制。');
       const before=previousText[paragraph.index-1];
       const after=nextText[paragraph.index-1];
       occurrences.push({
