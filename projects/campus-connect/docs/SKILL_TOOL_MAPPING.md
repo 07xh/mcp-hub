@@ -94,6 +94,9 @@
 
 - 当前生产 Site：v47，24 个只读工具；解析格式与响应定位以本文件第 3 节为准。
 - 文档解析 RC1/PR #7 与文档能力 P0/PR #6 属于公开仓库候选代码，不等于当前生产 Site 已部署。
+- 候选 RC1 分支增加了 DOCX 内嵌图片提取参数 include_images、image_offset、image_limit；只有实际连接的 Site 工具 schema 暴露这些参数时，Skill 才可调用。当前生产 v47 不支持。
+- 候选图片响应通过 embedded_images 元数据分页；include_images=true 时返回原生 MCP image 内容块。候选关联字段包括 locations、block_number、block_kind、paragraph_number、table、row；文本块以 image_numbers 反向引用图片编号。未部署前不得宣传为生产能力。
+- 候选图片提取不等于 OCR。模型对原生图片内容块的视觉检查与 Worker OCR 是两种不同能力；不得声称 Worker 已执行 OCR。
 - 候选分支中的 get_document_capabilities、ContentBlock v1、XLSX/PPTX 解析、结构化 CSV record、OCR 和 response_format=blocks 均不得作为当前生产能力调用或宣传。
 - 只有当实际连接的 Site 工具目录和工具参数描述已经出现新能力，且新版本经过独立验收后，才更新本映射及相关 Skill。不能仅凭仓库分支或 schema 草稿升级能力状态。
 
