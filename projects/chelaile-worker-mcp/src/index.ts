@@ -294,7 +294,7 @@ function createServer() {
             return fields.length === 4 &&
               fields[0].trim().length > 0 &&
               fields[1].trim().length > 0 &&
-              /^\\d+$/.test(fields[3].trim());
+              /^\d+$/.test(fields[3].trim());
           });
         }, "Expected at most 10 lineId,stopId,nextId,targetOrder groups"),
       },
@@ -313,7 +313,7 @@ const handler = createMcpHandler(createServer, {
 
 function bearerMatches(request: Request, expected: string): boolean {
   const authorization = request.headers.get("authorization") ?? "";
-  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
   if (!match) return false;
   const supplied = new TextEncoder().encode(match[1]);
   const wanted = new TextEncoder().encode(expected);
