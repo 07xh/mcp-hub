@@ -147,7 +147,7 @@ function createServer() {
     "bus_get_nearby_stops",
     {
       title: "查询附近公交站及实时到站",
-      description: "按 WGS-84 坐标查询附近站点、经过线路和可用的实时到站信息。lat/lng 必须是 WGS-84；如果只有高德 GCJ-02 坐标，不要直接传入。limit 最大 20。",
+      description: "按 WGS-84 坐标查询附近站点、经过线路和可用的实时到站信息。lat/lng 必须是 WGS-84；如果只有高德 GCJ-02 坐标，不要直接传入。上游可能在服务覆盖区外回退到城市默认站点；若返回 proximityVerified=false 或 note，距离未经核验，不得把结果描述为附近站点，应改用地图服务做静态站点发现。limit 最大 20。",
       inputSchema: {
         city_id: cityId,
         lat: latitude,
