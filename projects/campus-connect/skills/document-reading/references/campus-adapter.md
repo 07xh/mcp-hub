@@ -24,7 +24,7 @@ The raw attachment limit is 8 MiB. The current production tool description does 
 
 ## Candidate DOCX image contract — not yet production
 
-The public RC1 candidate branch adds optional DOCX image extraction. This is a candidate contract, not a capability of the currently connected Site. Use it only after the actual connected tool schema exposes all relevant arguments:
+The RC1 Worker source on repository main adds optional DOCX image extraction. This is a candidate contract, not a capability of the currently connected Site. Use it only after the actual connected tool schema exposes all relevant arguments:
 
 - include_images: boolean; defaults to metadata-only behavior when false or omitted.
 - image_offset: independent image pagination offset; begin at 0 and continue with embedded_images.next_offset.

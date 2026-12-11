@@ -1,5 +1,4 @@
 import {parseAttachment} from './attachments.mjs';
-import {getDocumentCapabilities} from './document/capabilities.mjs';
 import {noticeSources, ncwuList, ncwuArticle, ncwuCalendar} from './ncwu.mjs';
 import {Campus, configured} from './upstream.mjs';
 import {CampusError} from './shared.mjs';
@@ -27,7 +26,6 @@ const publicOperations = {
   search_ncwu_notices: (a,f) => ncwuList(a.source,a.page ?? 1,a.keyword,a.pages ?? 2,f),
   get_ncwu_notice: (a,f) => ncwuArticle(a.url,f),
   get_ncwu_calendar: (a,f) => ncwuCalendar(f),
-  get_document_capabilities: (_a,_f,ctx) => getDocumentCapabilities(ctx?.env),
 };
 const attachmentKey = {...homeworkKey,attachment_id:string(24)};
 const attachmentArgs = ['course','index','attachment_id'];
@@ -47,12 +45,13 @@ const definitions = [
       const query = new URLSearchParams({course:target.id,index:a.index,attachment_id:a.attachment_id});
       return {name:file.name,size_bytes:null,download_url:new URL('/api/homework-attachment?'+query,origin).href};
     }],
-  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块、PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描版 PDF 或图片可传 ocr=true 申请识别；需要站点配置 Workers AI 的 AI 绑定，且可能产生模型用量。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5),ocr:{type:'boolean'}},attachmentArgs,
-    async (c,a,ctx) => {
+  ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块并报告内嵌图片；设置 include_images=true 可额外返回最多 3 张原生 MCP 图片内容，用 image_offset/image_limit 翻页。默认只返回图片元数据。PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描 PDF 或独立图片文本层不足时标记 ocr_required；MCP 不调用 AI 模型。offset 从 0 开始，最多读取 5 项。',{...attachmentKey,offset:integer(0,10000),limit:integer(1,5),include_images:{type:'boolean'},image_offset:integer(0,10000),image_limit:integer(1,3)},attachmentArgs,
+    async (c,a) => {
       const {item} = await selectedHomework(c,a);
-      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5,{ocr:a.ocr===true,ai:ctx?.env?.AI});
+      return parseAttachment(await c.homeworkAttachment(item,a.attachment_id),a.offset??0,a.limit??5,{
+        includeImages:a.include_images===true,imageOffset:a.image_offset??0,imageLimit:a.image_limit??3
+      });
     }],
-  ['get_document_capabilities','读取当前 Worker 的文档解析能力元数据。只返回解析格式、文件限制、分页和可选 OCR 可用性，不读取学习通账户。',{},[],publicOperations.get_document_capabilities],
   ['list_ncwu_notices','查看华水公开公告。source 可选 school 学校官网、academic 教务处、student 学生工作处、jianghuai 江淮校区。page 是官网页号。',
     {source:noticeSource,page:integer(1,10),keyword:string()},[],publicOperations.list_ncwu_notices],
   ['search_ncwu_notices','按标题和官网列表摘要搜索华水公开公告。pages 指每个栏目扫描的页数。',
@@ -176,6 +175,16 @@ function valid(args,{properties,required}) {
   });
 }
 const message = error => error instanceof CampusError ? error.message : '学习通连接失败或响应格式有变，请稍后重试。';
+export function toMcpContent(data) {
+  const serialized = JSON.stringify(data);
+  if (serialized.length > 120000) throw new CampusError('查询结果过大，请缩小范围。');
+  const images = Array.isArray(data?._mcp_images) ? data._mcp_images : [];
+  if (!images.length) return [{type:'text',text:serialized}];
+  const textData = {...data};
+  delete textData._mcp_images;
+  return [{type:'text',text:JSON.stringify(textData)},...images];
+}
+
 export function createWorker(fetcher = fetch) {
   // Cache only request-independent data. Each operation owns its own cookie jar.
   const sessions = new Map();
@@ -221,7 +230,7 @@ export function createWorker(fetcher = fetch) {
     };
     const normalized = Object.fromEntries(Object.entries(args).map(([k,v]) => [k,typeof v === 'string' ? v.trim() : v]));
     if (Object.hasOwn(publicOperations,name)) {
-      const data = await op.run(normalized,fetcher,{...context,env});
+      const data = await op.run(normalized,fetcher);
       if (data.sources?.length && data.sources.every(source=>source.error)) throw new CampusError(data.sources[0].error);
       return data;
     }
@@ -299,9 +308,7 @@ export function createWorker(fetcher = fetch) {
     if (!signedIn) return rpcError(id,-32001,'Sign-in required');
     try {
       const data = await invoke(params?.name,params?.arguments ?? {},env,context);
-      const text = JSON.stringify(data);
-      if (text.length > 120000) throw new CampusError('查询结果过大，请缩小范围。');
-      return result({content:[{type:'text',text}]});
+      return result({content:toMcpContent(data)});
     } catch (error) { return result({isError:true,content:[{type:'text',text:message(error)}]}); }
   }};
 }

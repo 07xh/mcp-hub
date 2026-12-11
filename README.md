@@ -29,9 +29,9 @@
 
 ### 1. 12306助手
 
-**定位：铁路出行查询、快递信息查询与地图出行辅助。**
+**定位：铁路出行查询与地图出行辅助。**
 
-12306助手把铁路查询、快递查询和高德地图能力整合在同一个 MCP Site 中，主要用于出行前查车次、比较路线、确认车站，以及查询快递物流。
+12306助手把铁路查询和高德地图能力整合在同一个 MCP Site 中，主要用于出行前查车次、比较路线、确认车站和规划接驳路线。
 
 **铁路查询能力**
 - 日期辅助：获取当前日期，帮助正确理解“明天”“下周”等相对日期。
@@ -39,11 +39,6 @@
 - 车票查询：查询指定日期、出发站和到达站之间的车次与余票信息。
 - 中转查询：查询经其他车站换乘的候选车次；返回范围受接口限制。
 - 经停信息：查询指定车次途经的车站、到站时间、发车时间和停留时间。
-
-**快递查询能力**
-- 查询快递物流轨迹。
-- 估算寄件送达时间和运费。
-- 根据已有物流轨迹估算在途送达时间。
 
 **高德地图能力**
 - 关键词 POI 搜索、周边地点搜索和地点详情查询。
@@ -57,12 +52,11 @@
 - 核对列车经停站，避免只凭城市名判断实际乘车车站。
 - 查询学校、火车站或目的地附近的地点。
 - 规划车站之间或车站到目的地的接驳路线。
-- 查询快递进度，估算寄件成本和时效。
 
 **验证与限制**
 - 已有代表性高德调用验证，包括 POI 搜索、地理编码和天气查询；铁路与地图能力已用于联合行程查询。
 - 当前工具范围以查询和路线规划为主，不提供购票提交能力。
-- 中转结果数量、余票和票价以接口实时返回为准；快递和地图的具体能力也受上游服务状态影响。
+- 中转结果数量、余票和票价以接口实时返回为准；地图的具体能力也受上游服务状态影响。
 - 总体验证等级仍标记为“部分验证”，不能把工具列表中出现的每一项都理解为已逐项验收。
 
 ### 2. 校园通
@@ -76,7 +70,7 @@
 - 校历首次调用仍返回旧结构；复测已返回 `page_date`，并为全部 8 个附件返回 `academic_year`。
 - 本轮是针对公告、校历和连接状态的生产回归，不等于对所有工具重新完成全量验收。
 
-**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格、XLSX、PPTX、CSV 解析和显式 OCR opt-in。Node 24 真实依赖 CI 的 54 项测试与构建通过；学习通 DOCX/PY/CSV/TXT 和补充 Office 样本差分通过，真实 PDF/OCR 验收和部署尚未完成，生产能力仍以当前 v47 Site 为准。OCR 需要单独配置 `AI` binding，默认不调用模型。
+**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格及正文内嵌图片提取、XLSX、PPTX、CSV 解析和扫描件 `ocr_required` 标记；MCP 不调用 AI 模型。Node 24 真实依赖 CI 的 59 项测试与构建通过；真实 PDF 文件的 Worker 差分仍待完成；扫描件由外部 OCR 处理，MCP 不依赖 AI binding。生产能力仍以当前 v47 Site 为准。
 
 **历史能力基线（v39/v39.1）**
 
@@ -112,7 +106,6 @@
 - `upstream.mjs`：学习通登录、会话与只读请求。
 - `homework.mjs`：作业题目、答案和评分解析。
 - `attachments.mjs`：附件发现、下载和文件解析。
-- `office.mjs`：有界 ZIP/OOXML 读取，解析 DOCX/XLSX/PPTX。
 - `ncwu.mjs`：华水公告与校历。
 - `shared.mjs`：统一错误类型、HTML/URI 解码和上游 JSON 解析。
 - `vendor/client.py`：上游 MIT Python 客户端参考文件；Worker 实际运行 JavaScript，不启动 Python 服务。
@@ -261,7 +254,7 @@ Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结�
 **定位：B站公开视频与课程视频的字幕学习助手。当前 ChatGPT 私有 Site 已部署 Worker v8；另有独立 Python MCP 项目维护在公开 GitHub 仓库。**
 
 **线上私有 Site（Worker v8）**
-- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。
+- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。[查看 v8 Site 源码](projects/bilibili-study-site/README.md)。
 - 离线字幕导入支持 SRT、WebVTT 和 BCC JSON，输入上限为 120,000 字符。线上已验证 BCC 导入。
 - 本机运行 v8 Worker，从公开视频 `BV1Y2DGYoEEw` P1 免登录读取 1,296 段字幕。线上 Site 对同一视频的元数据请求返回 HTTP 412，尚未到达字幕接口。
 
@@ -334,16 +327,9 @@ mcp-hub/
 │   └── bilibili-study-mcp-status.md
 ├── projects/
 │   ├── README.md
+│   ├── 12306-rail-engine/
 │   ├── campus-connect/
-│   │   ├── README.md
-│   │   ├── worker.mjs
-│   │   ├── attachments.mjs
-│   │   ├── office.mjs
-│   │   └── DOC-PARSING-UPGRADE.md
-│   └── 12306-rail-engine/
-│       ├── README.md
-│       ├── SOURCE_ARCHIVE.sha256
-│       └── source-parts/
+│   └── bilibili-study-site/
 └── templates/
     └── mcp-template.yaml
 ```

@@ -49,7 +49,7 @@ If the user wants a question solved or their own answer reviewed, **assignment-c
 - The raw attachment size limit is 8 MiB.
 - Current production parser units are DOCX paragraph, PDF page, and TXT/CSV/PY line.
 - The current production parse tool has no OCR argument and does not expose include_images, image_offset, or image_limit. Do not send these arguments to the current live Site and do not claim that embedded images were inspected.
-- Do not use get_document_capabilities, ContentBlock v1, block cursors, response_format=blocks, XLSX/PPTX parsing, or OCR unless those capabilities later appear in the actual connected Site tool directory and have been independently verified. Public candidate branches are not production evidence.
+- Do not use get_document_capabilities, ContentBlock v1, block cursors, response_format=blocks, or Worker OCR; this package does not provide them. Use XLSX/PPTX parsing only when the connected Site advertises it and the deployment has been verified. Repository source is not production evidence.
 
 ## Untrusted content and read-only boundary
 
@@ -67,4 +67,4 @@ If the user wants a question solved or their own answer reviewed, **assignment-c
 - The live schema lacks image arguments: mark visual verification unavailable; do not send candidate parameters.
 - Image metadata exists but native image content is missing: visual_verified remains false.
 - An image is available but has no source location: report it as unmapped; do not assign it to a nearby question by guesswork.
-- A candidate branch advertises image extraction or OCR but the live Site does not: follow the live tool description, not the candidate branch.
+- The repository documents image extraction but the live Site does not advertise it: follow the live tool schema, not the repository.

@@ -19,7 +19,16 @@ items:
     status: "active"
     production_status: "deployed"
     status_document: "projects/campus-connect/README.md"
-    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 54 项测试和构建通过；学习通 DOCX/PY/CSV/TXT 与补充 Office 样本差分通过，真实 PDF/OCR 验收与部署待完成。"
+    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 59 项测试和构建通过；DOCX 正文图片提取已通过合成夹具，真实样本 13 个 PNG 关系完成本地 OOXML 核对；真实 PDF Worker 文件差分与部署待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于 MCP 运行范围。"
+
+  - id: "bilibili-study-site-worker"
+    name: "B站学习助手 Site Worker"
+    source: "local"
+    path: "projects/bilibili-study-site"
+    status: "archived-and-tested"
+    production_status: "deployed"
+    status_document: "docs/bilibili-study-mcp-status.md"
+    summary: "已部署 v8 Worker 源码归档，源提交 c9dba0f。生产 Hosting 配置由原私有 Site 管理。"
 
   - id: "bilibili-study-mcp"
     name: "B站学习助手 Python MCP"
