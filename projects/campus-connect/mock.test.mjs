@@ -67,12 +67,8 @@ const pages = new Map([
 ]);
 const post = new Set(['/pc/curriculum/getMyLessons','/pc/notice/getNoticeList']);
 let fileReads = 0;
-const recentRequests=[];
 const worker = createWorker(async function (target,init) {
   assert.equal(this,undefined);
-  const requestedUrl=new URL(target);
-  recentRequests.push({url:requestedUrl.href,method:init.method,referer:init.headers.get('referer'),hasCookie:init.headers.has('cookie')});
-  if (recentRequests.length>20) recentRequests.shift();
   const url = new URL(target);
   assert.equal(init.redirect,'manual');
   if (url.pathname === '/login') return new Response('<title>用户登录</title>', {
@@ -90,10 +86,10 @@ const worker = createWorker(async function (target,init) {
   if (url.hostname==='d0.cldisk.com') {
     fileReads++;
     assert.equal(init.headers.has('cookie'),false);
-    assert.match(init.headers.get('referer')??'',/^https:\/\/mooc1\.chaoxing\.com\//);
+    assert.equal(init.headers.get('referer'),'https://mooc1.chaoxing.com/');
     if (url.pathname==='/report.docx') return new Response(docxImageFixture(),{headers:{
       'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'content-disposition':'attachment; filename="实验报告.docx"'
+      'content-disposition':"attachment; filename*=UTF-8''%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.docx"
     }});
     if (url.pathname==='/download/fixture-embedded') return new Response('列一,列二\n一,二');
     return new Response('fixture attachment');
@@ -219,7 +215,7 @@ test('returns DOCX images as MCP image content blocks with paragraph context',as
   const result=(await rpc('tools/call',{name:'get_homework_attachment_images',arguments:{
     course,index:1,attachment_id:file.attachment_id,offset:0,limit:2
   }})).result;
-  assert.equal(result.isError,undefined,(result.content?.[0]?.text??'')+' requests='+JSON.stringify(recentRequests.slice(-10)));
+  assert.equal(result.isError,undefined,result.content?.[0]?.text);
   assert.equal(result.content[0].type,'text');
   const summary=JSON.parse(result.content[0].text);
   assert.equal(summary.total,1);
