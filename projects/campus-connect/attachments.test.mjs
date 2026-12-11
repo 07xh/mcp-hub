@@ -57,7 +57,7 @@ function docxImageFixture() {
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64');
   const document='<w:document xmlns:w="urn:test" xmlns:r="urn:relationships" xmlns:a="urn:drawing"><w:body>'+
     '<w:p><w:r><w:t>含截图的实验报告</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r></w:p>'+
-    '<w:p><w:r><w:t>代码截图</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
+    '<w:p><w:r><w:drawing><a:blip r:embed="rId2"/></w:drawing></w:r></w:p>'+
     '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>运行结果</w:t></w:r><w:r><w:drawing><a:blip r:embed="rId5"/></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl>'+
     '<w:p><w:r><w:drawing><a:blip r:embed="rId3"/></w:drawing></w:r></w:p>'+
     '<w:p><w:r><w:drawing><a:blip r:embed="rId4"/></w:drawing></w:r></w:p></w:body></w:document>';
