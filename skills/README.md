@@ -6,8 +6,7 @@ This repository keeps reusable Skills alongside the MCP implementations they orc
 
 - `document-reading/SKILL.md` contains the reusable workflow: source extraction is separate from model interpretation, and the assistant reads image content blocks with its own native multimodal capability.
 - `campus-connect-document-reading/SKILL.md` is the Campus Connect adapter. It describes the exact read-only attachment tools, pagination, image-to-paragraph association, and current format limits.
-
-The adapter depends on the Campus Connect image tool `get_homework_attachment_images`, introduced by the DOCX image-extraction change. Keep the skill's declared capabilities aligned with the MCP tool schemas and regression tests.
+- The Campus Connect adapter checks the live tool directory before calling `get_homework_attachment_images`. The tool is introduced by this PR but is not part of the current production v47 connection until that Site is updated.
 
 ## Design rules
 
