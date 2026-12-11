@@ -128,6 +128,8 @@ export interface LeanNearStop {
 
 export interface LeanNearby {
   stops: LeanNearStop[];
+  proximityVerified: boolean;
+  note?: string;
 }
 
 interface LeanStopLine {
@@ -184,9 +186,8 @@ export function reshapeBus(b: RawBus): LeanBus {
   };
 }
 
-export function reshapeNearby(raw: RawNearbyResponse, limit: number): LeanNearby {
-  return {
-    stops: (raw.nearSts ?? []).slice(0, limit).map((s) => {
+export export function reshapeNearby(raw: RawNearbyResponse, limit: number): LeanNearby {
+  const stops = (raw.nearSts ?? []).slice(0, limit).map((s) => {
       const distance = sanitizeDistance(s.distance);
       return {
       sId: s.sId ?? "",
@@ -220,7 +221,17 @@ export function reshapeNearby(raw: RawNearbyResponse, limit: number): LeanNearby
         })),
       })),
       };
-    }),
+    });
+  const hasMissingDistance = stops.some((stop) => stop.distance == null);
+  const proximityVerified = stops.length > 0 && !hasMissingDistance;
+  return {
+    stops,
+    proximityVerified,
+    ...(hasMissingDistance
+      ? {
+          note: "The upstream did not provide a distance for every returned stop. Proximity is unverified; do not present stops without a distance as confirmed nearby. Use a map provider for static stop discovery.",
+        }
+      : {}),
   };
 }
 
@@ -356,6 +367,7 @@ export function fmtEta(b: LeanBus): string {
 export function renderNearby(d: LeanNearby): string {
   if (!d.stops.length) return "_No nearby stops._";
   const out: string[] = [`# Nearby stops (${d.stops.length})`];
+  if (d.note) out.push("", `> ⚠ ${d.note}`);
   for (const s of d.stops) {
     const dist = s.distance != null ? ` — ${s.distance}m` : "";
     out.push("", `## ${s.sn} (${s.sId})${dist}${s.isSubway ? " [metro]" : ""}`);
