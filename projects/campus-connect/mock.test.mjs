@@ -117,7 +117,7 @@ test('converts extracted DOCX images to native MCP image content blocks',()=>{
 test('MCP discovery and strict read-only allowlist',async () => {
   assert.deepEqual((await rpc('server/discover')).result.supportedVersions,['2026-07-28']);
   const tools = (await rpc('tools/list')).result.tools;
-  assert.equal(tools.length,24);
+  assert.equal(tools.length,25);
   assert.ok(tools.every(t=>t.annotations.readOnlyHint));
   const parser=tools.find(tool=>tool.name==='parse_homework_attachment');
   assert.ok(!Object.hasOwn(parser.inputSchema.properties,'ocr'));
@@ -516,4 +516,67 @@ test('stops launching deadlines after a 429 and keeps partial results in order',
   assert.deepEqual(started,[0,1,2]);
   assert.deepEqual(items.map(x=>x.deadline),[null,'12-02 20:00','12-03 20:00',null,null,null]);
   assert.match(items[3].deadline_error,/过于频繁/);
+});
+
+test('lists only my pending homework across a bounded course page with truthful date coverage',async()=>{
+  const courseHtml=Array.from({length:5},(_,i)=>
+    '<a href="stucoursemiddle?courseid='+String(10+i)+'&clazzid=2&cpi=3"></a><span class="course-name" title="测试课程 '+i+'"></span>').join('');
+  const seen=[];
+  const runner=createWorker(async target=>{
+    const url=new URL(target);
+    const path=url.pathname;
+    if(path==='/login')return new Response('登录');
+    if(path==='/fanyalogin')return Response.json({status:true},{headers:{'set-cookie':'s=1; Domain=.chaoxing.com; Path=/'}});
+    if(path.endsWith('/courselistdata'))return new Response(courseHtml);
+    if(path==='/visit/stucoursemiddle')return new Response('<input id="workEnc" value="fixture">');
+    if(path==='/mooc2/work/list'){
+      const id=url.searchParams.get('courseId');
+      seen.push(id);
+      if(id==='11')return new Response('down', {status:500});
+      return new Response('<li onclick="goTask(this);" data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view?enc=fixture-'+id+'"><p class="overHidden2">待交测试 '+id+'</p><p class="status">未交</p></li>'+
+        '<li onclick="goTask(this);" data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view?enc=hidden"><p class="overHidden2">已提交测试</p><p class="status">已提交</p></li>');
+    }
+    if(path.endsWith('/work/view'))return new Response(url.searchParams.get('enc')==='fixture-10' ? '作答时间：12-01 09:00 至 12-12 20:00' : '无截止时间字段');
+    return new Response(pages.get(path));
+  });
+  const call=async(args,authorized=true)=>{
+    const response=await runner.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:authorized?identity:{},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_pending_homework',arguments:args}})}),env);
+    return response.json();
+  };
+  assert.equal((await call({},false)).error.code,-32001);
+  assert.equal((await call({course_limit:5})).result.isError,true);
+  const result=(await call({include_deadlines:true})).result;
+  assert.equal(result.isError,undefined,result.content[0].text);
+  const data=JSON.parse(result.content[0].text);
+  assert.equal(data.coverage,'partial');
+  assert.equal(data.deadline_coverage,'checked');
+  assert.equal(data.next_course_offset,4);
+  assert.deepEqual(data.courses.map(c=>c.status),['checked','read_failed','checked','checked']);
+  assert.deepEqual(seen,['10','11','12','13']);
+  assert.deepEqual(data.items.map(i=>[i.course_id,i.index,i.deadline_status]),[
+    ['10-2-3',1,'known'],['12-2-3',1,'not_exposed'],['13-2-3',1,'not_exposed']
+  ]);
+  assert.doesNotMatch(result.content[0].text,/enc=|已提交测试|fixture-/);
+  const next=(await call({course_offset:4})).result;
+  assert.equal(next.isError,undefined,next.content[0].text);
+  const page=JSON.parse(next.content[0].text);
+  assert.equal(page.coverage,'complete');
+  assert.equal(page.deadline_coverage,'not_requested');
+  assert.equal(page.next_course_offset,null);
+  assert.equal(page.items[0].deadline_status,'not_checked');
+});
+
+test('serves the pending-homework dashboard and its non-cacheable owner-only feed',async()=>{
+  const request=(path,headers=identity)=>worker.fetch(new Request('https://campus.test'+path,{headers}),env);
+  assert.equal((await request('/api/pending-homework',{})).status,401);
+  assert.equal((await request('/api/pending-homework?course_offset=nope')).status,400);
+  const page=await request('/');
+  assert.match(await page.text(),/id="pending-query"/);
+  const response=await request('/api/pending-homework?include_deadlines=0');
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const body=await response.json();
+  assert.equal(body.items.length,2);
+  assert.ok(body.items.every(x=>x.deadline_status==='not_checked'&&!Object.hasOwn(x,'url')));
 });

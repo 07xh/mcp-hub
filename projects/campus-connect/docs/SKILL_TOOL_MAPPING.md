@@ -2,7 +2,7 @@
 
 **用途：** 五个业务 Skill 共用的工具契约、触发边界和证据规则。本文档是工具名称、参数限制及生产能力状态的唯一维护源；主 SKILL.md 只写意图、工作流和安全红线。
 
-**核对基线（2026-12-11）：** 当前已连接的 Campus Connect Site 工具目录实际暴露 24 个只读工具。生产 Site：v49。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
+**核对基线（2026-12-11）：** Campus Connect Site v61 定义 25 个只读工具。附件兼容性沿用 v49 的验收基线。按当前连接器的实际工具定义和线上响应选择能力；早期客户端可能仍不展示图片参数。
 
 **工具命名说明：** 本表使用 Worker/MCP Server 的 canonical tool name（例如 list_homework）。当前 ChatGPT 连接器会为工具名添加运行时 namespace 前缀（本次观察为 mcp_______）；其他客户端可能使用不同前缀。可复用 Skill 不硬编码该运行时前缀，实际调用时以客户端当前展示的已连接工具名为准。
 
@@ -26,7 +26,7 @@
 
 **不创建 campus-router。** 五个 Skill 的 description 应互斥描述主任务；复合请求按上述规则协作，客户端负责一级 Skill 选择。
 
-## 2. 当前生产工具映射（24 项）
+## 2. 当前生产工具映射（25 项）
 
 “主 Skill”是该工具的主要业务归属；“协作 Skill”表示在复合任务中可复用，不代表每次都要调用。
 
@@ -36,6 +36,7 @@
 | **list_courses** | **campus-briefing** | **assignment-coach**、**course-materials-tutor** | 无参数 | 返回当前账号可见课程及课程 ID、名称、教师；用于解析后续 course 参数 |
 | **get_schedule** | **campus-briefing** | — | week 可选，1–30；未提供时查当前教学周 | 课表日期按北京时间；未返回的周次不得推测 |
 | **list_homework** | **campus-briefing** | **assignment-coach** | course 必填；offset 0–9999；limit 1–20；include_deadlines 可选布尔值 | 返回作业列表、总数和 next_offset；开启截止时间查询时每页最多 8 项。单项可能有 deadline: null 与 deadline_error，这表示截止时间读取失败，不表示没有截止时间 |
+| **list_pending_homework** | **campus-briefing** | **assignment-coach** | course_offset 0–10000；course_limit 1–4；include_deadlines 可选 | 跨课程列出明确未交的本人作业；核对 coverage、deadline_coverage 和 next_course_offset。只查询每页前 8 个截止时间，不把未知日期当作无截止。 |
 | **get_homework_detail** | **campus-briefing** | **assignment-coach** | course 必填；index 1–10000 | 返回指定作业的题量、满分、时间及当前可见得分；不得推测缺失分数 |
 | **list_exams** | **campus-briefing** | — | 无参数 | 仅报告接口返回的本人考试安排与状态 |
 | **get_progress** | **campus-briefing** | **course-materials-tutor** | course 必填 | 返回指定课程任务点进度；空结果不等于其他接口均无数据 |

@@ -45,7 +45,7 @@ If the user wants a question solved or their own answer reviewed, **assignment-c
 
 ## Current production limits
 
-- The current production Site is v49 with the live 24-tool read-only set.
+- The attachment adapter was verified on Site v49; consult the current connected schema before reading attachments.
 - The raw attachment size limit is 8 MiB.
 - Use actual units: DOCX paragraph or block, PDF page, CSV record, XLSX row, PPTX slide, and TXT/PY line.
 - The current production parse tool has no OCR argument. Report ocr_required and partial_ocr_required as text-layer limits, not OCR results.

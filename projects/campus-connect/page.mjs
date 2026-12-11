@@ -18,7 +18,7 @@ const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 
 const features = [
   ['calendar', 'mint', '课程与课表', '查看课程、任课老师和指定教学周的课表。', '用校园通查一下我本周的课表，按星期整理。'],
-  ['clipboard', 'amber', '作业与截止时间', '按课程查作业列表、完成状态和截止时间。', '用校园通列出我还有哪些作业待完成，并标出截止时间。'],
+  ['clipboard', 'amber', '作业与截止时间', '一次跨课程查待交作业和截止时间，也可查单门课程。', '用校园通列出我还有哪些作业待完成，并标出截止时间。'],
   ['review', 'lilac', '作业复盘', '回看已交作业的题目、本人作答、评分、已公布答案、互评状态及附件。', '用校园通查看我最近一份已批改的作业，整理错题和老师的评语。'],
   ['progress', 'blue', '章节与学习进度', '查看课程章节、任务点和完成情况。', '用校园通看看我有哪些课程的任务点还没完成。'],
   ['clock', 'rose', '考试安排', '查询本人的考试安排与当前状态。', '用校园通看我有哪些考试，按开考时间排序。'],
@@ -53,6 +53,7 @@ export const page = `<!doctype html>
       <a class="brand" href="#top"><span class="brand-mark">${icon('campus')}</span>校园通</a>
       <nav class="site-nav" aria-label="站点导航">
         <a href="#features">功能总览</a>
+        <a href="#pending">待交作业</a>
         <a href="#campus">华水通知</a>
       </nav>
       <a class="button button-outline header-action" href="#connection-settings">${icon('link')}连接设置</a>
@@ -87,6 +88,24 @@ export const page = `<!doctype html>
       </div>
       <div class="feature-grid">${features.map(featureCard).join('')}</div>
       <p class="visually-hidden" id="copy-status" role="status"></p>
+    </section>
+
+    <section class="section" id="pending" aria-labelledby="pending-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">学习通 · 只读</p><h2 id="pending-title">待交作业</h2></div>
+        <p>按课程分页检查。截止时间可选，不会开始答题或提交。</p>
+      </div>
+      <div class="surface campus-panel">
+        <form id="pending-query" class="notice-form">
+          <div class="field"><label><input type="checkbox" id="pending-deadlines"> 同时查本页前 8 份的截止时间</label></div>
+          <button type="submit" class="button button-primary" id="pending-start">查询待交作业</button>
+        </form>
+        <p id="pending-status" class="notice-status" role="status"></p>
+        <ul id="pending-list" class="notice-list" aria-label="待交作业结果" aria-busy="false"></ul>
+        <nav aria-label="待交作业分页">
+          <button type="button" class="button button-outline" id="pending-next" hidden>下一组课程</button>
+        </nav>
+      </div>
     </section>
 
     <section class="section" id="campus" aria-labelledby="ncwu-title">
