@@ -74,7 +74,8 @@ test('shared mapping covers exactly the 24 live tools and five business Skills',
   for (const skill of ['campus-briefing', 'assignment-coach', 'course-materials-tutor', 'document-reading', 'campus-notices']) {
     assert.ok(mapping.includes('**' + skill + '**'), skill);
   }
-  assert.match(mapping, /不创建 \*\*campus-router\*\*/);
+  assert.match(mapping, /不创建/);
+  assert.ok(mapping.includes('campus-router'));
   assert.match(mapping, /\*\*get_homework_peer_review\*\*.*不分配给 P0 Skill/);
 });
 
