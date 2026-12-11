@@ -71,6 +71,8 @@ The MCP endpoint is `https://<worker-subdomain>.workers.dev/mcp`. Configure the 
 
 The code and unit tests do not prove that Chelaile currently has usable real-time coverage in every city. In particular, **Xinyang, Luoshan, and Dengzhou are not yet verified**.
 
+The source repository's static city-list snapshot (updated 2026-11-23) contains **Xinyang, city_id `450`**. It does not list Luoshan or Dengzhou as separate city entries. Treat `450` only as a test lead: the live `bus_list_cities` response must confirm it before use, and nearby stations/vehicle ETA around the campus, Luoshan, and Dengzhou still require real queries.
+
 Before adding this Worker to the production 12306 Site, verify:
 
 1. `bus_list_cities` resolves the correct city IDs for Xinyang and the service area around Luoshan/Dengzhou.
