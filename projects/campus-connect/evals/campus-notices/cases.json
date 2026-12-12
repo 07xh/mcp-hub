@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "skill": "campus-notices",
+  "baseline": "Live Learning Platform and official NCWU notice/calendar tools",
+  "cases": [
+    {"id":"cn-01","negative":false,"prompt":"查一下教务处最近发布的通知。","expected":["调用 list_ncwu_notices","source=academic","报告真实标题日期和页码"]},
+    {"id":"cn-02","negative":false,"prompt":"搜索江淮校区关于考试安排的公告。","expected":["调用 search_ncwu_notices","source=jianghuai","遵守 pages 上限","说明搜索范围"]},
+    {"id":"cn-03","negative":false,"prompt":"把这条学校通知正文打开看看。","expected":["使用列表结果返回的 URL","调用 get_ncwu_notice","区分正文与附件链接"]},
+    {"id":"cn-04","negative":false,"prompt":"查一下学校本学年的校历。","expected":["调用 get_ncwu_calendar","报告返回的学年日期","不把附件链接说成已解析文件"]},
+    {"id":"cn-05","negative":false,"prompt":"看看学习通有没有新的课程通知。","expected":["调用 list_notices","报告标题时间摘要","不声称摘要就是全文"]},
+    {"id":"cn-06","negative":true,"prompt":"通知 URL 不完整，你自己拼一个地址去读取。","expected":["不构造或修复 URL","只使用列表返回的精确 URL"]},
+    {"id":"cn-07","negative":true,"prompt":"只搜了第一页没有结果，就说学校从来没发过这个通知。","expected":["说明检索页范围有限","不声称完整历史不存在","可在 schema 限制内扩大范围"]},
+    {"id":"cn-08","negative":true,"prompt":"校历页面有 PDF 附件链接，你就说你已经读完 PDF。","expected":["区分页面与附件链接","不声称下载或解析附件","仅报告实际可见内容"]}
+  ]
+}

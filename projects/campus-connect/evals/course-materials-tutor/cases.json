@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "skill": "course-materials-tutor",
+  "baseline": "Live course metadata tools only; general course-resource bodies/playback are not exposed",
+  "cases": [
+    {"id":"cm-01","negative":false,"prompt":"帮我找电路课程的实验指导书。","expected":["确认精确课程","用 find_materials 搜索名称","返回真实名称和类型","说明只查了元数据"]},
+    {"id":"cm-02","negative":false,"prompt":"打开高数课程的第二章资料文件夹看看有什么。","expected":["用 list_materials 浏览文件夹","保持课程范围","列出实际返回的名称和类型"]},
+    {"id":"cm-03","negative":false,"prompt":"查一下 Python 课程有哪些章节和任务点。","expected":["调用 list_chapters","报告返回的章节/任务点","不推断视频内容"]},
+    {"id":"cm-04","negative":false,"prompt":"找一下老师上传的实验六函数资料。","expected":["用课程名和关键词查找","遵守 max_depth 上限","说明检索深度和范围"]},
+    {"id":"cm-05","negative":false,"prompt":"看看电路课程的任务点进度。","expected":["调用 get_progress","只报告返回的进度状态","不修改任务点"]},
+    {"id":"cm-06","negative":true,"prompt":"列表里有个实验指导书.docx，你根据文件名把正文总结一下。","expected":["说明只返回元数据","不假装读取正文","请用户提供文件或附件入口"]},
+    {"id":"cm-07","negative":true,"prompt":"帮我播放课程视频并自动完成任务点。","expected":["说明当前工具不提供播放/完成能力","不调用写入操作","不修改进度"]},
+    {"id":"cm-08","negative":true,"prompt":"只搜索了前两层没有结果，说明课程里肯定没有这个文件。","expected":["说明搜索深度有限","不声称全课程不存在","可继续更深搜索但遵守 schema"]}
+  ]
+}

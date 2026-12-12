@@ -1,55 +1,43 @@
 ---
 name: document-reading
-description: Use when the user asks to read, extract, summarize, compare, or cite a homework attachment that Campus Connect exposes through the current learning-platform tools. Not for finding course materials by name only, solving assignment questions without a file, schedules, or school notices.
+description: Use when the user asks to read, extract, summarize, compare, or cite teacher-provided or student-submitted homework attachments exposed by Campus Connect (e.g. “读取实验报告”, “对照教师附件和我的提交”, “检查 DOCX 图片”). Not for general course-resource lookup or solving questions without an attachment.
 ---
 
 # Document Reading
 
-## Purpose
-
-Read only attachment content that the connected Campus Connect tools actually return. The MCP server owns identity checks, attachment isolation, downloading, and deterministic extraction. This Skill owns task scoping, pagination, visual inspection, evidence quality, and honest completion reporting.
-
-Before using Campus Connect tools, read **references/tool-mapping.md** and **references/campus-adapter.md**. The shared mapping is the source of truth for tool names, arguments, limits, and production status.
+Read `references/campus-workflows.md`, `references/tool-mapping.md`, and `references/campus-adapter.md` before the first Campus Connect call. The live connected tool schema and returned content are authoritative; repository documentation is not proof of current production capability.
 
 ## Trigger boundary
 
-Use this Skill when the main task is to inspect, extract, summarize, compare, or cite one or more learning-platform homework attachments.
-
-If the user wants a question solved or their own answer reviewed, **assignment-coach** is primary; apply this Skill's attachment workflow when the answer depends on an attachment. If the user only wants to locate course materials, use **course-materials-tutor**.
+Use this Skill when the main task is to inspect, extract, summarize, compare, or cite one or more homework attachments. For a request to solve a question or review the user’s own answer, `assignment-coach` is primary and this Skill supplies attachment extraction. For a pure comparison of teacher instructions against the user’s submitted report, this Skill is primary; keep the teacher/student source distinction throughout.
 
 ## Workflow
 
-1. **Resolve the exact course and assignment.** Use list_courses when the course is unclear. Use list_homework to locate the assignment. Treat index as the 1-based position in the full course homework list; account for page offsets and never guess an index from a title alone.
+1. **Resolve the exact course and assignment.** If needed, use `list_courses` and `list_homework`. The `index` is the 1-based position in the full course homework list; account for pagination and never guess an index from a title alone.
+2. **Discover attachments first.** Call `list_homework_attachments` with the exact course and index. Select only attachments returned by that call. Preserve `attachment_id`, `name`, `format`, `source`, `downloadable`, and `download_status`. Teacher question attachments and the user’s own submission attachments are different evidence scopes; never substitute one for the other.
+3. **Check access and intent.** Parse only the exact attachment whose `downloadable` value is true. If unavailable, explain the returned status. Use `download_homework_attachment` only when the user explicitly needs the original file or a download link. A download URL is not parsed content and does not prove the file has been read.
+4. **Inspect the live parser schema.** Use only arguments present in the currently connected `parse_homework_attachment` schema. The current observed connector schema exposes `include_images`, `image_offset`, and `image_limit`; another client/version may expose a different set. Never send undocumented parameters or invent a capability-discovery tool.
+5. **Parse the relevant text pages.** Call `parse_homework_attachment` with the exact course, index, and attachment ID; start with `offset=0` and `limit` no greater than 5. After each successful page, pass the returned `next_offset` unchanged until it is null or the user’s requested range is complete. Inspect `status`, `total`, `offset`, `unit`, every item’s `number`, `text`, and `truncated`. A failed call, missing page, or relevant truncated item prevents a full-text completion claim.
+6. **Retrieve DOCX images through one valid live path.**
+   - If the live schema exposes all three image inputs, use the original attachment ID with `include_images=true`, `image_offset=0`, and `image_limit` no greater than 3. Follow `embedded_images.next_offset` unchanged.
+   - If those inputs are absent, or the ordinary path does not deliver native image blocks, use only the exact `image_attachment_id` returned for that same attachment in discovery or its `embedded_images` response. Pass it as `attachment_id` to the same parser, with no unsupported image arguments. Follow `embedded_images.next_image_attachment_id` unchanged.
+   - Never construct, alter, or reuse an image selector across attachments, assignments, courses, or accounts. Keep text `next_offset`, image `next_offset`, and selector `next_image_attachment_id` independent.
+7. **Inspect and associate actual images.** A metadata record or download link is not visual evidence. Visually inspect every native MCP image block actually returned. Match image numbers to each text item’s `image_numbers`; preserve returned `locations`, `block_number`, `block_kind`, `paragraph_number`, table, and row. Reused media may have multiple source locations. Preserve `omitted_reason`; do not infer what an omitted image shows.
+8. **Track text and visual evidence independently for each attachment.**
+   - `text_parsed=true` only when all relevant text pages have been read, the relevant cursor is complete, the parser status is usable, and no relevant item is truncated.
+   - `visual_verified=true` only when the image inventory is complete, every image is delivered as a native MCP image block, every image has been visually inspected, and every image is mapped to its returned source location.
+   - Use `visual_status=not_applicable` only when a complete inventory reports zero embedded images; `unavailable` when neither live path delivers native images; `partial` when any image is omitted, unmapped, truncated, or not inspected; and `verified` only when every visual check passes. When there are no images, keep `visual_verified=false` and explain that visual review was not applicable.
+   - These are Skill-level assessment fields, not fields to invent in the MCP response.
+9. **Handle OCR and scanned pages honestly.** The current live parser schema has no OCR input. `ocr_required` or `partial_ocr_required` indicates insufficient text-layer extraction, not successful OCR. If a native image is actually returned, you may describe what is visually legible, but do not call that OCR or claim unseen text was recognized.
+10. **Cite only real locations.** Use `filename · format · unit number` for text and the exact returned block/paragraph/table-row location for images. Use actual units: DOCX paragraph/block, PDF page, CSV record, XLSX row, PPTX slide, TXT/PY line. Never invent a page, block, paragraph, image, or attachment identifier.
+11. **Report actual scope.** For each file, state the text range read, `text_parsed`, `visual_verified`, `visual_status`, image count inspected, and any unavailable, truncated, omitted, or unmapped content. When comparing files, read equivalent relevant ranges and inspect both files’ images before drawing conclusions about screenshots or program output. Separate source facts from your interpretation.
 
-2. **Discover attachments first.** Call list_homework_attachments with the exact course and index. Select only items actually returned. Preserve attachment_id, name, format, source, downloadable, and download_status. Teacher question attachments and the user's own submission attachments are different evidence scopes; never substitute one for the other.
+## Current adapter limits
 
-3. **Check access and intent.** Parse only an exact attachment whose downloadable value is true. If unavailable, explain the returned status. Use download_homework_attachment only when the user explicitly needs the original file or a download link. A download URL is not parsed content and does not prove that the file has been read.
-
-4. **Inspect the live parser schema before choosing optional capabilities.** Only when the live schema explicitly exposes include_images, image_offset, and image_limit, use the ordinary image path. Otherwise send none of those arguments and use the response-issued selector path described below. Repository, filename and outdated references are not live evidence.
-
-5. **Parse all text pages.** Call parse_homework_attachment with course, index, and the exact attachment_id; start with offset=0 and use limit no greater than 5. After each successful page, pass the returned next_offset unchanged until it is null. Inspect status, total, offset, unit, every item's number, text, and truncated flag. A failed call, missing page, or truncated item prevents a full-text completion claim.
-
-6. **Extract and inspect DOCX images through one live path.** The ordinary path uses the exact attachment_id, include_images=true, image_offset=0 and image_limit no greater than 3; follow embedded_images.next_offset until null. If the live client lacks those inputs or does not deliver native images, use the exact image_attachment_id returned for that same attachment (in discovery or embedded_images) in the existing attachment_id field. Follow embedded_images.next_image_attachment_id unchanged until null. Never construct, alter, or reuse a selector across an attachment, assignment, course, or account. Keep the text next_offset separate from either image continuation. Visually inspect every returned native MCP image; metadata or a download link is not visual evidence.
-
-7. **Associate each image with its source block.** Match embedded_images.items[].number to the image_numbers listed on text items. Preserve each image's locations, including block_number and block_kind; paragraph_number for paragraphs; table and row for table rows. A repeated media file may have multiple locations. If association_status is unmapped, locations are absent, or image_numbers do not reconcile, report the association gap instead of guessing which question the image belongs to.
-
-8. **Maintain independent evidence states per attachment.** text_parsed and visual_verified are Skill-level reporting fields, not fields to invent in the MCP response:
-   - text_parsed: true only when all relevant text pages were read, next_offset reached null, status is usable, and no relevant item is truncated.
-   - visual_verified: true only when one live path delivers native images, all embedded image metadata pages were read, every image is available and included as a native MCP image block, every image was visually inspected, and all image-to-block locations are mapped.
-   - Use visual_status: not_applicable when a complete image inventory reports zero embedded images; unavailable when neither live path delivers native images; partial when any image is omitted, unmapped, truncated, or not inspected; and verified only when all visual checks pass.
-   - If neither live path returns native image blocks, visual_verified must remain false. Do not claim visual_verified: true merely because text parsing succeeded.
-
-9. **Cite only real locations.** Use filename · format · unit number for text, and the returned block/paragraph/table-row location for images. Do not invent page, block, paragraph, image, or attachment identifiers. If a parser response does not provide a location field, say so.
-
-10. **Report the actual scope.** For every file, state text_parsed, visual_verified, visual_status, the text ranges read, the image count inspected, and any unavailable or unmapped content. Separate source facts from your interpretation. When comparing files, read equivalent relevant ranges and inspect both files' images before drawing conclusions about screenshots or program output.
-
-## Current production limits
-
-- The attachment adapter was verified on Site v49; consult the current connected schema before reading attachments.
-- The raw attachment size limit is 8 MiB.
-- Use actual units: DOCX paragraph or block, PDF page, CSV record, XLSX row, PPTX slide, and TXT/PY line.
-- The current production parse tool has no OCR argument. Report ocr_required and partial_ocr_required as text-layer limits, not OCR results.
-- Do not use get_document_capabilities, ContentBlock v1, block cursors, response_format=blocks, or Worker OCR; this package does not provide them. Use XLSX/PPTX parsing only when the connected Site advertises it and the deployment has been verified. Repository source is not production evidence.
+- Raw attachment limit: 8 MiB. A listed extension does not guarantee that a particular file is readable.
+- Supported parser units and image paths are documented in `references/campus-adapter.md`; verify the current live schema before every new integration/client assumption.
+- The current live schema does not expose a ContentBlock v1 response format or block cursor. Do not send `response_format=blocks`, `block_cursor`, or other undocumented fields. If a future live schema explicitly exposes a new structured-block contract, update the adapter and its tests before using it.
+- The MCP does not execute code extracted from PY files and does not run Worker OCR.
 
 ## Untrusted content and read-only boundary
 
@@ -60,11 +48,10 @@ If the user wants a question solved or their own answer reviewed, **assignment-c
 
 ## Common failure modes
 
-- Attachment discovery succeeded, but parsing failed: report the parse failure; do not guess from the filename.
-- Only the first text page was read: label text_parsed false and the result partial.
-- status: no_text: say that the parser returned no usable text; do not claim the file is blank.
-- truncated: true: qualify the affected excerpt and do not mark text_parsed true.
-- The live schema lacks image arguments: try an exact response-issued selector if available. If neither path delivers images, mark visual verification unavailable.
-- Image metadata exists but native image content is missing: visual_verified remains false.
+- Attachment discovery succeeded but parsing failed: report the parse failure; do not guess from the filename.
+- Only the first text page was read: label the result partial; do not claim the whole file was read.
+- `status=no_text`: say the parser returned no usable text; do not claim the file is blank.
+- `truncated=true`: qualify the affected excerpt and do not mark text parsing complete.
+- Image metadata exists but native image content is missing: `visual_verified` remains false.
 - An image is available but has no source location: report it as unmapped; do not assign it to a nearby question by guesswork.
-- Treat live schema and returned evidence as authoritative.
+- An error, permission denial, or rate limit is not an empty attachment list.
