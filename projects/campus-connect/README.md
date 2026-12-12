@@ -24,7 +24,8 @@ MCP 与 Skill 分开维护，Skill 不会增加 Worker 的服务能力，也不�
 | `campus-notices` | 学习通通知、华水官网公告、校历 | 本人课表和作业待办 |
 
 - **MCP 测试与构建**：`npm run test:mcp`、`npm run build`。Worker 负责身份、只读工具和来源数据，不依赖 Skill 或模型。
-- **Skill 测试**：`npm run test:skills`。检查五项 Skill 的边界、工具引用、分页/失败规则和正反向评测案例。评测 JSON 是场景规格，不代表已完成模型端到端触发测试。
+- **Skill 测试**：`npm run test:skills`。检查五项 Skill 的边界、工具引用、分页/失败规则和正反向评测案例。
+- **插件打包验收**：`npm run test:package`。实际生成 Claude ZIP，解压核验 19 个条目、CRC32、共享引用、无运行时代码/密钥，并重复打包检查 SHA-256 一致。评测 JSON 是场景规格，不代表已完成模型端到端触发测试。
 - **Claude Skill 包**：`npm run package:plugin`。输出包含五项 Skill、共享工具映射、共享路由说明、附件适配器、README 和 MIT 许可证；打包时拒绝符号链接、越界路径和疑似密钥。
 - 公开仓库的 Claude 包不包含 Worker、凭据或私有 ChatGPT Site App 绑定。ChatGPT App-backed 插件保留私有 App 绑定并单独发布；两端复用相同的五份 `SKILL.md` 和参考文件。
 - [共享工具映射](docs/SKILL_TOOL_MAPPING.md)是 canonical MCP 契约；[Skill 路由矩阵](docs/SKILL_ROUTING.md)解决复合请求的主/协作 Skill 选择。**不创建 campus-router**。
