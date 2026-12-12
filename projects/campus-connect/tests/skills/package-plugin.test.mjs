@@ -92,8 +92,8 @@ test('Claude Skill plugin package is valid, deterministic, complete, and exclude
   for (const [name, data] of entries) {
     const text = data.toString('utf8');
     assert.doesNotMatch(text, /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/);
-    assert.doesNotMatch(text, /\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/);
-    assert.doesNotMatch(text, /\\bsk-[A-Za-z0-9_-]{20,}\\b/);
+    assert.doesNotMatch(text, /\bgh[pousr]_[A-Za-z0-9]{20,}\b/);
+    assert.doesNotMatch(text, /\bsk-[A-Za-z0-9_-]{20,}\b/);
   }
 
   execFileSync(process.execPath, ['scripts/package-plugin.mjs'], { cwd: root, stdio: 'pipe' });
