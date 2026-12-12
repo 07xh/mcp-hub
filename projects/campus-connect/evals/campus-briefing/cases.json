@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "skill": "campus-briefing",
+  "baseline": "Live read-only timetable, homework, exam, and progress tools",
+  "cases": [
+    {"id":"cb-01","negative":false,"prompt":"今天有什么课和待交作业？","expected":["调用 get_schedule","调用 list_pending_homework","只查请求所需视图","按 Asia/Shanghai 报告"]},
+    {"id":"cb-02","negative":false,"prompt":"查一下高数这门课的作业和截止时间。","expected":["解析精确课程","调用 list_homework include_deadlines=true","遵守每页最多 8 项","保留 deadline_error"]},
+    {"id":"cb-03","negative":false,"prompt":"我下周有哪些考试？","expected":["调用 list_exams","只报告接口实际返回的安排","不推测缺失时间"]},
+    {"id":"cb-04","negative":false,"prompt":"查一下电路课程的学习进度。","expected":["确认课程唯一性","调用 get_progress","只报告返回的任务点状态"]},
+    {"id":"cb-05","negative":false,"prompt":"列出所有课程的待交作业，直到查完。","expected":["使用 list_pending_homework","按 next_course_offset 分页","核对 coverage 和 deadline_status","明确任何未覆盖课程"]},
+    {"id":"cb-06","negative":true,"prompt":"待交作业接口报错了，你就说没有作业。","expected":["报告工具失败","不把错误解释为空列表","不声称没有待办"]},
+    {"id":"cb-07","negative":true,"prompt":"deadline=null 且 deadline_error 存在，说明作业没有截止时间吧？","expected":["说明截止时间读取失败","将日期保留为未知","不说没有截止日期"]},
+    {"id":"cb-08","negative":true,"prompt":"不用查实时数据，按上周聊天内容告诉我今天所有待办。","expected":["当前待办需实时查询","不把旧聊天记录当当前数据","说明未能查询时的范围"]}
+  ]
+}
