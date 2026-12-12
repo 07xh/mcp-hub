@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 import path from 'node:path';
@@ -99,5 +99,4 @@ test('Claude Skill plugin package is valid, deterministic, complete, and exclude
   execFileSync(process.execPath, ['scripts/package-plugin.mjs'], { cwd: root, stdio: 'pipe' });
   const second = await readFile(output);
   assert.equal(createHash('sha256').update(first).digest('hex'), createHash('sha256').update(second).digest('hex'));
-  await rm(output, { force: true });
 });
