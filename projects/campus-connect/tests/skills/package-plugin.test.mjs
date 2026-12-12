@@ -87,7 +87,7 @@ test('Claude Skill plugin package is valid, deterministic, complete, and exclude
   assert.equal(entries.get('skills/document-reading/references/campus-adapter.md').toString('utf8').length > 1000, true);
 
   for (const name of entries.keys()) {
-    assert.doesNotMatch(name, /(?:worker\\.mjs|node_modules|evals|\\.env|hosting\\.json)/i);
+    assert.doesNotMatch(name, /(?:worker\.mjs|node_modules|evals|\.env|hosting\.json)/i);
   }
   for (const [name, data] of entries) {
     const text = data.toString('utf8');
