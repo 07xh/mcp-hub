@@ -1,7 +1,7 @@
 {
   "name": "campus-connect-skills",
-  "version": "1.0.5",
-  "description": "Campus Connect learning workflows for reading assignment attachments and coaching the user's own coursework.",
+  "version": "1.1.0",
+  "description": "Five focused, read-only Campus Connect workflows for briefings, coursework coaching, document reading, course-material discovery, and campus notices.",
   "author": {
     "name": "07xh"
   },
@@ -12,6 +12,11 @@
     "campus",
     "chaoxing",
     "document-reading",
-    "assignment-coach"
+    "assignment-coach",
+    "campus-briefing",
+    "course-materials-tutor",
+    "campus-notices",
+    "read-only",
+    "agent-skills"
   ]
 }

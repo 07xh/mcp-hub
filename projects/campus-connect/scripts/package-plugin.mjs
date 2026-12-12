@@ -1,64 +1,105 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
 const root = path.resolve(import.meta.dirname, '..');
 const outputDir = path.join(root, 'dist');
-const manifestPath = path.join(root, '.claude-plugin', 'plugin.json');
-const mappingPath = path.join(root, 'docs', 'SKILL_TOOL_MAPPING.md');
-const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-const mapping = await readFile(mappingPath);
+const manifestPath = '.claude-plugin/plugin.json';
+const mappingPath = 'docs/SKILL_TOOL_MAPPING.md';
+const routingPath = 'docs/SKILL_ROUTING.md';
+const skills = ['document-reading', 'assignment-coach', 'campus-briefing', 'course-materials-tutor', 'campus-notices'];
 
-const skills = ['document-reading', 'assignment-coach'];
+async function safeRead(relativePath) {
+  if (path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+    throw new Error('Unsafe package path: ' + relativePath);
+  }
+  const absolute = path.resolve(root, relativePath);
+  if (!absolute.startsWith(root + path.sep)) throw new Error('Path escapes package root: ' + relativePath);
+  const info = await lstat(absolute);
+  if (info.isSymbolicLink() || !info.isFile()) throw new Error('Refusing non-regular or symlink file: ' + relativePath);
+  const actual = await realpath(absolute);
+  if (!actual.startsWith(root + path.sep)) throw new Error('Resolved path escapes package root: ' + relativePath);
+  if (info.size > 20 * 1024 * 1024) throw new Error('File exceeds 20 MiB packaging limit: ' + relativePath);
+  const data = await readFile(actual);
+  if (/\.(?:md|txt|json|ya?ml|mjs|js|ts)$/i.test(relativePath)) {
+    const text = data.toString('utf8');
+    const secrets = [
+      [/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, 'private-key material'],
+      [/\bsk-[A-Za-z0-9_-]{20,}\b/, 'possible API key'],
+      [/\bgh[pousr]_[A-Za-z0-9]{20,}\b/, 'possible GitHub token'],
+    ];
+    for (const [pattern, label] of secrets) {
+      if (pattern.test(text)) throw new Error('Possible ' + label + ' in ' + relativePath);
+    }
+  }
+  return data;
+}
+
+const manifest = JSON.parse((await safeRead(manifestPath)).toString('utf8'));
+const mapping = await safeRead(mappingPath);
+const routing = await safeRead(routingPath);
+if (!manifest.name || !manifest.version || !manifest.description) {
+  throw new Error('Claude plugin manifest requires name, version, and description.');
+}
+
 const files = [
-  '.claude-plugin/plugin.json',
-  'skills/document-reading/SKILL.md',
+  manifestPath,
+  'README.md',
+  'LICENSE',
+  ...skills.map(skill => 'skills/' + skill + '/SKILL.md'),
   'skills/document-reading/references/campus-adapter.md',
-  'skills/assignment-coach/SKILL.md',
 ];
-
 const entries = [];
 for (const relativePath of files) {
-  const data = await readFile(path.join(root, relativePath));
+  const data = await safeRead(relativePath);
+  if (relativePath.endsWith('/SKILL.md')) {
+    const skill = path.basename(path.dirname(relativePath));
+    const content = data.toString('utf8');
+    const frontmatter = content.match(/^---\nname: ([a-z0-9-]+)\ndescription: ([^\n]+)\n---/);
+    if (!frontmatter || frontmatter[1] !== skill) {
+      throw new Error('Skill frontmatter name/description does not match directory: ' + skill);
+    }
+    if (frontmatter[2].length > 500) throw new Error('Skill description exceeds 500 characters: ' + skill);
+    if (content.split('\n').length > 500) throw new Error('SKILL.md exceeds 500 lines: ' + skill);
+    for (const required of ['references/tool-mapping.md', 'references/campus-workflows.md']) {
+      if (!content.includes(required)) throw new Error('Missing shared reference link in ' + skill + ': ' + required);
+    }
+  }
   entries.push({ name: relativePath.replaceAll(path.sep, '/'), data });
 }
+
 for (const skill of skills) {
-  entries.push({
-    name: 'skills/' + skill + '/references/tool-mapping.md',
-    data: mapping,
-  });
+  entries.push({ name: 'skills/' + skill + '/references/tool-mapping.md', data: mapping });
+  entries.push({ name: 'skills/' + skill + '/references/campus-workflows.md', data: routing });
 }
+entries.sort((a, b) => a.name.localeCompare(b.name));
 
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
     crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) {
-      crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-    }
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function zip(entriesToWrite) {
+function zip(items) {
   const localParts = [];
   const centralParts = [];
   let localOffset = 0;
-  const dosDate = 0x0021; // deterministic 1980-01-01
+  const dosDate = 0x0021;
   const dosTime = 0;
-
-  for (const entry of entriesToWrite.sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of items) {
     const name = Buffer.from(entry.name, 'utf8');
     const raw = Buffer.from(entry.data);
     const compressed = deflateRawSync(raw, { level: 9 });
     const checksum = crc32(raw);
-
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x0800, 6); // UTF-8 names
-    local.writeUInt16LE(8, 8); // DEFLATE
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(8, 8);
     local.writeUInt16LE(dosTime, 10);
     local.writeUInt16LE(dosDate, 12);
     local.writeUInt32LE(checksum, 14);
@@ -87,31 +128,20 @@ function zip(entriesToWrite) {
     central.writeUInt32LE(0, 38);
     central.writeUInt32LE(localOffset, 42);
     centralParts.push(central, name);
-
     localOffset += local.length + name.length + compressed.length;
   }
-
   const centralDirectory = Buffer.concat(centralParts);
   const localData = Buffer.concat(localParts);
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
   end.writeUInt16LE(0, 4);
   end.writeUInt16LE(0, 6);
-  end.writeUInt16LE(entriesToWrite.length, 8);
-  end.writeUInt16LE(entriesToWrite.length, 10);
+  end.writeUInt16LE(items.length, 8);
+  end.writeUInt16LE(items.length, 10);
   end.writeUInt32LE(centralDirectory.length, 12);
   end.writeUInt32LE(localData.length, 16);
   end.writeUInt16LE(0, 20);
   return Buffer.concat([localData, centralDirectory, end]);
-}
-
-if (!manifest.name || !manifest.version) throw new Error('Plugin manifest requires name and version.');
-for (const skill of skills) {
-  const skillPath = path.join(root, 'skills', skill, 'SKILL.md');
-  const content = await readFile(skillPath, 'utf8');
-  if (!content.startsWith('---\nname: ' + skill + '\n')) {
-    throw new Error('Skill frontmatter name does not match directory: ' + skill);
-  }
 }
 
 const archive = zip(entries);

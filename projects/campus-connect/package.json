@@ -4,9 +4,12 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test *.test.mjs tests/skills/*.test.mjs && node --check scripts/pdf-smoke.mjs",
+    "test": "npm run test:mcp && npm run test:skills && npm run test:package",
     "test:pdf": "node scripts/pdf-smoke.mjs",
-    "package:plugin": "node scripts/package-plugin.mjs"
+    "package:plugin": "node scripts/package-plugin.mjs",
+    "test:mcp": "node --test *.test.mjs && node --check scripts/pdf-smoke.mjs",
+    "test:skills": "node --test tests/skills/*.test.mjs",
+    "test:package": "node --test tests/skills/package-plugin.test.mjs"
   },
   "dependencies": {
     "unpdf": "3.0.0"
