@@ -2,6 +2,22 @@
 
 面向站点所有者的只读学习通查询与校园公告工具。MCP 服务入口为 `worker.mjs`，HTTP 路由为 `POST /mcp`。源码、回归测试和匿名验收资料可以公开查看；生产站点保持私有。
 
+## Candidate: weekly actions and readable course materials
+
+- `get_weekly_briefing`: combines the current Beijing week’s timetable, exams,
+  and bounded pages of pending homework. Separates overdue and undated items
+  and reports per-source coverage. The absence of a year is not a date.
+- `list_readable_course_materials` and `parse_course_material`: read only
+  visible explicit download links to supported PDF, DOCX and TXT resources on the
+  accepted file origins. Discovery returns opaque course/folder-scoped IDs, not
+  URLs; reading resolves the ID again, performs a bounded GET with no cookies,
+  and rejects redirects. Preview-only and unnamed resources are not read.
+- Existing deployments continue to use the original 25 tools. This candidate
+  has 28; the optional Skill paths activate only when the connected tool catalog
+  exposes them. Tests use synthetic documents; do not infer that the live
+  provider exposes downloadable files from its existing metadata-only list.
+
+
 ## 运行时分层
 
 - `worker.mjs` 处理站点身份、会话、HTTP 与 MCP 协议。

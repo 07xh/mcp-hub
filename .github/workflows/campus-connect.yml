@@ -36,9 +36,17 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Build and locate Skill archive
+        id: skill-package
+        run: |
+          npm run package:plugin
+          version=$(node -p 'JSON.parse(require("node:fs").readFileSync(".claude-plugin/plugin.json", "utf8")).version')
+          test -f "dist/campus-connect-skills-$version.zip"
+          echo "name=campus-connect-skills-v$version" >> "$GITHUB_OUTPUT"
+          echo "path=projects/campus-connect/dist/campus-connect-skills-$version.zip" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: campus-connect-skills-v1.1.0
-          path: projects/campus-connect/dist/campus-connect-skills-1.1.0.zip
+          name: ${{ steps.skill-package.outputs.name }}
+          path: ${{ steps.skill-package.outputs.path }}
           if-no-files-found: error
           retention-days: 14

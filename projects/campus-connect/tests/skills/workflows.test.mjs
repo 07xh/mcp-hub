@@ -60,10 +60,10 @@ test('the shared routing matrix resolves compound requests without a router Skil
   assert.doesNotMatch(allSkills.join('\n'), /campus-router/);
 });
 
-test('the mapping contains exactly 25 canonical tools and no stale schema labels', async () => {
+test('the mapping contains exactly 28 canonical tools and no stale schema labels', async () => {
   const rows = [...mapping.matchAll(/^\| \*\*([a-z][a-z_]+)\*\* \|/gm)].map(match => match[1]);
-  assert.equal(rows.length, 25);
-  assert.equal(new Set(rows).size, 25);
+  assert.equal(rows.length, 28);
+  assert.equal(new Set(rows).size, 28);
   assert.match(mapping, /deadline_status/);
   assert.doesNotMatch(mapping, /deadline_coverage|Site v49|Site v61/);
   assert.match(mapping, /get_homework_peer_review.*assignment-coach \(status only\)/);

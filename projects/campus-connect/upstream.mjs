@@ -1,3 +1,4 @@
+import {approvedMaterialTarget} from './course-material-service.mjs';
 import {attachmentDownloadTarget, attachmentTarget, findHomeworkAttachments, isAttachmentPreview, readAttachmentBytes, teacherAttachmentEvidence} from './attachments.mjs';
 import {CampusError, decode, parseJson, safeDecodeURIComponent} from './shared.mjs';
 import {homeworkText, homeworkNodes, homeworkQuestions, homeworkTree, hasHomeworkPeerPage, pendingHomeworkContent, teacherHomeworkQuestions} from './homework.mjs';
@@ -125,13 +126,14 @@ export class Campus {
     const isAssigned = name === 'assignedDetail';
     const returnsPage = isAssigned || name === 'attachmentDetail' || name === 'homework';
     const route = isAssigned || name === 'attachmentDetail' ? 'detail' : name;
-    const isFileRequest = name === 'attachment' || name === 'attachmentPreview';
+    const isMaterial = name === 'courseMaterialFile';
+    const isFileRequest = name === 'attachment' || name === 'attachmentPreview' || isMaterial;
     const isAttachmentStatus = name === 'attachmentStatus';
     let url;
     if (detailUrl) {
       url = new URL(detailUrl);
       if (isFileRequest) {
-        if (!attachmentTarget(url.href)) fail('附件链接不在允许范围内。');
+        if (!(isMaterial ? approvedMaterialTarget(url.href) : attachmentTarget(url.href))) fail('附件链接不在允许范围内。');
       } else if (isAttachmentStatus) {
         if (!moocOrigins.has(url.origin) || url.username || url.password || url.hash || url.search ||
             !/^\/ananas\/status\/[a-z0-9_-]{6,128}$/i.test(url.pathname)) fail('附件状态链接不在允许范围内。');
@@ -206,7 +208,7 @@ export class Campus {
           fail('学习通' + stage + '要求重新登录。','session_expired');
         }
       }
-      if (next && (!post || isFileRequest && [301,302,303].includes(res.status)) && redirects < 3) {
+      if (next && !isMaterial && (!post || isFileRequest && [301,302,303].includes(res.status)) && redirects < 3) {
         if (next.protocol === 'http:' && !next.port && (moocReadPaths[route]?.test(next.pathname) ||
             isAssigned && assignedWorkPath.test(next.pathname)) &&
             moocOrigins.has('https://' + next.hostname)) next.protocol = 'https:';
@@ -237,7 +239,7 @@ export class Campus {
       fail('学习通' + stage + '返回 HTTP ' + res.status + '。',
         name==='homework' && [400,403].includes(res.status) ? 'work_route_rejected' : undefined);
     }
-    if (name === 'attachment' || name === 'attachmentPreview' &&
+    if (name === 'attachment' || isMaterial || name === 'attachmentPreview' &&
         /attachment|application\/(?:octet-stream|pdf|vnd\.)/i.test(
           (res.headers.get('content-type') ?? '')+' '+(res.headers.get('content-disposition') ?? ''))) return res;
     const body = await res.text();
@@ -315,10 +317,13 @@ export class Campus {
       return {name:l.name, teacher:l.teacherName, location:l.location, weekday:l.dayOfWeek, first_section:l.beginNumber, sections:l.length, date};
     })};
   }
-  async materials(c, id = 0, enc = '') {
+  async materialsPage(c, id = 0, enc = '') {
     const params = {...this.ids(c), ut:'s'};
     if (id) Object.assign(params, {dataId:id, enc});
-    const page = await this.request('materials', params);
+    return this.request('materials', params);
+  }
+  async materials(c,id=0,enc='') {
+    const page=await this.materialsPage(c,id,enc);
     return [...page.matchAll(/<dt onclick="toOpen\('([^']*)','([^']*)',(\d+),'([^']*)',\s*'([^']*)','([^']*)',([^,]+),([^,]+),'([^']*)','([^']*)'/g)]
       .map(m => ({name: safeDecodeURIComponent(m[1]), type:m[2], id:m[3], enc:m[10]}));
   }
@@ -560,7 +565,7 @@ export class Campus {
     const info = homeworkText(tree,decode,node=>(node.attrs.class ?? '').split(/\s+/)
       .some(name=>['mark_table','questionLi','mark_item','qtContent','stuAnswerContent','rightAnswerContent','stem_answer'].includes(name)))
       .replace(/\s+/g,' ').trim();
-    const timing = info.match(/作答时间[:：]\s*(\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})\s*至\s*(\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})/);
+    const timing = info.match(/作答时间[:：]\s*((?:\d{4}-)?\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})\s*至\s*((?:\d{4}-)?\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})/);
     const score = /^(?:已完成|已批阅|已批改)$/.test(status) ?
       info.match(/(?:智能分析|得分|总评|成绩|批阅)[:：]?\s*(\d+(?:\.\d+)?)\s*分/)?.[1] : undefined;
     return {index,title,status,question_count:Number(info.match(/题量[:：]\s*(\d+)/)?.[1]) || null,

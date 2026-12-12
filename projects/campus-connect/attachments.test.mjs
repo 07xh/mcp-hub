@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {deflateRawSync,deflateSync} from 'node:zlib';
 import {findHomeworkAttachments, parseAttachment,readAttachmentBytes,teacherAttachmentEvidence} from './attachments.mjs';
+import {listReadableMaterials,parseCourseMaterial} from './course-material-service.mjs';
 import {createOfficeZip} from './office.mjs';
 
 function crc32(bytes) {
@@ -494,4 +495,29 @@ test('legacy clients paginate issued DOCX image handles without new arguments or
   assert.equal((await call('parse_homework_attachment',{index:2,attachment_id:f.image_attachment_id})).result.isError,true);
   assert.equal((await call('parse_homework_attachment',{index:1,attachment_id:f.image_attachment_id},'other')).error.code,-32001);
   assert.equal(downloads,2);
+});
+
+test('course material path returns PDF pages, DOCX blocks, and scan evidence without OCR',async()=>{
+  const docs=[
+    {name:'讲义.pdf',data:pdfFixture(),mime:'application/pdf'},
+    {name:'实验.docx',data:docxFixture(),mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'},
+    {name:'扫描.pdf',data:pdfImageFixture(),mime:'application/pdf'},
+  ];
+  const client={
+    course:async name=>({id:name}),
+    materialsPage:async()=>docs.map((d,i)=>`<dt onclick="toOpen('${d.name}','file',${i+1},'','','',0,0,'','sign')"><a download href="https://d0.cldisk.com/download/${i}">下载</a></dt>`).join(''),
+    request:async (method,_,url)=>{
+      assert.equal(method,'courseMaterialFile');
+      const d=docs[Number(new URL(url).pathname.split('/').at(-1))];
+      return new Response(d.data,{headers:{'content-type':d.mime}});
+    },
+  };
+  const {items}=await listReadableMaterials(client,{course:'课程一'});
+  assert.equal(items.length,3);
+  await assert.rejects(parseCourseMaterial(client,{course:'其他课程',material_id:items[0].material_id}),/找不到/);
+  const results=await Promise.all(items.map(x=>parseCourseMaterial(client,{course:'课程一',material_id:x.material_id})));
+  assert.equal(results[0].unit,'page');
+  assert.match(results[0].items[0].text,/Campus PDF sample/);
+  assert.match(results[1].items[0].text,/第一段/);
+  assert.equal(results[2].status,'ocr_required');
 });

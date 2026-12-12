@@ -35,7 +35,7 @@ test('document-reading matches the current parser contract without hardcoded Sit
   assert.match(adapter, /DOCX.*paragraph/);
   assert.match(adapter, /PDF.*page/);
   assert.match(adapter, /TXT\/PY.*line/);
-  assert.match(mapping, /25 tools/);
+  assert.match(mapping, /28 tools/);
   assert.match(mapping, /deadline_status/);
   assert.doesNotMatch([skill, adapter, mapping].join('\n'), /Site v49|Site v61|deadline_coverage|only .*two Skills/);
 });
