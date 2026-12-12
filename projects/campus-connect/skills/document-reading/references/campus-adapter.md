@@ -1,45 +1,59 @@
-# Campus Connect v49 adapter
+# Campus Connect attachment adapter
 
-This reference adapts the generic document-reading workflow to Campus Connect. For the full 24-tool map, parameter limits, and Skill boundaries, read **references/tool-mapping.md**.
+This reference adapts the generic document-reading workflow to the currently connected Campus Connect parser. The shared tool map is at `references/tool-mapping.md`. The runtime tool schema and each response remain authoritative; this document does not assert a Site deployment version.
 
-## Current live tools
+## Live parser tools
 
-- list_homework_attachments(course, index) discovers the exact attachments visible to the current account.
-- parse_homework_attachment(course, index, attachment_id, offset?, limit?) reads supported attachment content in pages.
-- download_homework_attachment(course, index, attachment_id) returns a site-owner-only download link; it does not return parsed text.
+- `list_homework_attachments(course,index)`: discovers exact attachments visible to the current account.
+- `parse_homework_attachment(course,index,attachment_id,offset?,limit?,include_images?,image_offset?,image_limit?)`: reads text pages and can optionally return native DOCX image blocks when the live schema exposes the image arguments.
+- `download_homework_attachment(course,index,attachment_id)`: returns a site-owner-only download link after access validation; it does not return parsed text. Use only when the user explicitly needs the original file/link.
 
-Use the exact returned attachment ID. Preserve source so teacher question files are not confused with the user's own submission. An attachment is eligible for parsing only when the discovery response says downloadable: true.
+Use the exact returned attachment ID. Preserve `source` so teacher question files are not confused with the user’s own submission. An attachment is eligible for parsing only when discovery returns `downloadable=true`.
 
-## Production parser contract
+## Parser units and limits
 
-The production baseline is v49; verify the actual connected schema and response. Parser units:
+- Raw attachment size limit: 8 MiB.
+- DOCX: paragraph/block; preserve returned paragraph/table-row locations.
+- PDF: page; text-layer extraction only.
+- TXT/PY: line. PY is never executed.
+- CSV: record, including quoted multiline fields.
+- XLSX: row; preserve worksheet/row fields when returned.
+- PPTX: slide; preserve slide/table context when returned.
+- Start text pagination at `offset=0`, use `limit<=5`, and follow `next_offset` unchanged until null or the requested range is complete.
 
-- DOCX: paragraph or block (ordered paragraphs and table rows; use returned locations).
-- PDF: page (unit: page, item number is the PDF page number).
-- TXT, PY: line. CSV: record. XLSX: row. PPTX: slide. Preserve the returned unit.
+A format name or extension does not guarantee a successful parse. Preserve `status`, `truncated`, `total`, `unit`, and returned location fields.
 
-The parser returns a legacy paginated response with name, format, unit, total, offset, items, next_offset, and status. Each item carries number, text, and truncated. Start at offset zero, set limit no higher than five, and follow the returned next_offset unchanged until it is null.
+## Native image delivery
 
-The raw attachment limit is 8 MiB. Scanned PDF pages and standalone images can require OCR; the Worker does not perform OCR.
+The current connected schema exposes `include_images`, `image_offset`, and `image_limit`:
 
-## v49 image delivery through the existing parse tool
+1. Use the original attachment ID with `include_images=true`, `image_offset=0`, and `image_limit=1..3`.
+2. Follow `embedded_images.next_offset` unchanged. It is independent of text `next_offset`.
+3. Inspect actual native MCP image blocks, not metadata or a download URL.
+4. Match image numbers with text `image_numbers`; preserve all returned `locations`, `block_number`, `block_kind`, paragraph, table, and row coordinates.
+5. Preserve `omitted_reason`; do not claim omitted images were inspected.
 
-- If the live schema exposes all three image inputs, use the base attachment ID with include_images=true, image_offset=0, and image_limit from 1 to 3. Continue with embedded_images.next_offset. This cursor is independent of the text next_offset.
-- If the optional fields are absent or do not deliver native images, use the exact image_attachment_id from the matching downloadable attachment in discovery, or from its embedded_images object. Pass that selector as attachment_id to the same parse tool, with the same course and index and no optional image inputs. Follow embedded_images.next_image_attachment_id until null. Never generate, modify, or reuse selectors across source attachments, courses, assignments, or accounts. Selector pages do not complete text pagination.
-- If both image retrieval paths are unavailable, report visual_status=unavailable. If there are native MCP image blocks but the inventory is incomplete, omitted, unmapped or uninspected, report partial.
-- Inspect actual native MCP image blocks. Match embedded_images.items[].number with text image_numbers. Each location carries block_number and block_kind and may carry paragraph_number or table and row. Reused images may have multiple locations.
-- Images from the main DOCX body use response size and format limits; preserve omitted_reason rather than claiming all images were seen. No inference about headers, footers, externally linked images or OCR.
+If another client’s live schema lacks the image arguments, do not send them. If discovery or a prior parse response provides an exact `image_attachment_id` for the same attachment, pass that selector as `attachment_id` to the same parser and follow `embedded_images.next_image_attachment_id`. Never construct or reuse a selector across attachments, assignments, courses, or accounts.
 
 ## Evidence states
 
-For each attachment, report two independent Skill-level fields:
+For each attachment:
 
-- text_parsed is true only after all relevant text pages are read to next_offset=null with no relevant truncation.
-- visual_verified is true only after every embedded image is delivered as native MCP image content, visually inspected, and mapped to its source block.
-- If no embedded images are reported after a complete inventory, use visual_status=not_applicable. If neither live path yields native images, use visual_status=unavailable. If some images are omitted, unmapped, or not inspected, use visual_status=partial.
+- `text_parsed=true` only after all relevant text pages are read with no relevant truncation and a usable parser status.
+- `visual_verified=true` only after the complete image inventory is delivered as native MCP image blocks, every image is visually inspected, and every image is mapped to a returned source location.
+- `visual_status=not_applicable` only when a complete inventory reports zero embedded images.
+- `visual_status=unavailable` when neither live image path delivers native images.
+- `visual_status=partial` when images are omitted, unmapped, truncated, or not inspected.
+- `visual_status=verified` only when every visual check passes.
 
-These fields are assessment results authored by the Skill; they are not fields supplied by the MCP tool.
+These are Skill-level assessments, not MCP response fields. If there are no images, keep `visual_verified=false` and explain that visual review was not applicable.
 
-## Authorization and failures
+## OCR and protocol boundaries
 
-Every attachment read is revalidated by the Worker. Do not reconstruct upstream URLs, reuse another attachment's ID, or bypass teacher/student separation. An isError: true result or JSON-RPC error is a failed request. status: no_text and truncated: true are content-quality signals, not proof of a blank or fully-read document.
+The current live schema has no OCR argument and no Worker OCR. `ocr_required` and `partial_ocr_required` indicate insufficient text-layer extraction; they are not OCR output. A returned native image may be visually described if it is legible, but do not claim OCR was run or describe unseen content.
+
+The current live schema does not expose a ContentBlock v1 response format or block cursor. Do not send `response_format=blocks`, `block_cursor`, or any undocumented parameter. If the live schema changes, update this adapter and its regression tests before adopting the new contract.
+
+## Authorization and failure handling
+
+Every attachment read is revalidated by the Worker. Do not reconstruct upstream URLs, reuse another attachment’s ID, or bypass teacher/student separation. A tool/JSON-RPC error is a failed request. `status=no_text` and `truncated=true` are content-quality signals, not proof of a blank or fully-read document.
