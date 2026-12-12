@@ -8,7 +8,7 @@ This is a shared decision reference, **not** a sixth Skill and not an MCP router
 |---|---|---|
 | Own timetable, today/this week’s classes, pending homework, deadlines, exams, progress | `campus-briefing` | `campus-notices` only if official notices are also requested |
 | Explain/solve the user’s own homework question; inspect their own answer, score, teacher feedback, or mistakes | `assignment-coach` | `document-reading` when an assignment attachment is needed |
-| Find course resource names, folders, chapters, or task points | `course-materials-tutor` | None; current tools do not expose general resource contents |
+| Find course resource names, folders, chapters, or task points | `course-materials-tutor` | None; if exposed, the candidate course-material reader may be used for an explicit body request |
 | Read, extract, summarize, or compare homework attachments | `document-reading` | `assignment-coach` only when the user also asks for question-level reasoning or assessment of their own work |
 | Learning Platform notifications, official NCWU announcements, or academic calendar | `campus-notices` | None |
 
@@ -16,7 +16,7 @@ This is a shared decision reference, **not** a sixth Skill and not an MCP router
 
 - “Read the teacher’s experiment requirements and compare them with my submitted report; point out omissions”: `document-reading` is primary. Preserve teacher/student attachment sources and cite both files. Use `assignment-coach` only if the user also asks for question-level teaching or evaluation of their own answer.
 - “Explain question 4 using the attached PDF”: `assignment-coach` is primary; `document-reading` supplies the relevant attachment text/images.
-- “Find the course handout and summarize it”: `course-materials-tutor` can locate metadata only. If the item is actually an assignment attachment, switch to `document-reading`. If it is a general course resource, explain that its content is not exposed by the current tools; do not pretend to open it.
+- “Find the course handout and summarize it”: `course-materials-tutor` can locate metadata only. If the item is actually an assignment attachment, switch to `document-reading`. If it is an ordinary resource, use the candidate course-material reader only if the new tools are exposed and the item has an explicit allowed download. Otherwise explain the content is not exposed.
 - “What do I have to do today?”: `campus-briefing`; query only the schedule, pending work, and exams relevant to the request. Do not add public notices or course-material searches unless asked.
 - “Check my peer-review status”: `assignment-coach` may read the user’s own entry/status. It must not grade a classmate or infer unseen report contents.
 

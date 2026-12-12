@@ -117,7 +117,7 @@ test('converts extracted DOCX images to native MCP image content blocks',()=>{
 test('MCP discovery and strict read-only allowlist',async () => {
   assert.deepEqual((await rpc('server/discover')).result.supportedVersions,['2026-07-28']);
   const tools = (await rpc('tools/list')).result.tools;
-  assert.equal(tools.length,25);
+  assert.equal(tools.length,28);
   assert.ok(tools.every(t=>t.annotations.readOnlyHint));
   const parser=tools.find(tool=>tool.name==='parse_homework_attachment');
   assert.ok(!Object.hasOwn(parser.inputSchema.properties,'ocr'));

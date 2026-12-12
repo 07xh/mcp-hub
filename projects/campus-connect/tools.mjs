@@ -1,3 +1,5 @@
+import {weeklyBriefing} from './weekly-briefing.mjs';
+import {listReadableMaterials,parseCourseMaterial} from './course-material-service.mjs';
 import {parseAttachment} from './attachments.mjs';
 import {noticeSources, ncwuList, ncwuArticle, ncwuCalendar} from './ncwu.mjs';
 import {CampusError} from './shared.mjs';
@@ -164,6 +166,9 @@ const definitions = [
     }],
   ['find_materials','按文件或文件夹名称搜索课程资料。', {course,keyword:string(),max_depth:integer(1,5)}, ['course','keyword'],
     async (c,a) => c.search(await c.course(a.course),a.keyword,a.max_depth ?? 2)],
+  ['get_weekly_briefing','汇总北京时间本周的课表、考试和待交截止时间。未知日期单独列出；课程是按页查询，请检查各来源和 next_course_offset。只读。',{course_offset:integer(0,10000)},[],(c,a)=>weeklyBriefing(c,a)],
+  ['list_readable_course_materials','列出指定课程文件夹中确实显示下载入口的 PDF、DOCX、TXT，仅返回可重查的资料标识。与普通目录列表不同，不含预览和未开放材料。',{course,folder:string(300),offset:integer(0,10000),limit:integer(1,50)},['course'],listReadableMaterials],
+  ['parse_course_material','用可读资料列表返回的标识分页读取同一课程与文件夹中的 PDF、DOCX、TXT 正文。不接收 URL；未开放、无文本层或读失败会明确标注。',{course,folder:string(300),material_id:string(24),offset:integer(0,10000),limit:integer(1,5)},['course','material_id'],parseCourseMaterial],
 ];
 export const operations = new Map(definitions.map(([name,description,properties,required,run]) => [name,{
   schema:{name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
