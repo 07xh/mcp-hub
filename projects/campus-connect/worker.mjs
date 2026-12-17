@@ -20,7 +20,7 @@ export function toMcpContent(data) {
   return [{type:'text',text:JSON.stringify(textData)},...images];
 }
 
-export function createWorker(fetcher = fetch) {
+export function createCampusService(fetcher = fetch) {
   // Cache only request-independent data. Each operation owns its own cookie jar.
   const sessions = new Map();
   let sessionSalt;
@@ -72,6 +72,18 @@ export function createWorker(fetcher = fetch) {
     }
     return withCampus(env,context,client=>op.run(client,normalized,{...context,env}),name==='connection_status');
   }
+  async function attachment(args,env,context) {
+    if (!valid(args,{properties:attachmentKey,required:attachmentArgs})) throw new CampusError('附件参数无效。','invalid_argument');
+    return withCampus(env,context,async client=>{
+      const {item} = await selectedHomework(client,args);
+      return client.homeworkAttachment(item,args.attachment_id);
+    });
+  }
+  return {invoke,attachment};
+}
+
+export function createWorker(fetcher = fetch) {
+  const {invoke,attachment}=createCampusService(fetcher);
   return {async fetch(request,env) {
     const url = new URL(request.url);
     const {origin,pathname:path} = url;
@@ -92,10 +104,7 @@ export function createWorker(fetcher = fetch) {
       const args = {course:query.get('course'),index:Number(query.get('index')),attachment_id:query.get('attachment_id')};
       if (!valid(args,{properties:attachmentKey,required:attachmentArgs})) return json({error:'附件参数无效。'},400);
       try {
-        const file = await withCampus(env,context,async client=>{
-          const {item} = await selectedHomework(client,args);
-          return client.homeworkAttachment(item,args.attachment_id);
-        });
+        const file = await attachment(args,env,context);
         const filename = encodeURIComponent(file.name).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
         return new Response(file.bytes,{headers:{...headers,'content-type':'application/octet-stream',
           'content-disposition':"attachment; filename*=UTF-8''"+filename,
