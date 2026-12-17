@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createStandardWorker} from './standard-mcp.mjs';
+import {createWorker} from './worker.mjs';
 const base='https://campus-test.example';
 const token='aB42Z9_0'.repeat(5);
 const headers={'authorization':'Bearer '+token,'content-type':'application/json','accept':'application/json, text/event-stream'};
@@ -67,4 +68,52 @@ test('duplicate attachment selectors and spoofed deployment host fail closed',as
  const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
  assert.equal((await worker.fetch(new Request(base+'/mcp/attachment?course=c1&course=c2&index=1&attachment_id=f1',{headers}),active)).status,400);
  assert.equal((await worker.fetch(new Request('https://other.test/mcp',{headers,method:'POST',body:JSON.stringify(rpc('ping'))}),active)).status,403);
+});
+
+test('all 28 Gemini tool schemas equal Sites without widening a public grant',async()=>{
+ const sites=createWorker(()=>{throw new Error('catalog must not make upstream requests')});
+ const sitesResponse=await sites.fetch(new Request(base+'/mcp',{
+   method:'POST',headers:{'content-type':'application/json'},
+   body:JSON.stringify(rpc('tools/list',{})),
+ }),{});
+ const published=(await sitesResponse.json()).result.tools;
+ assert.equal(published.length,28);
+ const {worker}=build();
+ const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
+ const paired={owner:true,private:true};
+ const noBearer={authorization:''};
+ const full=await (await worker.fetch(request(rpc('tools/list',{}),noBearer),active,paired)).json();
+ assert.deepEqual(full.result.tools,published);
+ const restricted=await (await worker.fetch(request(rpc('tools/list',{}),noBearer),active,{owner:true,private:false})).json();
+ assert.deepEqual(restricted.result.tools.map(t=>t.name).sort(),[
+   'get_ncwu_calendar','get_ncwu_notice','list_ncwu_notices','search_ncwu_notices',
+ ]);
+});
+
+test('all Sites tools dispatch on the Gemini entry with their unchanged required arguments',async()=>{
+ const {worker,calls}=build(), noBearer={authorization:''}, who={owner:true,private:true};
+ const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
+ const {result:{tools}}=await (await worker.fetch(request(rpc('tools/list',{}),noBearer),active,who)).json();
+ for(const {name,inputSchema} of tools){
+   const args=Object.fromEntries(inputSchema.required.map(k=>{
+     const prop=inputSchema.properties[k];
+     return [k,prop.enum?.[0]??(prop.type==='integer'?prop.minimum:prop.type==='boolean'?true:
+       k==='url'?'https://www2.ncwu.edu.cn/jhxq/info/1001/1234.htm':'synthetic')];
+   }));
+   const res=await (await worker.fetch(request(rpc('tools/call',{name,arguments:args}),noBearer),active,who)).json();
+   assert.equal(res.result?.isError,undefined,name);
+   assert.equal(JSON.parse(res.result.content[0].text).source,'synthetic',name);
+   assert.deepEqual(calls.at(-1).slice(0,2),[name,args],name);
+ }
+ assert.equal(calls.length,28);
+});
+
+test('Gemini handshake routes to the five read-only workflows only for a private grant',async()=>{
+ const {worker}=build(), noBearer={authorization:''};
+ const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
+ const hello=await (await worker.fetch(request(rpc('initialize',{protocolVersion:'2025-11-25'}),noBearer),active,{owner:true,private:true})).json();
+ for(const tool of ['get_weekly_briefing','list_homework_questions','parse_homework_attachment','list_materials','list_ncwu_notices'])assert.match(hello.result.instructions,new RegExp(tool));
+ const pub=await (await worker.fetch(request(rpc('initialize',{protocolVersion:'2025-11-25'}),noBearer),active,{owner:true,private:false})).json();
+ assert.doesNotMatch(pub.result.instructions,/get_weekly_briefing|parse_homework_attachment/);
+ assert.match(pub.result.instructions,/list_ncwu_notices/);
 });

@@ -10,3 +10,10 @@
 - 私人学习通为显式另行授权范围。若日后启用，必须先确认允许 Gemini 接收本人课程、作业及附件数据，再为独立部署配置本人的学习通凭据并重新配对；旧公开 OAuth 授权不能扩大权限。已有 Bearer 令牌应先轮换。生产 Sites 和本地微信同步不受影响。
 - 原件下载 `GET /mcp/attachment` 需要当前 Bearer 授权头且开启个人范围；返回 `application/octet-stream`，不接受匿名链接或 URL 凭据。Gemini 内优先调用原有分页解析工具，原生图片仍经原解析路径。
 - 证据分级：模拟协议、原站回归、在线协议与公开工具、实际 Gemini 网页添加、Android `@` 和调用。前一项不等于后者。不包含 U 校园新增接入或微信读取。
+
+## Gemini 1:1 验收清单
+
+- 以原 Sites `tools/list` 的 28 份定义为基准；在完整授权模式下比对名称、必填参数、描述和注解，并对每项做调度验收。两个入口复用同一个工具表、业务服务和文档解析器，不复制业务代码。公开授权只会发现 4 个公开工具。
+- 五项原 Skill 继续保留在 `skills/`。Gemini 标准入口通过 MCP 握手说明传递这五类工作流的选用提示；这不等于导入 ChatGPT 的 Skill 运行时，也不保证自动触发。可在 [Gemini Developer Mode](https://developers.google.com/connected-apps/mcp/dev-mode/usage) 查看实际调用记录和刷新工具定义。
+- 私人版上线顺序：确认用户允许 Gemini 按需获取本人学习通数据；在独立 Worker 的 Secret 添加 `CHAOXING_PHONE` 和 `CHAOXING_PASSWORD`（不经过聊天或仓库）；再启用 `CAMPUS_ALLOW_PRIVATE`，并使用新配对码重新授权。已配对的公开授权不转为私人授权。
+- 完整验收分别检查：公开公告；课程和课表；指定作业题面、本人作答或反馈；已开放课件正文；授权作业附件正文。先从最小的只读数据请求开始，不上传、不提交、不改原站。原站的 Sites 页面、私有鉴权和 ChatGPT Skill 不是 Gemini 插件页面。
