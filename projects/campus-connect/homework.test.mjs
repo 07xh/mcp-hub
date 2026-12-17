@@ -151,3 +151,22 @@ test('does not extract official choice bodies additionally hidden with CSS',()=>
   const [result]=teacherHomeworkQuestions(html,decode);
   assert.deepEqual(result.options,[]);
 });
+
+test('teacher code retains original line breaks and indentation without exposing answer fields',()=>{
+  const source='<div class="mark_table"><div class="questionLi"><h3 class="mark_name">（单选题，7分）输出？'+
+    '<pre><code>for i in range(3):<br>    print("Before continue")<br>&#x20;&#x20;&#x20;&#x20;continue<br>'+
+    '<span hidden>SECRET</span>print("Loop finished")</code></pre></h3>'+
+    '<textarea>private answer</textarea></div></div>';
+  const [q]=teacherHomeworkQuestions(source,s=>s.replaceAll('&#x20;',' '));
+  assert.match(q.stem,/for i in range\(3\):\n    print\("Before continue"\)\n    continue\nprint\("Loop finished"\)$/);
+  assert.equal(q.option_access,'not_exposed');
+  assert.doesNotMatch(JSON.stringify(q),/SECRET|private answer/);
+});
+test('explicit white-space and numbered code options retain indentation',()=>{
+  const source='<div class="mark_table"><div class="questionLi"><h3 class="mark_name">选择代码</h3>'+
+    '<div style="white-space: pre-wrap" class="qtContent">if True:\n  print(1)\nprint(2)</div>'+
+    '<ol class="qtDetail"><li>A. <pre>x = 0\n  x += 1</pre></li><li>B. ordinary   text</li></ol></div></div>';
+  const [q]=teacherHomeworkQuestions(source,decode);
+  assert.equal(q.stem,'if True:\n  print(1)\nprint(2)');
+  assert.deepEqual(q.options.map(x=>x.text),['x = 0\n  x += 1','ordinary text']);
+});

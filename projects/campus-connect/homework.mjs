@@ -55,16 +55,32 @@ export function* homeworkNodes(node, omit) {
   for (const child of node.children) yield* homeworkNodes(child,omit);
 }
 const homeworkFind = (node, predicate) => [...homeworkNodes(node)].find(predicate);
-export function homeworkText(node, entityDecoder, omit = () => false) {
+export function homeworkText(node, entityDecoder, omit = () => false, preserve = null) {
   if (!node) return '';
   if (typeof node === 'string') return entityDecoder(node);
   if (isHomeworkHidden(node) || omit(node)) return '';
   if (node.tag === 'br') return '\n';
+  if (preserve && (node.tag === 'pre' ||
+      /(?:^|;)\s*white-space\s*:\s*(?:pre|pre-wrap|break-spaces)\s*(?:!important\s*)?(?:;|$)/i.test(node.attrs.style ?? '') ||
+      (node.tag === 'code' && /\n/.test(homeworkText(node,entityDecoder,omit))))) {
+    return '\n'+preserve(homeworkText(node,entityDecoder,omit))+'\n';
+  }
   const lines = ['p','div','li','tr','section'].includes(node.tag);
-  const result = node.children.map(child => homeworkText(child,entityDecoder,omit)).join('');
+  const result = node.children.map(child => homeworkText(child,entityDecoder,omit,preserve)).join('');
   return lines ? '\n'+result+'\n' : result;
 }
 const cleanHomeworkText = value => value.replace(/[^\S\n]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+// Normalize prose, but never collapse leading spaces or tabs in an explicitly
+// preformatted block. Do not infer a code layout from flat upstream text.
+function homeworkDisplayText(node,decode,omit) {
+  const blocks=[];
+  const rendered=homeworkText(node,decode,omit,value=>{
+    const block=value.replace(/\r\n?/g,'\n').replaceAll('\u00a0',' ')
+      .replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g,'');
+    return '\u0000'+(blocks.push(block)-1)+'\u0000';
+  });
+  return cleanHomeworkText(rendered).replace(/\u0000(\d+)\u0000/g,(match,index)=>blocks[index]??match);
+}
 const homeworkImageOrigins = new Set(['https://p.ananas.chaoxing.com','https://img1.chaoxing.com','https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com']);
 function homeworkMedia(node, entityDecoder, omit) {
   const images = [];
@@ -269,8 +285,8 @@ export function teacherHomeworkQuestions(html, decode) {
       'rightAnswer','correctAnswer','mark_score'].some(name=>hasClass(node,name)) ||
     (node.tag==='a' && /(?:javascript:|\/(?:start|save|submit)\b)/i.test(decode(node.attrs.href ?? '')));
   const omit = node=>blocked(node) || hasClass(node,'stem_answer');
-  const text = node=>cleanHomeworkText(homeworkText(node,decode,omit));
-  const optionText = node=>cleanHomeworkText(homeworkText(node,decode,blocked));
+  const text = node=>homeworkDisplayText(node,decode,omit);
+  const optionText = node=>homeworkDisplayText(node,decode,blocked);
   const find = (node,name)=>[...homeworkNodes(node,omit)].find(n=>hasClass(n,name));
   const rows = [...homeworkNodes(table,omit)].filter(n=>hasClass(n,'questionLi'));
   const groups = [...homeworkNodes(table,omit)].filter(n=>hasClass(n,'mark_item'));
@@ -311,7 +327,7 @@ export function teacherHomeworkQuestions(html, decode) {
           const visibleLabel = labelNode && optionText(labelNode);
           if (visibleLabel && displayed.startsWith(visibleLabel)) {
             label=visibleLabel[0];
-            body=cleanHomeworkText(homeworkText(option,decode,n=>n===labelNode||blocked(n)));
+            body=homeworkDisplayText(option,decode,n=>n===labelNode||blocked(n));
           }
         }
         const optMedia = homeworkMedia(option,decode,blocked);
