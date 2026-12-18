@@ -10,7 +10,7 @@ const assignedRedirect = '/mooc-ans/mooc2/work/dowork?enc=MOCK-SIGNATURE&courseI
 const cloudFrame = '<iframe class="attach-iframe" src="/ananas/common-modules/attachment/insertCloud.html" objectid="fixture-embedded" filename="课堂材料.csv"></iframe>';
 const peerUrl = 'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/eval-list?courseId=1&classId=2&cpi=3&workId=4&answerId=5&enc=MOCK-SIGNATURE';
 const course = '模拟课程';
-const env = {ALLOWED_USER_IDS:'mock-user',CHAOXING_PHONE:'mock-phone',CHAOXING_PASSWORD:'mock-password'};
+const env = {ALLOWED_USER_IDS:'mock-user',CHAOXING_PHONE:'mock-phone',CHAOXING_PASSWORD:'mock-password',ALLOW_UNSUBMITTED_DOWORK:'1'};
 const notices = {status:true,notices:{list:[{title:'模拟通知',content:'<b>模拟正文</b>',isread:'0'}],lastPage:true}};
 const pages = new Map([
   ['/base',`var uid = '1'; var fid = '42'`],

@@ -10,6 +10,23 @@ const sessionTtl = 10 * 60 * 1000;
 
 const headers = {'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 const json = (value, status = 200) => Response.json(value,{status,headers});
+const supportedProtocolVersions = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const textEncoder = new TextEncoder();
+
+async function bearerMatches(authHeader, expectedToken) {
+  if (typeof authHeader !== 'string' || typeof expectedToken !== 'string' || !expectedToken) return false;
+  const match = authHeader.match(/^Bearer\s+(\S+)$/i);
+  if (!match) return false;
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', textEncoder.encode(match[1])),
+    crypto.subtle.digest('SHA-256', textEncoder.encode(expectedToken)),
+  ]);
+  const bytesA = new Uint8Array(a);
+  const bytesB = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) diff |= bytesA[i] ^ bytesB[i];
+  return diff === 0;
+}
 export function toMcpContent(data) {
   const serialized = JSON.stringify(data);
   if (serialized.length > 120000) throw new CampusError('查询结果过大，请缩小范围。');
@@ -34,7 +51,8 @@ export function createWorker(fetcher = fetch) {
     for (const [id,entry] of sessions) if (entry.expires<=now) sessions.delete(id);
     const cached = sessions.get(key);
     const budget = {remaining:45};
-    const client = new Campus(fetcher,budget,cached?.navigation);
+    const campusOptions = {allowUnsubmittedDowork: env.ALLOW_UNSUBMITTED_DOWORK === '1'};
+    const client = new Campus(fetcher,budget,cached?.navigation,campusOptions);
     if (cached) {
       if (client.restore(cached.snapshot)) {
         try {
@@ -47,7 +65,7 @@ export function createWorker(fetcher = fetch) {
       if (sessions.get(key)===cached) sessions.delete(key);
     }
     const navigation = {workRoutes:new Map()};
-    const fresh = new Campus(fetcher,budget,navigation);
+    const fresh = new Campus(fetcher,budget,navigation,campusOptions);
     await fresh.login(env);
     const entry = {snapshot:fresh.snapshot(),navigation,expires:Date.now()+sessionTtl};
     sessions.set(key,entry);
@@ -75,9 +93,19 @@ export function createWorker(fetcher = fetch) {
   return {async fetch(request,env) {
     const url = new URL(request.url);
     const {origin,pathname:path} = url;
-    const userId = request.headers.get('oai-authenticated-user-id')?.trim();
     const allowedUsers = typeof env.ALLOWED_USER_IDS==='string' ? env.ALLOWED_USER_IDS.split(',').map(id=>id.trim()).filter(Boolean) : [];
-    const signedIn = Boolean(userId && allowedUsers.includes(userId));
+    let userId = request.headers.get('oai-authenticated-user-id')?.trim() || '';
+    let signedIn = Boolean(userId && allowedUsers.includes(userId));
+    if (!signedIn) {
+      const bearerSecret = typeof env.MCP_BEARER_TOKEN === 'string' ? env.MCP_BEARER_TOKEN.trim() : '';
+      if (bearerSecret && await bearerMatches(request.headers.get('authorization'), bearerSecret)) {
+        const mappedUser = (typeof env.MCP_BEARER_USER_ID === 'string' ? env.MCP_BEARER_USER_ID.trim() : '') || allowedUsers[0] || '';
+        if (mappedUser) {
+          userId = mappedUser;
+          signedIn = true;
+        }
+      }
+    }
     const context = {origin,userId};
     const denied = allowedUsers.length ? '仅允许已配置的校园通所有者访问。' :
       '校园通尚未配置所有者白名单，请在 Sites 安全设置中配置 ALLOWED_USER_IDS。';
@@ -161,6 +189,15 @@ export function createWorker(fetcher = fetch) {
     const {id = null, method, params} = rpc;
     const result = value => json({jsonrpc:'2.0',id,result:value});
     if (method === 'server/discover') return result({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+    if (method === 'initialize') {
+      const requested = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '';
+      const protocolVersion = supportedProtocolVersions.includes(requested) ? requested : '2025-03-26';
+      return result({protocolVersion,capabilities:{tools:{}},serverInfo:{name:'xiaoyuantong',version:'1.0.0'}});
+    }
+    if (method === 'notifications/initialized' || (method.startsWith('notifications/') && rpc.id === undefined)) {
+      return new Response(null,{status:202,headers});
+    }
+    if (method === 'ping') return result({});
     if (method === 'tools/list') return result({tools:[...operations.values()].map(op => op.schema)});
     if (method !== 'tools/call') return rpcError(id,-32601,'Method not found');
     if (!signedIn) return rpcError(id,-32001,'Sign-in required');

@@ -88,10 +88,12 @@ export class Campus {
   #fid;
   #courses;
   #navigation;
-  constructor(fetcher = fetch, budget = {remaining:45}, navigation) {
+  #allowUnsubmittedDowork;
+  constructor(fetcher = fetch, budget = {remaining:45}, navigation, options = {}) {
     this.fetcher = fetcher;
     this.#budget = budget;
     this.#navigation = navigation;
+    this.#allowUnsubmittedDowork = Boolean(options?.allowUnsubmittedDowork);
   }
   #pruneCookies(now = Date.now()) {
     for (const [key,cookie] of this.#cookies) {
@@ -115,7 +117,7 @@ export class Campus {
     this.#fid = fid?.[1] ?? fid?.[2];
   }
   deadlineClient() {
-    const reader = new Campus(this.fetcher,this.#budget);
+    const reader = new Campus(this.fetcher,this.#budget,undefined,{allowUnsubmittedDowork:this.#allowUnsubmittedDowork});
     reader.restore(this.snapshot());
     reader.#deadlineBudget = {remaining:3};
     return reader;
@@ -291,6 +293,9 @@ export class Campus {
       courses.set(id, {id, courseid, clazzid, cpi, name: decode(part.match(/course-name[^>]*title="([^"]+)"/)?.[1] ?? ''),
         teacher: decode(part.match(/<p class="line2 color3"[^>]*title="([^"]+)"/)?.[1] ?? '')});
     }
+    if (!courses.size && !/course-list|courseList|zmodel|暂无课程|还没有课程|未加入任何课程|no-data|empty/i.test(page)) {
+      fail('学习通课程列表页面结构异常，无法确认是否为空。','parse_failed');
+    }
     this.#courses = Object.freeze([...courses.values()].map(Object.freeze));
     if (this.#navigation && this.#courses.length) {
       this.#navigation.courses={items:this.#courses,expires:Date.now()+navigationTtl};
@@ -387,6 +392,9 @@ export class Campus {
       try { url = new URL(link,pageUrl).href; } catch { continue; }
       items.push({index:items.length+1,title,status:homeworkText(statusNode,decode).trim(),url});
     }
+    if (!items.length && !/bottomList|workList|ulDiv|dataBody|暂无作业|没有作业|还没有作业|暂无数据|empty|no-data/i.test(page)) {
+      fail('学习通作业列表页面结构异常，无法确认是否为空。','parse_failed');
+    }
     return items;
   }
   async homeworkReview(course, item) {
@@ -418,7 +426,7 @@ export class Campus {
     if (!teacherOnly && !/^(?:已完成|已批阅|已批改|待批阅|已提交)$/.test(item.status)) {
       fail('此条目没有可查询的本人作业附件入口。');
     }
-    const {html,pageUrl,submissionPage,submittedRecord} = await this.homeworkPageForRead(item,true);
+    const {html,pageUrl,submissionPage,submittedRecord} = await this.homeworkPageForRead(item,teacherOnly ? this.#allowUnsubmittedDowork : true);
     const onAssignedPage = assignedWorkPath.test(new URL(pageUrl).pathname);
     const submittedEditors = submittedRecord ? pendingHomeworkContent(html,decode,submittedRecord).submissions : [];
     const files = findHomeworkAttachments(html,pageUrl,false,teacherOnly || onAssignedPage,onAssignedPage || teacherOnly,submittedEditors)
@@ -513,6 +521,11 @@ export class Campus {
     const unavailable = () => ({metadata:this.homeworkMetadata(item,''),questions:[],
       question_scope:'teacher_visible',question_access:'not_exposed',
       question_access_note:'未找到可确认且与本课程对应的教师题干；未开始作答或提交。请从官方页面查看或提供题目截图。'});
+    if (!this.#allowUnsubmittedDowork) {
+      return {metadata:this.homeworkMetadata(item,''),questions:[],
+        question_scope:'teacher_visible',question_access:'not_exposed',
+        question_access_note:'未开启未交作业题面读取（默认保护以防触发学习通作答记录）。请从官方页面查看或提供题目截图。'};
+    }
     const url = new URL(item.url);
     const identity = assignedWorkIdentity(url);
     if (!identity || identity.split(':')[0]!==course.courseid || identity.split(':')[1]!==course.clazzid) return unavailable();
@@ -544,7 +557,8 @@ export class Campus {
       const peerReview = await this.homeworkReview(course,item);
       return {...this.homeworkMetadata(item,''),peer_review:peerReview};
     }
-    const page = await this.homeworkPageForRead(item,/^(?:未交|未提交|待提交|待批阅|已提交)$/.test(item.status));
+    const isUnsubmitted = /^(?:未交|未提交|待提交)$/.test(item.status);
+    const page = await this.homeworkPageForRead(item,isUnsubmitted ? this.#allowUnsubmittedDowork : pendingSubmission(item.status));
     const metadata = this.homeworkMetadata(item,page.html);
     if (!includeAvailability || !/^(?:已完成|已批阅|已批改|待批阅|已提交)$/.test(item.status)) return metadata;
     const questions = readHomeworkQuestions(page,item.status,metadata);
@@ -575,10 +589,14 @@ export class Campus {
   }
   async exams() {
     const page = await this.request('exams');
-    return [...page.matchAll(/<tr[^>]*class="dataTr"[^>]*>([\s\S]*?)<\/tr>/g)]
+    const items = [...page.matchAll(/<tr[^>]*class="dataTr"[^>]*>([\s\S]*?)<\/tr>/g)]
       .map(r => [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(t => plain(t[1])))
       .filter(row => row.length >= 9).map(([, name,time,duration,status,answer_status,score,format]) =>
         ({name,time,duration,status,answer_status,score,format}));
+    if (!items.length && !/examList|tableList|bottomList|暂无考试|没有考试|暂无数据|empty|no-data/i.test(page)) {
+      fail('学习通考试列表页面结构异常，无法确认是否为空。','parse_failed');
+    }
+    return items;
   }
   async chapters(c, includeNodes) {
     const part = await this.coursePage(c);
