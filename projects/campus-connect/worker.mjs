@@ -147,10 +147,11 @@ export function createCampusService(fetcher = fetch) {
         return parseCompatibleAttachment(id=>client.homeworkAttachment(selected,id),args);
       }
       const {metadata,questions,question_access,question_access_note}=await client.homeworkQuestionList(target,selected);
+      const question_set=await verifyQuestionSet(target.id,item,questions,args.question_set);
       const {files,attachmentTotal,attachmentsTruncated}=await client.homeworkAttachmentList(selected);
       const offset=args.offset??0;
       const items=questions.slice(offset,offset+(args.limit??10)).map(({student_answer,published_answer,grading,...q})=>q);
-      return {homework:metadata,question_access,question_access_note,items,total:questions.length,
+      return {homework:metadata,question_set,offset,question_access,question_access_note,items,total:questions.length,
         next_offset:offset+items.length<questions.length?offset+items.length:null,
         attachment_total:attachmentTotal,attachments_truncated:attachmentsTruncated,
         attachments:files.map(f=>({attachment_id:f.id,name:f.name,format:f.format,download_status:f.download_status}))};
@@ -290,3 +291,13 @@ export function createWorker(fetcher = fetch) {
   }};
 }
 export default createWorker();
+
+export async function verifyQuestionSet(course,item,questions,expected) {
+  const work=[...new URL(item.url).searchParams].find(([k])=>k.toLowerCase()==='workid')?.[1];
+  const data=JSON.stringify([course,work,item.title,questions]);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
+  const key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+  if(expected!==undefined && expected!==key)
+    throw new CampusError('作业、题面或选项顺序已变化，请停止拼接并从首页重新核对。','question_set_changed');
+  return key;
+}

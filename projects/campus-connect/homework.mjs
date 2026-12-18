@@ -47,6 +47,7 @@ export function homeworkTree(html, includeRecordFields = false) {
 }
 const hasClass = (node, name) => (node.attrs.class ?? '').split(/\s+/).includes(name);
 const isHomeworkHidden = node => Object.hasOwn(node.attrs,'hidden') || node.attrs['aria-hidden'] === 'true' ||
+  /(?:^|;)\s*(?:opacity\s*:\s*(?:0(?:\.0+)?|\.0+)%?|content-visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i.test(node.attrs.style ?? '') ||
   ['element-invisible-hidden','hidden','hide','displayNone'].some(name => hasClass(node,name)) ||
   /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(node.attrs.style ?? '');
 export function* homeworkNodes(node, omit) {
@@ -74,12 +75,14 @@ const cleanHomeworkText = value => value.replace(/[^\S\n]+/g,' ').replace(/ *\n 
 // preformatted block. Do not infer a code layout from flat upstream text.
 function homeworkDisplayText(node,decode,omit) {
   const blocks=[];
-  const rendered=homeworkText(node,decode,omit,value=>{
+  // Protect nonbreaking spaces before the shared decoder converts them to ASCII.
+  const richDecode=value=>decode(value.replace(/&(?:nbsp|#0*160|#x0*a0);/gi,'\u00a0'));
+  const rendered=homeworkText(node,richDecode,omit,value=>{
     const block=value.replace(/\r\n?/g,'\n').replaceAll('\u00a0',' ')
       .replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g,'');
     return '\u0000'+(blocks.push(block)-1)+'\u0000';
   });
-  return cleanHomeworkText(rendered).replace(/\u0000(\d+)\u0000/g,(match,index)=>blocks[index]??match);
+  return cleanHomeworkText(rendered.replace(/\u00a0+/g,spaces=>'\u0000'+(blocks.push(' '.repeat(spaces.length))-1)+'\u0000')).replace(/\u0000(\d+)\u0000/g,(match,index)=>blocks[index]??match);
 }
 const homeworkImageOrigins = new Set(['https://p.ananas.chaoxing.com','https://img1.chaoxing.com','https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com']);
 function homeworkMedia(node, entityDecoder, omit) {
@@ -363,7 +366,9 @@ export function teacherHomeworkQuestions(html, decode) {
       }
     }
     const optionAccess = options.length ? 'visible' : type && /选择|单选|多选/.test(type) ? 'not_exposed' : 'unknown';
-    items.push({number:index+1,type,stem,points,options,option_access:optionAccess,...media});
+    const printed=text(title).match(/^(?:第\s*([1-9]\d{0,4})\s*题|([1-9]\d{0,4})\s*[.．、](?!\d))/);
+    const number=printed?Number(printed[1]??printed[2]):index+1;
+    items.push({number,number_source:printed?'heading':'position',type,stem,points,options,option_access:optionAccess,...media});
   }
   return items;
 }

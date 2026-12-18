@@ -1,3 +1,4 @@
+import {decode as realDecode} from './shared.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {homeworkQuestions, homeworkPage, hasHomeworkPeerPage, teacherHomeworkQuestions,pendingHomeworkQuestions, pendingHomeworkContent} from './homework.mjs';
@@ -169,4 +170,12 @@ test('explicit white-space and numbered code options retain indentation',()=>{
   const [q]=teacherHomeworkQuestions(source,decode);
   assert.equal(q.stem,'if True:\n  print(1)\nprint(2)');
   assert.deepEqual(q.options.map(x=>x.text),['x = 0\n  x += 1','ordinary text']);
+});
+
+test('teacher numbers, rich text indentation and quoted spaces survive extraction',()=>{
+ const html='<div class="mark_table"><div class="questionLi"><h3 class="mark_name">7. (编程题) 输出</h3>'+
+  '<div class="qtContent">for x in a:<br>&nbsp;&nbsp;&#160;&#xa0;print("a&nbsp;&nbsp;b")<span style="opacity:0">noise</span></div></div></div>';
+ const [q]=teacherHomeworkQuestions(html,realDecode);
+ assert.equal(q.stem,'for x in a:\n    print("a  b")');
+ assert.equal(q.number,7);
 });

@@ -135,3 +135,21 @@ test('only private Bearer can explicitly open one homework after acknowledging t
  assert.ok((await call(open(args))).result);
  assert.equal(count,1);
 });
+
+test('reject changed question order, changed options and missing page keys before dispatch',async()=>{
+ const {verifyQuestionSet}=await import('./worker.mjs');
+ const item={title:'t3',url:'https://example.org/?workId=8'};
+ const q=[{stem:'a',options:['A','B']},{stem:'b'}];
+ const key=await verifyQuestionSet('course',item,q);
+ assert.equal(await verifyQuestionSet('course',item,q,key),key);
+ for(const changed of [[q[1],q[0]],[{stem:'a',options:['B','A']},q[1]]])
+   await assert.rejects(verifyQuestionSet('course',item,changed,key),{code:'question_set_changed'});
+ let count=0;
+ const worker=createStandardWorker({service:{async openHomework(){count++;return {}}}});
+ const args={course:'course',index:1,confirm_title:'t3',accept_timer:true,offset:5};
+ const call=async a=>(await worker.fetch(request(rpc('tools/call',{name:'open_homework_questions',arguments:a})),{...env,CAMPUS_ALLOW_PRIVATE:'true'})).json();
+ assert.equal((await call(args)).error.code,-32602);
+ assert.equal(count,0);
+ assert.ok((await call({...args,question_set:key})).result);
+ assert.equal(count,1);
+});
