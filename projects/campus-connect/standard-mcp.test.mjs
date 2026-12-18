@@ -37,7 +37,7 @@ test('public tools only; private calls and unrecognized arguments are blocked',a
  assert.equal(JSON.parse(y.result.content[0].text).source,'synthetic');
 });
 test('private attachment checks permission, later text parsing intact; direct link carries no credentials',async()=>{
- const {worker}=build(),url=base+'/mcp/attachment?course=c1&index=1&attachment_id=f1';
+ const {worker}=build(),url=base+'/mcp/attachment?course=c1&index=1&attachment_id=aaaaaaaaaaaaaaaaaaaaaaaa';
  assert.equal((await worker.fetch(new Request(url,{headers}),env)).status,404);
  const real={...env,CAMPUS_ALLOW_PRIVATE:'true'};
  assert.equal((await worker.fetch(new Request(url),real)).status,401);
@@ -45,7 +45,7 @@ test('private attachment checks permission, later text parsing intact; direct li
  assert.equal(res.status,200); assert.equal(res.headers.get('cache-control'),'no-store');
  assert.equal(res.headers.get('content-type'),'application/octet-stream');
  assert.equal(await res.text(),'A');
- const parse=await(await worker.fetch(request(rpc('tools/call',{name:'parse_homework_attachment',arguments:{course:'c1',index:1,attachment_id:'f1'}})),real)).json();
+ const parse=await(await worker.fetch(request(rpc('tools/call',{name:'parse_homework_attachment',arguments:{course:'c1',index:1,attachment_id:'aaaaaaaaaaaaaaaaaaaaaaaa'}})),real)).json();
  assert.equal(parse.result.isError,undefined);
 });
 test('oversize input prevented without invoking business',async()=>{
@@ -59,14 +59,14 @@ test('public OAuth grant does not gain access when deployment later enables priv
  const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
  const who={owner:true,private:false};
  assert.equal((await (await worker.fetch(request(rpc('tools/call',{name:'list_courses',arguments:{}}),noBearer),active,who)).json()).error.code,-32602);
- const raw=await worker.fetch(new Request(base+'/mcp/attachment?course=c1&index=1&attachment_id=f1'),active,who);
+ const raw=await worker.fetch(new Request(base+'/mcp/attachment?course=c1&index=1&attachment_id=aaaaaaaaaaaaaaaaaaaaaaaa'),active,who);
  assert.equal(raw.status,404);
  assert.equal(calls.length,0);
 });
 test('duplicate attachment selectors and spoofed deployment host fail closed',async()=>{
  const {worker}=build();
  const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
- assert.equal((await worker.fetch(new Request(base+'/mcp/attachment?course=c1&course=c2&index=1&attachment_id=f1',{headers}),active)).status,400);
+ assert.equal((await worker.fetch(new Request(base+'/mcp/attachment?course=c1&course=c2&index=1&attachment_id=aaaaaaaaaaaaaaaaaaaaaaaa',{headers}),active)).status,400);
  assert.equal((await worker.fetch(new Request('https://other.test/mcp',{headers,method:'POST',body:JSON.stringify(rpc('ping'))}),active)).status,403);
 });
 
@@ -98,7 +98,7 @@ test('all Sites tools dispatch on the Gemini entry with their unchanged required
    const args=Object.fromEntries(inputSchema.required.map(k=>{
      const prop=inputSchema.properties[k];
      return [k,prop.enum?.[0]??(prop.type==='integer'?prop.minimum:prop.type==='boolean'?true:
-       k==='url'?'https://www2.ncwu.edu.cn/jhxq/info/1001/1234.htm':'synthetic')];
+       k==='url'?'https://www2.ncwu.edu.cn/jhxq/info/1001/1234.htm':prop.pattern?'a'.repeat(24):'synthetic')];
    }));
    const res=await (await worker.fetch(request(rpc('tools/call',{name,arguments:args}),noBearer),active,who)).json();
    assert.equal(res.result?.isError,undefined,name);

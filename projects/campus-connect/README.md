@@ -2,6 +2,8 @@
 
 面向站点所有者的只读学习通查询与校园公告工具。MCP 服务入口为 `worker.mjs`，HTTP 路由为 `POST /mcp`。源码、回归测试和匿名验收资料可以公开查看；生产站点保持私有。
 
+参见 [审查修复与部署边界](docs/AUDIT_HARDENING.md)。
+
 ## Candidate: weekly actions and readable course materials
 
 - `get_weekly_briefing`: combines the current Beijing week’s timetable, exams,
@@ -21,7 +23,7 @@
 ## 运行时分层
 
 - `worker.mjs` 处理站点身份、会话、HTTP 与 MCP 协议。
-- `tools.mjs` 管理 25 项只读工具的名称、参数校验和调用映射；网页与 MCP 复用同一份定义。
+- `tools.mjs` 管理 28 项只读工具的名称、参数校验和调用映射；网页与 MCP 复用同一份定义。
 - `homework-service.mjs` 处理作业分页、待交聚合和截止时间预算，只接收已授权客户端，不读凭据。
 - `upstream.mjs` 连接学习通；`homework.mjs` 和 `attachments.mjs` 分别负责作业页面与附件解析。
 

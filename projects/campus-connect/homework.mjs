@@ -146,7 +146,9 @@ export function homeworkQuestions(html, entityDecoder, status, metadata) {
   if (!markTable) return null;
   const text = node => cleanHomeworkText(homeworkText(node,entityDecoder));
   const questions = [];
-  const visibleRows = [...homeworkNodes(markTable)].filter(n => hasClass(n,'questionLi'));
+  const visibleRows = [...homeworkNodes(markTable)].filter(n => hasClass(n,'questionLi')&&!isHomeworkHidden(n));
+  const rowPosition=new Map(visibleRows.map((row,i)=>[row,i+1]));
+  const emitted=new Set();
   const singleQuestionGrade = gradedStatus(status) && visibleRows.length === 1 && metadata?.question_count === 1 ?
     {full_score:metadata.full_score,score:metadata.score == null ? null : Number(metadata.score)} : null;
   for (const group of [...homeworkNodes(markTable)].filter(n => hasClass(n,'mark_item'))) {
@@ -154,7 +156,8 @@ export function homeworkQuestions(html, entityDecoder, status, metadata) {
     const type = groupText.match(/单选题|多选题|不定项选择题|判断题|填空题|简答题|论述题|计算题|编程题|程序题|名词解释|匹配题|阅读理解|复合题|其他题/)?.[0] ?? null;
     for (const row of [...homeworkNodes(group)].filter(n => hasClass(n,'questionLi'))) {
       const stem = classNode(row,'qtContent');
-      if (!stem) continue;
+      if (!stem||!rowPosition.has(row)||emitted.has(row)) continue;
+      emitted.add(row);
       const name = classNode(row,'mark_name');
       const score = classNode(row,'mark_score');
       const optionsNode = classNode(row,'qtDetail');
@@ -175,7 +178,7 @@ export function homeworkQuestions(html, entityDecoder, status, metadata) {
       const released = published ? {text:text(publicAnswer),...homeworkMedia(publicAnswer,entityDecoder)} : null;
       const feedback = [...homeworkNodes(row)].filter(n => hasClass(n,'pcon')).map(text).filter(Boolean);
       questions.push({
-        number:questions.length+1,type,stem:text(stem),
+        number:rowPosition.get(row),type,stem:text(stem),
         points:marks.points,
         options,...homeworkMedia(stem,entityDecoder),
         student_answer:studentAnswer ? {text:text(studentAnswer),...homeworkMedia(studentAnswer,entityDecoder)} : null,
@@ -226,7 +229,7 @@ export function pendingHomeworkContent(html,entityDecoder,record) {
     }
   }
   const rows = [...homeworkNodes(table,omit)].filter(node=>hasClass(node,'questionLi'));
-  for (const row of rows) {
+  for (const [position,row] of rows.entries()) {
     const matched = [...homeworkNodes(row,omitReferences)].filter(node=>answers.has(node));
     const answer = matched.length===1 ? answers.get(matched[0]) : null;
     const heading = row.children.map(renderedHomeworkHeading).find(Boolean) ??
@@ -236,7 +239,7 @@ export function pendingHomeworkContent(html,entityDecoder,record) {
     const media = homeworkMedia(heading,entityDecoder,omit);
     if (!stem && !media.images.length && !media.formulas.length) continue;
     const student_answer = answer ? {text:cleanHomeworkText(homeworkText(answer,entityDecoder)),...homeworkMedia(answer,entityDecoder)} : null;
-    questions.push({number:questions.length+1,type:null,stem,points:null,options:[],...media,student_answer,published_answer:null,
+    questions.push({number:position+1,type:null,stem,points:null,options:[],...media,student_answer,published_answer:null,
       grading:{verdict:null,score:null,feedback:[]}});
   }
   return {questions,submissions};

@@ -5,7 +5,7 @@ const chinaOffset=8*3_600_000;
 const dateKey=t=>new Date(t).toISOString().slice(0,10);
 function dated(value){
   if(typeof value!=='string')return null;
-  const date=/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})(?:日)?(?=$|[ T])/.exec(value.trim());
+  const date=/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})(?:日(?=$|[ T0-9])|(?=$|[ T]))/.exec(value.trim());
   if(!date)return null;
   const key=date[1]+'-'+date[2].padStart(2,'0')+'-'+date[3].padStart(2,'0');
   const t=Date.parse(key+'T00:00:00Z');
@@ -16,17 +16,19 @@ export async function weeklyBriefing(client,args={},now=new Date()){
   const start=dateKey(cn.getTime()-((cn.getUTCDay()+6)%7)*day);
   const end=dateKey(Date.parse(start+'T00:00:00Z')+6*day);
   const sources={},all=[];
-  let throttle=false;
+  let throttle=false,sessionInvalidated=false;
   async function read(name,run,project){
     if(throttle){sources[name]={status:'not_checked'};return;}
     try{
       const data=await run();
+      if(data?.upstream_rate_limited===true) throttle=true;
       const {rows,...source}=project(data);
       all.push(...rows);
       sources[name]={status:'checked',...source};
     }catch(e){
       if(e instanceof CampusError&&e.code==='session_expired')throw e;
-      throttle=e instanceof CampusError&&e.code==='upstream_rate_limited';
+      throttle=e instanceof CampusError&&['upstream_rate_limited','upstream_captcha'].includes(e.code);
+      if(e instanceof CampusError&&e.sessionExpired===true)sessionInvalidated=true;
       sources[name]={status:throttle?'rate_limited':'failed',error:message(e)};
     }
   }
@@ -48,6 +50,6 @@ export async function weeklyBriefing(client,args={},now=new Date()){
   const overdue=all.filter(x=>x.kind==='homework'&&x.date&&x.date<start).sort((a,b)=>a.date.localeCompare(b.date));
   const undated=all.filter(x=>!x.date);
   const coverage=Object.values(sources).every(x=>x.status==='checked')?'complete':'partial';
-  return {week:{start,end,timezone:'Asia/Shanghai'},coverage,
+  return {week:{start,end,timezone:'Asia/Shanghai'},coverage,...(throttle?{upstream_rate_limited:true}:{}),...(sessionInvalidated?{session_invalidated:true}:{}),
     date_coverage:coverage==='partial'||undated.length?'partial':'complete',sources,items,overdue,undated};
 }

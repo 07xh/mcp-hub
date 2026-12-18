@@ -1,8 +1,8 @@
 import {approvedMaterialTarget} from './course-material-service.mjs';
 import {attachmentDownloadTarget, attachmentTarget, findHomeworkAttachments, isAttachmentPreview, readAttachmentBytes, teacherAttachmentEvidence} from './attachments.mjs';
-import {CampusError, decode, parseJson, safeDecodeURIComponent} from './shared.mjs';
+import {CampusError, decode, parseJson, safeDecodeURIComponent, readBoundedText} from './shared.mjs';
 import {homeworkText, homeworkNodes, homeworkQuestions, homeworkTree, hasHomeworkPeerPage, pendingHomeworkContent, teacherHomeworkQuestions} from './homework.mjs';
-// Adapted from xuexitong-cli (Wu Jiale, MIT). See LICENSE and vendor/client.py.
+// Adapted from xuexitong-cli (Wu Jiale, MIT). See LICENSE and vendor/client.reference.txt.
 const domain = 'chaoxing.com';
 const endpoint = {
   loginPage: ['passport2', '/login'], login: ['passport2', '/fanyalogin'], base: ['i', '/base'],
@@ -25,6 +25,12 @@ const moocReadPaths = {
 };
 const assignedWorkPath = /^\/(?:mooc-ans\/mooc2\/)?work\/dowork\/?$/;
 const assignedWorkHost = 'https://mooc1.chaoxing.com';
+const unsubmittedStatus = status => /^(?:未交|未提交|待提交|逾期未交|逾期未提交)$/.test(status);
+const unverifiedWorkRoute = () => fail('学习通只提供未核实副作用的作答入口，未访问该页。','readonly_route_unverified');
+const nonemptyOrUnknown = (items,label) => {
+  if (!items.length) fail(label+'未返回可确认的列表或明确空状态。','upstream_unrecognized');
+  return items;
+};
 const pendingSubmission = status => /^(?:待批阅|已提交)$/.test(status);
 function assignedWorkIdentity(url) {
   const ids = new Map();
@@ -106,13 +112,13 @@ export class Campus {
     this.#fid = snapshot.fid;
     this.#cookies = new Map(snapshot.cookies.map(([key,cookie])=>[key,{...cookie}]));
     this.#pruneCookies();
-    return this.#cookies.size > 0;
+    return /^\d{1,20}$/.test(this.#fid??'') && this.#cookies.size > 0;
   }
   async verifySession() {
     const base = await this.request('base');
-    if (!/var uid\s*=|"fid"\s*:|var fid\s*=/.test(base)) fail('未能验证学习通会话。','session_expired');
-    const fid = base.match(/"fid"\s*:\s*"?(\d+)|var fid = '(\d+)'/);
-    this.#fid = fid?.[1] ?? fid?.[2];
+    const fid=base.match(/"fid"\s*:\s*(?:"(\d{1,20})"|(\d{1,20})(?=\s*[,}]))|\bvar\s+fid\s*=\s*(['"])(\d{1,20})\3/);
+    this.#fid=fid?.[1]??fid?.[2]??fid?.[4];
+    if(!this.#fid)fail('未能验证学习通会话的学校标识。','session_expired');
   }
   deadlineClient() {
     const reader = new Campus(this.fetcher,this.#budget);
@@ -121,8 +127,8 @@ export class Campus {
     return reader;
   }
   async request(name, params = {}, detailUrl, nextUrl, redirects = 0, attachmentReferrer) {
-    if (this.#deadlineBudget && this.#deadlineBudget.remaining-- <= 0) fail('截止时间页面跳转较多，请单独查询作业详情。');
-    if (this.#budget.remaining-- <= 0) fail('已达到单次查询上限，请缩小范围。');
+    if (this.#deadlineBudget && this.#deadlineBudget.remaining-- <= 0) fail('截止时间查询已到页面跳转上限。','budget_exceeded');
+    if (this.#budget.remaining-- <= 0) fail('已达到单次查询上限，请缩小范围。','budget_exceeded');
     const isAssigned = name === 'assignedDetail';
     const returnsPage = isAssigned || name === 'attachmentDetail' || name === 'homework';
     const route = isAssigned || name === 'attachmentDetail' ? 'detail' : name;
@@ -177,7 +183,7 @@ export class Campus {
       res = await fetchUpstream(url.href, {method: post ? 'POST' : 'GET', headers, body: post ? form.toString() : undefined,
         redirect: 'manual', signal});
     } catch {
-      fail('站点无法连接学习通上游，或上游响应超时。');
+      fail('站点无法连接学习通上游，或上游响应超时。','upstream_unavailable');
     }
     let cookieHeaders = res.headers.getSetCookie?.() ?? [];
     if (!cookieHeaders.length && typeof res.headers.getAll === 'function') {
@@ -203,7 +209,7 @@ export class Campus {
       let next;
       if (location && [301,302,303,307,308].includes(res.status)) {
         try { next = new URL(location,url); } catch { fail('学习通'+stage+'返回无效的跳转地址。'); }
-        if (/antispider|verify/i.test(next.pathname)) fail('学习通' + stage + '要求人工验证。');
+        if (/antispider|verify/i.test(next.pathname)) fail('学习通' + stage + '要求人工验证。','upstream_captcha');
         if (next.origin === 'https://passport2.chaoxing.com' && !['login','loginPage'].includes(name)) {
           fail('学习通' + stage + '要求重新登录。','session_expired');
         }
@@ -212,6 +218,7 @@ export class Campus {
         if (next.protocol === 'http:' && !next.port && (moocReadPaths[route]?.test(next.pathname) ||
             isAssigned && assignedWorkPath.test(next.pathname)) &&
             moocOrigins.has('https://' + next.hostname)) next.protocol = 'https:';
+        if (name==='attachmentDetail' && assignedWorkPath.test(next.pathname)) unverifiedWorkRoute();
         const destination = isFileRequest ? attachmentDownloadTarget(next.href) : next;
         const allowed = isAttachmentStatus ? false : isFileRequest ? destination :
           isAssigned && assignedWorkPath.test(next.pathname) ? allowedAssignedWork(new URL(detailUrl),next) :
@@ -237,14 +244,17 @@ export class Campus {
       }
       if (res.status === 429) fail('上游请求过于频繁，请稍后重试。','upstream_rate_limited');
       fail('学习通' + stage + '返回 HTTP ' + res.status + '。',
-        name==='homework' && [400,403].includes(res.status) ? 'work_route_rejected' : undefined);
+        name==='homework' && [400,403].includes(res.status) ? 'work_route_rejected' : 'upstream_http_error');
     }
     if (name === 'attachment' || isMaterial || name === 'attachmentPreview' &&
         /attachment|application\/(?:octet-stream|pdf|vnd\.)/i.test(
           (res.headers.get('content-type') ?? '')+' '+(res.headers.get('content-disposition') ?? ''))) return res;
-    const body = await res.text();
-    if (/没有此页面访问权限|antispiderShowVerify\.ac|processVerifyPng\.ac/.test(body)) fail('上游拒绝读取或要求人工验证。');
-    if (name !== 'login' && name !== 'loginPage' && /<title[^>]*>[^<]*用户登录|<form[^>]+passport2\.chaoxing\.com\/login/.test(body)) fail('上游要求重新登录。','session_expired');
+    let body;
+    try{body=await readBoundedText(res,(['schedule','notices','login','attachmentStatus'].includes(name)?2:4)*1024*1024);}
+    catch(error){if(error instanceof CampusError)throw error;fail('读取学习通响应失败或超时。','upstream_unavailable');}
+    if (/<(?:form|script|img|iframe)\b[^>]*(?:antispiderShowVerify|processVerifyPng)\.ac|^\s*请(?:完成|通过)人机验证[。！]?\s*$/i.test(body)) fail('上游要求人工验证。','upstream_captcha');
+    if (/^\s*没有此页面访问权限[。！]?\s*$|<title[^>]*>[^<]*没有此页面访问权限/.test(body))fail('上游拒绝读取该页面。','upstream_forbidden');
+    if (!['login','loginPage'].includes(name) && /<title[^>]*>[^<]*用户登录|<form[^>]+passport2\.chaoxing\.com\/login|^\s*请(?:(?:先|重新)登录|登录后查看)[。！]?\s*$/.test(body)) fail('上游要求重新登录。','session_expired');
     return returnsPage ? {html:body,pageUrl:url.href} : body;
   }
   async login(env) {
@@ -255,21 +265,21 @@ export class Campus {
       t: 'true', forbidotherlogin: '0', validate: '', doubleFactorLogin: '0', independentId: '0', independentNameId: '0'});
     let reply;
     try { reply = JSON.parse(body); }
-    catch { fail('学习通登录接口未返回预期格式，可能需要在学习通完成验证。'); }
+    catch { fail('学习通登录接口未返回预期格式，可能需要在学习通完成验证。','upstream_unrecognized'); }
     if (reply?.status !== true) {
       const reason = typeof reply?.msg2 === 'string' ? reply.msg2 : '';
       if (/验证码|二次验证|安全验证|人机验证|短信验证|设备验证|身份验证/.test(reason)) {
-        fail('学习通要求人工验证，请在学习通官方页面处理。');
+        fail('学习通要求人工验证，请在学习通官方页面处理。','upstream_captcha');
       }
       if (/密码.{0,8}(错误|不正确|不匹配)|账号.{0,8}(不存在|错误)|用户不存在/.test(reason)) {
-        fail('学习通报告账号或密码错误。');
+        fail('学习通报告账号或密码错误。','upstream_login_failed');
       }
       if (/频繁|稍后再试|锁定/.test(reason)) {
-        fail('学习通暂时限制登录，请稍后再试。');
+        fail('学习通暂时限制登录，请稍后再试。','upstream_rate_limited');
       }
-      fail('学习通拒绝登录，未提供可识别的原因。');
+      fail('学习通拒绝登录，未提供可识别的原因。','upstream_login_failed');
     }
-    if (reply.containTwoFactorLogin === true) fail('学习通要求在官方页面完成二次验证。');
+    if (reply.containTwoFactorLogin === true) fail('学习通要求在官方页面完成二次验证。','upstream_captcha');
     if (!this.#cookies.size) fail('学习通确认登录成功，但站点没有收到有效的会话 Cookie。');
     await this.verifySession();
   }
@@ -291,7 +301,7 @@ export class Campus {
       courses.set(id, {id, courseid, clazzid, cpi, name: decode(part.match(/course-name[^>]*title="([^"]+)"/)?.[1] ?? ''),
         teacher: decode(part.match(/<p class="line2 color3"[^>]*title="([^"]+)"/)?.[1] ?? '')});
     }
-    this.#courses = Object.freeze([...courses.values()].map(Object.freeze));
+    this.#courses = Object.freeze(nonemptyOrUnknown([...courses.values()].filter(c=>c.name),'课程页').map(Object.freeze));
     if (this.#navigation && this.#courses.length) {
       this.#navigation.courses={items:this.#courses,expires:Date.now()+navigationTtl};
     }
@@ -310,17 +320,25 @@ export class Campus {
     const reply = parseJson(await this.request('schedule', week ? {week} : {}),'课表接口');
     if (reply?.result !== 1 || !Array.isArray(reply.data?.lessonArray)) fail('课表接口未返回可识别的结果。');
     const cur = reply.data.curriculum ?? {};
-    const selectedWeek = week ?? cur.realCurrentWeek ?? cur.currentWeek;
+    const inputWeek=Number(week ?? cur.realCurrentWeek ?? cur.currentWeek);
+    const selectedWeek=Number.isSafeInteger(inputWeek)&&inputWeek>=1&&inputWeek<=30?inputWeek:null;
+    const start=Number(cur.firstWeekDate);
+    const validStart=Number.isSafeInteger(start)&&start>=Date.UTC(2000,0,1)&&start<Date.UTC(2100,0,1);
     return {week: selectedWeek, timezone: 'Asia/Shanghai', lessons: reply.data.lessonArray.map(l => {
-      const timestamp = Number(cur.firstWeekDate) + ((selectedWeek - 1) * 7 + Number(l.dayOfWeek) - 1) * 86400000;
-      const date = cur.firstWeekDate && Number.isFinite(timestamp) ? new Date(timestamp + 28800000).toISOString().slice(0, 10) : null;
+      const day=Number(l?.dayOfWeek);
+      l=l&&typeof l==='object'?l:{};
+      const date=selectedWeek!==null&&validStart&&Number.isSafeInteger(day)&&day>=1&&day<=7
+        ? new Date(start+((selectedWeek-1)*7+day-1)*86400000+28800000).toISOString().slice(0,10):null;
       return {name:l.name, teacher:l.teacherName, location:l.location, weekday:l.dayOfWeek, first_section:l.beginNumber, sections:l.length, date};
     })};
   }
   async materialsPage(c, id = 0, enc = '') {
     const params = {...this.ids(c), ut:'s'};
     if (id) Object.assign(params, {dataId:id, enc});
-    return this.request('materials', params);
+    const page=await this.request('materials',params);
+    if(!/<dt\b[^>]*\bonclick\s*=\s*(['"])toOpen\(/i.test(page))
+      fail('课程资料页未返回可确认的列表或明确空状态。','upstream_unrecognized');
+    return page;
   }
   async materials(c,id=0,enc='') {
     const page=await this.materialsPage(c,id,enc);
@@ -331,6 +349,7 @@ export class Campus {
     const queue = [{id:0, enc:'', prefix:'', level:1}];
     const visited = new Set();
     const items = [];
+    let depthLimited=false;
     while (queue.length && items.length < 50 && visited.size < 30) {
       const node = queue.shift();
       if (visited.has(node.id)) continue;
@@ -338,10 +357,13 @@ export class Campus {
       for (const {name,type,id,enc} of await this.materials(c,node.id,node.enc)) {
         const path = node.prefix + name;
         if (path.toLowerCase().includes(keyword.toLowerCase())) items.push({name,type,path});
-        if (type === 'afolder' && node.level < depth) queue.push({id,enc,prefix:path+'/',level:node.level+1});
+        if (type === 'afolder') {
+          if(node.level < depth)queue.push({id,enc,prefix:path+'/',level:node.level+1});
+          else depthLimited=true;
+        }
       }
     }
-    return {items:items.slice(0,50), truncated: Boolean(queue.length || items.length > 50)};
+    return {items:items.slice(0,50), truncated: Boolean(depthLimited || queue.length || items.length > 50)};
   }
   async #workRoute(c) {
     const part = await this.coursePage(c);
@@ -361,33 +383,32 @@ export class Campus {
       }
       return route;
     };
-    const list=route=>this.request('homework',{courseId:c.courseid,classId:c.clazzid,cpi:c.cpi,
-      ut:'s',...route,t:Date.now(),isdisplaytable:2});
-    let response;
-    try {
-      response=await list(fromCache ? cached.route : await load());
-    } catch(error) {
-      if (!(fromCache && error instanceof CampusError && error.code==='work_route_rejected')) throw error;
-      if (routes.get(c.id)===cached) routes.delete(c.id);
-      response=await list(await load());
+    const parseList=({html:page,pageUrl})=>{
+      const items = [];
+      for (const row of homeworkNodes(homeworkTree(page))) {
+        if (row.tag!=='li' || !/^goTask\s*\(/.test(row.attrs.onclick ?? '') || !row.attrs.data) continue;
+        const fields = [...homeworkNodes(row,node=>node!==row && node.tag==='li')];
+        const field = name => fields.find(node=>node.tag==='p' && (node.attrs.class ?? '').split(/\s+/).includes(name));
+        const title = homeworkText(field('overHidden2'),decode).trim();
+        const statusNode = field('status');
+        if (!title || !statusNode) continue;
+        const raw = decode(row.attrs.data.trim());
+        // Decode only if the entire upstream link was URL-encoded.
+        const link = /^(?:https?%3a%2f%2f|%2f)/i.test(raw) ? decode(safeDecodeURIComponent(raw)) : raw;
+        let url;
+        try { url = new URL(link,pageUrl).href; } catch { continue; }
+        items.push({index:items.length+1,title,status:homeworkText(statusNode,decode).trim(),url});
+      }
+      return nonemptyOrUnknown(items,'作业页');
+    };
+    const list=async route=>parseList(await this.request('homework',{courseId:c.courseid,classId:c.clazzid,cpi:c.cpi,
+      ut:'s',...route,t:Date.now(),isdisplaytable:2}));
+    try{return await list(fromCache?cached.route:await load());}
+    catch(error){
+      if(!(fromCache&&error instanceof CampusError&&['work_route_rejected','upstream_unrecognized'].includes(error.code)))throw error;
+      if(routes.get(c.id)===cached)routes.delete(c.id);
+      return list(await load());
     }
-    const {html:page,pageUrl}=response;
-    const items = [];
-    for (const row of homeworkNodes(homeworkTree(page))) {
-      if (row.tag!=='li' || !/^goTask\s*\(/.test(row.attrs.onclick ?? '') || !row.attrs.data) continue;
-      const fields = [...homeworkNodes(row,node=>node!==row && node.tag==='li')];
-      const field = name => fields.find(node=>node.tag==='p' && (node.attrs.class ?? '').split(/\s+/).includes(name));
-      const title = homeworkText(field('overHidden2'),decode).trim();
-      const statusNode = field('status');
-      if (!title || !statusNode) continue;
-      const raw = decode(row.attrs.data.trim());
-      // Decode only if the entire upstream link was URL-encoded.
-      const link = /^(?:https?%3a%2f%2f|%2f)/i.test(raw) ? decode(safeDecodeURIComponent(raw)) : raw;
-      let url;
-      try { url = new URL(link,pageUrl).href; } catch { continue; }
-      items.push({index:items.length+1,title,status:homeworkText(statusNode,decode).trim(),url});
-    }
-    return items;
   }
   async homeworkReview(course, item) {
     if (!item) fail('作业序号超出范围。');
@@ -414,7 +435,7 @@ export class Campus {
   }
   async homeworkAttachmentList(item, includeEvidence = false) {
     if (!item) fail('作业序号超出范围。');
-    const teacherOnly = /^(?:未交|未提交|待提交)$/.test(item.status);
+    const teacherOnly = unsubmittedStatus(item.status);
     if (!teacherOnly && !/^(?:已完成|已批阅|已批改|待批阅|已提交)$/.test(item.status)) {
       fail('此条目没有可查询的本人作业附件入口。');
     }
@@ -428,21 +449,25 @@ export class Campus {
         .filter(file=>file.source==='student_submission');
       files.push(...submitted.map(file=>({...file,pageUrl:submissionPage.pageUrl})));
     }
+    const attachmentTotal=files.length;
     const evidence = includeEvidence && teacherOnly && !files.length ? teacherAttachmentEvidence(html,pageUrl) : null;
     const submissionScope = pendingSubmission(item.status) && !files.some(file=>file.source==='student_submission') ?
       'submission_attachments_not_exposed' : null;
-    const identified = await Promise.all(files.map(async (file,index)=>{
+    const identified = await Promise.all(files.slice(0,40).map(async (file,index)=>{
       const ids = ['objectId','objectid','fileId','fileid','id'].map(k=>file.url?.searchParams.get(k)??'');
       const fingerprint = [file.url?.origin,file.url?.pathname,file.name,file.source,...ids,index].join('|');
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(fingerprint)));
       const id = [...digest.subarray(0,12)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
       return {...file,id};
     }));
-    return {files:identified,evidence,submissionScope};
+    return {files:identified,evidence,submissionScope,attachmentTotal,attachmentsTruncated:attachmentTotal>40};
   }
   async homeworkPageForRead(item,allowAssignedPage) {
-    if (!allowAssignedPage) return this.request('attachmentDetail',{},item.url);
     const source = new URL(item.url);
+    if (!allowAssignedPage || !pendingSubmission(item.status)) {
+      if(assignedWorkPath.test(source.pathname)) unverifiedWorkRoute();
+      return this.request('attachmentDetail',{},source.href);
+    }
     const page = await this.request('assignedDetail',{},source.href);
     const finalUrl = new URL(page.pageUrl);
     if (assignedWorkPath.test(finalUrl.pathname)) {
@@ -506,17 +531,22 @@ export class Campus {
   }
   async homeworkQuestionList(course,item) {
     if (!item) fail('作业序号超出范围。');
-    if (!/^(?:未交|未提交|待提交)$/.test(item.status)) {
+    if (!unsubmittedStatus(item.status)) {
       const {metadata,questions} = await this.homeworkRead(item);
-      return {metadata,questions,question_scope:'own_submitted',question_access:'available'};
+      const partial=(metadata.question_count!==null&&metadata.question_count!==questions.length)||
+        questions.some((q,i)=>q.number!==i+1);
+      return {metadata,questions,question_scope:'own_submitted',question_access:partial?'partial':'available',
+        ...(partial?{question_access_note:'作业页面只返回部分可识别题目，保留原题号。'}:{})};
     }
     const unavailable = () => ({metadata:this.homeworkMetadata(item,''),questions:[],
       question_scope:'teacher_visible',question_access:'not_exposed',
-      question_access_note:'未找到可确认且与本课程对应的教师题干；未开始作答或提交。请从官方页面查看或提供题目截图。'});
+      question_access_note:'未找到无需进入作答页的教师题面，未访问未经验证的作答入口。请在学习通查看或提供截图。'});
     const url = new URL(item.url);
     const identity = assignedWorkIdentity(url);
     if (!identity || identity.split(':')[0]!==course.courseid || identity.split(':')[1]!==course.clazzid) return unavailable();
-    const page = await this.homeworkPageForRead(item,true);
+    let page;
+    try{page=await this.homeworkPageForRead(item,true);}
+    catch(error){if(error instanceof CampusError&&error.code==='readonly_route_unverified')return unavailable();throw error;}
     const finalUrl = new URL(page.pageUrl);
     if (assignedWorkIdentity(finalUrl)!==identity) return unavailable();
     const metadata = this.homeworkMetadata(item,page.html);
@@ -544,7 +574,13 @@ export class Campus {
       const peerReview = await this.homeworkReview(course,item);
       return {...this.homeworkMetadata(item,''),peer_review:peerReview};
     }
-    const page = await this.homeworkPageForRead(item,/^(?:未交|未提交|待提交|待批阅|已提交)$/.test(item.status));
+    let page;
+    try{page=await this.homeworkPageForRead(item,pendingSubmission(item.status));}
+    catch(error){
+      if(error instanceof CampusError&&error.code==='readonly_route_unverified')
+        return {...this.homeworkMetadata(item,''),deadline_status:'not_checked_readonly',detail_access:'not_exposed'};
+      throw error;
+    }
     const metadata = this.homeworkMetadata(item,page.html);
     if (!includeAvailability || !/^(?:已完成|已批阅|已批改|待批阅|已提交)$/.test(item.status)) return metadata;
     const questions = readHomeworkQuestions(page,item.status,metadata);
@@ -566,19 +602,30 @@ export class Campus {
       .some(name=>['mark_table','questionLi','mark_item','qtContent','stuAnswerContent','rightAnswerContent','stem_answer'].includes(name)))
       .replace(/\s+/g,' ').trim();
     const timing = info.match(/作答时间[:：]\s*((?:\d{4}-)?\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})\s*至\s*((?:\d{4}-)?\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})/);
+    const validTime=value=>{
+      if(!value)return null;
+      const m=value.match(/^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/);
+      if(!m)return null;
+      const [,y,month,day,h,min]=m;
+      if(Number(h)>23||Number(min)>59||Number(month)<1||Number(month)>12||Number(day)<1)return null;
+      const year=Number(y??2000);
+      if(year<2000||year>2100||new Date(Date.UTC(year,Number(month),Number(day))).getUTCDate()!==Number(day))return null;
+      return value;
+    };
     const score = /^(?:已完成|已批阅|已批改)$/.test(status) ?
       info.match(/(?:智能分析|得分|总评|成绩|批阅)[:：]?\s*(\d+(?:\.\d+)?)\s*分/)?.[1] : undefined;
     return {index,title,status,question_count:Number(info.match(/题量[:：]\s*(\d+)/)?.[1]) || null,
-      full_score:Number(info.match(/满分[:：]\s*(\d+(?:\.\d+)?)/)?.[1]) || null, start_time:timing?.[1] ?? null,
-      deadline:timing?.[2] ?? null, timezone:'Asia/Shanghai',
+      full_score:Number(info.match(/满分[:：]\s*(\d+(?:\.\d+)?)/)?.[1]) || null, start_time:validTime(timing?.[1]),
+      deadline:validTime(timing?.[2]), timezone:'Asia/Shanghai',
       score:score===undefined ? null : Number(score)};
   }
   async exams() {
     const page = await this.request('exams');
-    return [...page.matchAll(/<tr[^>]*class="dataTr"[^>]*>([\s\S]*?)<\/tr>/g)]
+    const results=[...page.matchAll(/<tr[^>]*class="dataTr"[^>]*>([\s\S]*?)<\/tr>/g)]
       .map(r => [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(t => plain(t[1])))
       .filter(row => row.length >= 9).map(([, name,time,duration,status,answer_status,score,format]) =>
-        ({name,time,duration,status,answer_status,score,format}));
+        ({name,time,duration,status,answer_status,score,format})).filter(x=>x.name);
+    return nonemptyOrUnknown(results,'考试页');
   }
   async chapters(c, includeNodes) {
     const part = await this.coursePage(c);
@@ -587,7 +634,7 @@ export class Campus {
     const page = await this.request('chapters',{...this.ids(c),enc,openc:hidden(part,'openc'),fromMiddle:1,ut:'s',t:Date.now()});
     const totals = page.match(/已完成任务点[:：]\s*<span[^>]*>(\d+)<\/span>\s*\/\s*(\d+)/);
     const progress = totals ? {completed:Number(totals[1]),total:Number(totals[2])} : null;
-    if (!includeNodes) return {course:c.name,progress};
+    if (!includeNodes) {if(!progress)fail('章节页未返回可确认的学习进度。','upstream_unrecognized');return {course:c.name,progress};}
     const nodes = [...page.matchAll(/<div class="catalog_num fl"><span><i><em[^>]*>(\d+)<\/em><\/i><\/span><\/div>\s*<div class="catalog_name newCatalog_name"[^>]*>\s*<a class="clicktitle">\s*<span title="([^"]*)"/g)]
       .map(m => [m.index,{level:0,number:m[1],name:decode(m[2])}]);
     for (const m of page.matchAll(/<div class="chapter_item"[^>]*title="([^"]*)"/g)) {
@@ -599,17 +646,20 @@ export class Campus {
         part.includes('暂未开放') ? '未开放' : '无任务点';
       nodes.push([m.index,{level:1,number,name:decode(m[1]),status}]);
     }
+    nonemptyOrUnknown(nodes,'章节页');
     return {course:c.name,progress,nodes:nodes.sort((a,b) => a[0]-b[0]).map(n => n[1])};
   }
-  async notices(limit, unread, keyword) {
+  async notices(limit, unread, keyword, includeCoverage=false) {
     const items = [];
     let cursor = '';
     const query = keyword.toLowerCase();
+    let complete=false, pagesRead=0;
     for (let i=0;i<5 && items.length<limit;i++) {
       const reply = parseJson(await this.request('notices',{type:0,notice_type:0,lastValue:cursor,sort:0,folderUUID:'',
         kw:'',startTime:'',endTime:'',gKw:'',gName:'',year:'',tag:'',fidsCode:'',filterSenderPuids:'',filterTags:''}),'通知接口');
       if (!reply?.status || !Array.isArray(reply.notices?.list)) fail('通知接口未返回可识别的结果。');
       const page = reply.notices;
+      pagesRead++;
       for (const n of page.list) {
         const title = plain(n.title);
         const body = plain(n.content);
@@ -617,9 +667,11 @@ export class Campus {
         if ((!unread || isUnread) && (title+'\n'+body).toLowerCase().includes(query)) items.push({title,summary:body.slice(0,160),
           unread:isUnread,time:fallback(n.insertTime ?? n.sendTime,null)});
       }
-      if (!page.list.length || page.lastPage || !page.lastGetId || page.lastGetId === cursor) break;
+      if (!page.list.length || page.lastPage){complete=true;break;}
+      if(!page.lastGetId || page.lastGetId===cursor)break;
       cursor = page.lastGetId;
     }
-    return items.slice(0,limit);
+    const bounded=items.slice(0,limit);
+    return includeCoverage ? {items:bounded,pages_checked:pagesRead,coverage:complete&&items.length<=limit?'complete':'partial',truncated:!complete||items.length>limit}:bounded;
   }
 }

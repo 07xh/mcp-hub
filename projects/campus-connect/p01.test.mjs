@@ -9,7 +9,7 @@ test('week dates use Beijing Monday and preserve unknown data',async()=>{
   const client={
     schedule:async()=>({lessons:[{name:'周五课',date:'2026-12-11',first_section:2},{name:'未标日期',date:null},{name:'下周课',date:'2026-12-14'}]}),
     exams:async()=>[{name:'周三考试',time:'2026-12-09 14:00'},{name:'日期不详考试',time:'12-10'}],
-    courses:async()=>[{id:'1-2-3',name:'课'}],homework:async()=>[{index:2,title:'本周作业',status:'未交',url:'private'},{index:3,title:'日期不详作业',status:'未交',url:'private2'}],
+    courses:async()=>[{id:'1-2-3',name:'课'}],homework:async()=>[{index:2,title:'本周作业',status:'未交',url:'private',deadline:'2026年12月10日20:00',deadline_status:'known'},{index:3,title:'日期不详作业',status:'未交',url:'private2'}],
     deadlineClient:()=>({detail:async a=>({deadline:a.index===2?'2026-12-10 20:00':null})}),
   };
   const x=await weeklyBriefing(client,{},new Date('2026-12-11T20:00:00Z'));
@@ -52,7 +52,7 @@ const run=async(allowed=true)=>{
     }
     assert.fail('unexpected fetch '+u.origin+u.pathname);
   });
-  const rpc=async(name,args)=>worker.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:allowed?{'oai-authenticated-user-id':'mock-user'}:{},body:JSON.stringify({id:1,jsonrpc:'2.0',method:'tools/call',params:{name,arguments:args}})}),cfg).then(r=>r.json());
+  const rpc=async(name,args)=>worker.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:{'content-type':'application/json',...(allowed?{'oai-authenticated-user-id':'mock-user'}:{})},body:JSON.stringify({id:1,jsonrpc:'2.0',method:'tools/call',params:{name,arguments:args}})}),cfg).then(r=>r.json());
   return {rpc,hits:()=>hits};
 };
 test('only an explicit visible supported link can be discovered and fetched by exact scoped handle',async()=>{

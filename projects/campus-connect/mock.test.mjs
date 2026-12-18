@@ -60,14 +60,14 @@ const worker = createWorker(async function (target,init) {
   }
   assert.equal(init.headers.get('cookie'),`s=${session}`);
   if (url.pathname==='/ananas/status/fixture-embedded') {
-    assert.match(init.headers.get('referer'),/\/work\/dowork\?/);
+    assert.match(init.headers.get('referer'),/\/work\/(?:dowork|view)\?/);
     return Response.json({status:'success',download:'http://d0.cldisk.com/download/fixture-embedded?sig=MOCK-SIGNATURE'});
   }
   if (url.pathname === '/visit/stucoursemiddle') return new Response(null,{
     status:302,headers:{location:'https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/stu'+url.search}
   });
   if (url.pathname === '/mooc2-ans/mycourse/stu') return new Response(pages.get('/visit/stucoursemiddle'));
-  if (url.pathname === '/mooc-ans/mooc2/work/task' && ['42','43'].includes(url.searchParams.get('workId'))) {
+  if (url.pathname === '/mooc-ans/mooc2/work/task' && url.searchParams.get('workId')==='43') {
     return new Response(null,{status:302,headers:{location:assignedRedirect}});
   }
   if (url.pathname === '/mooc-ans/mooc2/work/task') {
@@ -85,7 +85,7 @@ const worker = createWorker(async function (target,init) {
       <div class="rightAnswerContent"><a href="https://d0.cldisk.com/answer.txt">参考答案.txt</a></div>
     </div></div></div>`);
   }
-  if (url.pathname === '/mooc-ans/mooc2/work/dowork') {
+  if (url.pathname === '/mooc-ans/mooc2/work/dowork' || url.pathname === '/mooc-ans/mooc2/work/view' && url.searchParams.get('workId')==='42') {
     return new Response(`<input id="allowDownloadAttachment" value="1"><script src="/mooc-ans/space/work/js/preview-attach.js"></script>
     <form id="submitForm" method="post" action="/mooc-ans/mooc2/work/save"><div class="mark_table ans-cc"><div class="questionLi"><h3 class="mark_name">
       <a href="https://d0.cldisk.com/teacher.txt?sig=MOCK-SIGNATURE">教师材料.txt</a>
@@ -99,9 +99,9 @@ const worker = createWorker(async function (target,init) {
   assert.ok(pages.has(url.pathname));
   return new Response(pages.get(url.pathname));
 });
-const identity = {'oai-authenticated-user-id':'mock-user'};
+const identity = {'oai-authenticated-user-id':'mock-user','content-type':'application/json'};
 const rpc = (method,params,authorized=true,values=env) => worker.fetch(new Request('https://campus.test/mcp',
-  {method:'POST',headers:authorized?identity:{},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),values).then(r=>r.json());
+  {method:'POST',headers:authorized?identity:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),values).then(r=>r.json());
 test('converts extracted DOCX images to native MCP image content blocks',()=>{
   const content=toMcpContent({
     name:'报告.docx',
@@ -235,7 +235,7 @@ test('unsubmitted homework exposes only teacher question attachments',async () =
   assert.equal(answers.isError,true);
   const mismatched = (await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:5}})).result;
   assert.equal(mismatched.isError,true);
-  assert.match(mismatched.content[0].text,/课程或作业不匹配/);
+  assert.match(mismatched.content[0].text,/未访问该页/);
   const linkPage = (await rpc('tools/call',{name:'list_homework_attachments',arguments:{course,index:6}})).result;
   assert.equal(linkPage.isError,undefined,linkPage.content[0].text);
   const pending = JSON.parse(linkPage.content[0].text);
@@ -262,7 +262,7 @@ test('authorizes owner identities precisely and verifies session reuse and refre
   });
   const call = async (values,user='mock-user',name='list_courses')=>{
     const data = await protectedWorker.fetch(new Request('https://owner.test/mcp',{method:'POST',
-      headers:{'oai-authenticated-user-id':user},
+      headers:{...identity,'oai-authenticated-user-id':user},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{}}})}),values);
     return data.json();
   };
@@ -392,7 +392,7 @@ test('renews an expired snapshot before making a query and isolates identities a
   const values = {...env,ALLOWED_USER_IDS:'mock-user,second-owner'};
   const call = async (user,origin='https://campus.test')=>{
     const res=await upstream.fetch(new Request(origin+'/mcp',{method:'POST',
-      headers:{'oai-authenticated-user-id':user},body:JSON.stringify({
+      headers:{...identity,'oai-authenticated-user-id':user},body:JSON.stringify({
         jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_courses',arguments:{}}
       })}),values);
     assert.equal((await res.json()).result.isError,undefined);
@@ -417,7 +417,8 @@ test('unsubmitted question read exposes only verified teacher stems and options'
   assert.deepEqual(out.items[0].options.map(({label,text})=>[label,text]),[['A','7'],['B','9']]);
   assert.doesNotMatch(result.content[0].text,/草稿|参考答案|未授权入口|fixture-hidden-key|fixture-private-draft|MOCK-SIGNATURE|published_answer|student_answer|grading/);
   const other=(await rpc('tools/call',{name:'list_homework_questions',arguments:{course,index:5}})).result;
-  assert.equal(other.isError,true);
+  assert.equal(other.isError,undefined);
+  assert.equal(JSON.parse(other.content[0].text).question_access,'not_exposed');
   const answers=(await rpc('tools/call',{name:'list_homework_answers',arguments:{course,index:4}})).result;
   assert.equal(answers.isError,true);
 });
@@ -442,7 +443,7 @@ test('reuses short-lived navigation metadata but refreshes assignment status and
   });
   const wrappedEnv={...env,ALLOWED_USER_IDS:'mock-user,second-owner'};
   const call=async (user='mock-user',name='list_homework')=>{
-    const result=await runner.fetch(new Request('https://campus.example/mcp',{method:'POST',headers:{'oai-authenticated-user-id':user},
+    const result=await runner.fetch(new Request('https://campus.example/mcp',{method:'POST',headers:{...identity,'oai-authenticated-user-id':user},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:name==='list_homework'?{course}:{}}})}),wrappedEnv);
     const payload=(await result.json()).result;
     assert.equal(payload.isError,undefined,payload.content[0].text);
@@ -545,7 +546,7 @@ function pendingFixture(){
 test('lists only my pending homework across a bounded course page with truthful date coverage',async()=>{
   const {runner,seen}=pendingFixture();
   const call=async(args,authorized=true)=>{
-    const response=await runner.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:authorized?identity:{},
+    const response=await runner.fetch(new Request('https://campus.test/mcp',{method:'POST',headers:authorized?identity:{'content-type':'application/json'},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_pending_homework',arguments:args}})}),env);
     return response.json();
   };
@@ -555,18 +556,19 @@ test('lists only my pending homework across a bounded course page with truthful 
   assert.equal(result.isError,undefined,result.content[0].text);
   const data=JSON.parse(result.content[0].text);
   assert.equal(data.coverage,'partial');
-  assert.equal(data.deadline_coverage,'checked');
+  assert.equal(data.deadline_coverage,'partial');
   assert.equal(data.next_course_offset,4);
   assert.deepEqual(data.courses.map(c=>c.status),['checked','read_failed','checked','checked']);
   assert.deepEqual(seen,['10','11','12','13']);
   assert.deepEqual(data.items.map(i=>[i.course_id,i.index,i.deadline_status]),[
-    ['10-2-3',1,'known'],['12-2-3',1,'not_exposed'],['13-2-3',1,'not_exposed']
+    ['10-2-3',1,'not_checked_readonly'],['12-2-3',1,'not_checked_readonly'],['13-2-3',1,'not_checked_readonly']
   ]);
   assert.doesNotMatch(result.content[0].text,/enc=|已提交测试|fixture-/);
   const next=(await call({course_offset:4})).result;
   assert.equal(next.isError,undefined,next.content[0].text);
   const page=JSON.parse(next.content[0].text);
-  assert.equal(page.coverage,'complete');
+  assert.equal(page.coverage,'partial');
+  assert.equal(page.page_coverage,'complete');
   assert.equal(page.deadline_coverage,'not_requested');
   assert.equal(page.next_course_offset,null);
   assert.equal(page.items[0].deadline_status,'not_checked');
