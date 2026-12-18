@@ -36,3 +36,22 @@ test('a pending homework read preserves the authorized listing without opening a
  assert.equal(result.question_access,'not_exposed');
  assert.deepEqual(result.questions,[]);
 });
+
+test('explicit opening reuses one teacher page and checks course and work identity',async()=>{
+ const target={courseid:'1',clazzid:'2'};
+ const item={title:'t3循环',status:'未交',index:2,url:'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/task?courseId=1&classId=2&workId=42'};
+ let calls=0;
+ const c=new Campus(async(url,init)=>{
+   assert.equal(init.method??'GET','GET');
+   calls++;
+   if(calls===1)return new Response(null,{status:302,headers:{location:item.url.replace('/task','/dowork')}});
+   return new Response('<div class="mark_table"><div class="questionLi"><div class="qtContent">循环练习</div><textarea>hidden</textarea></div></div>');
+ });
+ await assert.rejects(c.openTeacherPage({...target,clazzid:'3'},item));
+ item.teacherPage=await c.openTeacherPage(target,item);
+ const result=await c.homeworkQuestionList(target,item);
+ assert.equal(result.questions.length,1);
+ assert.doesNotMatch(JSON.stringify(result),/hidden/);
+ await c.homeworkAttachmentList(item);
+ assert.equal(calls,2);
+});

@@ -1,7 +1,7 @@
 import {Campus, configured} from './upstream.mjs';
 import {CampusError, message, readBoundedText} from './shared.mjs';
 import {selectedHomework} from './homework-service.mjs';
-import {attachmentArgs, attachmentKey, operations, valid} from './tools.mjs';
+import {attachmentArgs, attachmentKey, operations, valid, parseCompatibleAttachment} from './tools.mjs';
 import {page} from './page.mjs';
 
 export {makeImageAttachmentId, parseCompatibleAttachment} from './tools.mjs';
@@ -102,7 +102,7 @@ export function createCampusService(fetcher = fetch) {
         }catch(error){
           if(expiredError(error)&&sessions.get(key)===entry)sessions.delete(key);
           rememberFailure(error);
-          if(attempt===0&&error instanceof CampusError&&error.code==='session_expired'){
+          if(!context.noReplay&&attempt===0&&error instanceof CampusError&&error.code==='session_expired'){
             entry=sessions.get(key);
             continue;
           }
@@ -136,7 +136,27 @@ export function createCampusService(fetcher = fetch) {
       return client.homeworkAttachment(item,args.attachment_id);
     });
   }
-  return {invoke,attachment};
+  async function openHomework(args,env,context) {
+    return withCampus(env,{...context,noReplay:true},async client=>{
+      const {target,item}=await selectedHomework(client,args);
+      if (item.title!==args.confirm_title || args.accept_timer!==true)
+        throw new CampusError('请核对作业完整标题和计时风险。','invalid_argument');
+      const selected={...item,teacherPage:await client.openTeacherPage(target,item)};
+      // Reuse a single page for every parser, never reopen it for metadata.
+      if(args.attachment_id){
+        return parseCompatibleAttachment(id=>client.homeworkAttachment(selected,id),args);
+      }
+      const {metadata,questions,question_access,question_access_note}=await client.homeworkQuestionList(target,selected);
+      const {files,attachmentTotal,attachmentsTruncated}=await client.homeworkAttachmentList(selected);
+      const offset=args.offset??0;
+      const items=questions.slice(offset,offset+(args.limit??10)).map(({student_answer,published_answer,grading,...q})=>q);
+      return {homework:metadata,question_access,question_access_note,items,total:questions.length,
+        next_offset:offset+items.length<questions.length?offset+items.length:null,
+        attachment_total:attachmentTotal,attachments_truncated:attachmentsTruncated,
+        attachments:files.map(f=>({attachment_id:f.id,name:f.name,format:f.format,download_status:f.download_status}))};
+    });
+  }
+  return {invoke,attachment,openHomework};
 }
 
 export function createWorker(fetcher = fetch) {

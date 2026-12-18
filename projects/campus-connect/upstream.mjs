@@ -462,7 +462,19 @@ export class Campus {
     }));
     return {files:identified,evidence,submissionScope,attachmentTotal,attachmentsTruncated:attachmentTotal>40};
   }
+  async openTeacherPage(course,item) {
+    const source = new URL(item.url);
+    const id = assignedWorkIdentity(source);
+    if (!unsubmittedStatus(item.status) || !id || !id.startsWith(course.courseid+':'+course.clazzid+':'))
+      fail('未能核对未交作业与课程。');
+    const page = await this.request('assignedDetail',{},source.href);
+    const final = new URL(page.pageUrl);
+    if (assignedWorkIdentity(final)!==id) fail('作业标识已变化。');
+    if (allowedAssignedWork(source,final) || teacherHomeworkQuestions(page.html,decode).length) return page;
+    return this.followTeacherLink(item,source,page);
+  }
   async homeworkPageForRead(item,allowAssignedPage) {
+    if (item.teacherPage && unsubmittedStatus(item.status)) return item.teacherPage;
     const source = new URL(item.url);
     if (!allowAssignedPage || !pendingSubmission(item.status)) {
       if(assignedWorkPath.test(source.pathname)) unverifiedWorkRoute();
@@ -482,6 +494,9 @@ export class Campus {
       const workId = assignedWorkIdentity(finalUrl).split(':')[2];
       return {...page,submittedRecord:{workId,answerId}};
     }
+    return this.followTeacherLink(item,source,page);
+  }
+  async followTeacherLink(item,source,page) {
     const links = new Set();
     for (const node of homeworkNodes(homeworkTree(page.html))) {
       if (node.tag !== 'a' || !node.attrs.href) continue;
@@ -492,6 +507,7 @@ export class Campus {
     if (links.size > 1) fail('页面提供了多个教师题面入口，无法确认当前作业。');
     if (!links.size) return page;
     const assigned = await this.request('assignedDetail',{},[...links][0]);
+    if (assignedWorkIdentity(new URL(assigned.pageUrl))!==assignedWorkIdentity(source)) fail('作业标识已变化。');
     const detailUrl = new URL(page.pageUrl);
     if (pendingSubmission(item.status) && /\/view\/?$/.test(detailUrl.pathname) &&
         assignedWorkIdentity(detailUrl) === assignedWorkIdentity(source)) {

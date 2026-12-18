@@ -117,3 +117,21 @@ test('Gemini handshake routes to the five read-only workflows only for a private
  assert.doesNotMatch(pub.result.instructions,/get_weekly_briefing|parse_homework_attachment/);
  assert.match(pub.result.instructions,/list_ncwu_notices/);
 });
+
+test('only private Bearer can explicitly open one homework after acknowledging timer risk',async()=>{
+ let count=0;
+ const worker=createStandardWorker({service:{async openHomework(){count++;return {items:[]}}}});
+ const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
+ const call=async(body,config=active,principal=null)=>(await worker.fetch(request(body,principal?{authorization:''}:{}),config,principal)).json();
+ const name='open_homework_questions';
+ const args={course:'Python',index:2,confirm_title:'t3循环',accept_timer:true};
+ const open=a=>rpc('tools/call',{name,arguments:a});
+ const tool=(await call(rpc('tools/list'))).result.tools.find(t=>t.name===name);
+ assert.equal(tool.annotations.readOnlyHint,false);
+ for(const a of [{...args,accept_timer:false},{...args,accept_timer:1},{...args,confirm_title:''},{...args,url:'x'}])
+   assert.equal((await call(open(a))).error.code,-32602);
+ assert.ok((await call(open(args),env)).error);
+ assert.ok((await call(open(args),active,{owner:true,private:true})).error);
+ assert.ok((await call(open(args))).result);
+ assert.equal(count,1);
+});
