@@ -210,7 +210,7 @@ let nextCourse = null;
 let deadlineFilter = false;
 let pendingBusy = false;
 const deadlineLabels = {
-  not_checked:'截止时间未查', not_exposed:'学习通未显示截止时间',
+  not_checked:'截止时间未查', not_checked_readonly:'未打开作答页，未核实截止时间', not_exposed:'学习通未显示截止时间',
   read_failed:'截止时间读取失败', rate_limited:'上游限流，截止时间未取得',
 };
 async function loadPending(offset) {
@@ -239,10 +239,10 @@ async function loadPending(offset) {
     });
     pending('list').replaceChildren(...rows);
     const checked = data.courses.filter(x=>x.status==='checked').length;
-    const gaps = data.courses.filter(x=>x.status!=='checked' || x.truncated).map(x=>x.course || '未命名课程');
+    const gaps = data.courses.filter(x=>x.status!=='checked' || x.truncated || x.unknown_status_count>0).map(x=>x.course || '未命名课程');
     pending('status').textContent = '已检查本组 ' + checked + '/' + data.courses.length + ' 门课程。' +
-      (rows.length ? '显示 ' + rows.length + ' 份待交作业。' : '已查课程未发现待交作业。') +
-      (gaps.length ? ' 结果不全：' + gaps.join('、') + '。' : '');
+      (rows.length ? '显示 ' + rows.length + ' 份待交作业。' : data.page_coverage==='partial' ? '这页没有确认到待交作业，不能据此判断为零。' : '已查课程未发现待交作业。') +
+      (gaps.length ? ' 结果不全：' + gaps.join('、') + '。' : '') + (data.next_course_offset!==null ? ' 还有课程未检查。' : '');
     nextCourse = data.next_course_offset;
     pending('next').hidden = nextCourse===null;
   } catch (error) {

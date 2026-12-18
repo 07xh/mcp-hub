@@ -39,7 +39,8 @@ async function safeRead(relativePath) {
 const manifest = JSON.parse((await safeRead(manifestPath)).toString('utf8'));
 const mapping = await safeRead(mappingPath);
 const routing = await safeRead(routingPath);
-if (!manifest.name || !manifest.version || !manifest.description) {
+if(typeof manifest.name!=='string'||!/^[-_a-z0-9]{1,80}$/i.test(manifest.name)||
+    typeof manifest.version!=='string'||!/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(manifest.version)||!manifest.description){
   throw new Error('Claude plugin manifest requires name, version, and description.');
 }
 

@@ -55,16 +55,32 @@ export function* homeworkNodes(node, omit) {
   for (const child of node.children) yield* homeworkNodes(child,omit);
 }
 const homeworkFind = (node, predicate) => [...homeworkNodes(node)].find(predicate);
-export function homeworkText(node, entityDecoder, omit = () => false) {
+export function homeworkText(node, entityDecoder, omit = () => false, preserve = null) {
   if (!node) return '';
   if (typeof node === 'string') return entityDecoder(node);
   if (isHomeworkHidden(node) || omit(node)) return '';
   if (node.tag === 'br') return '\n';
+  if (preserve && (node.tag === 'pre' ||
+      /(?:^|;)\s*white-space\s*:\s*(?:pre|pre-wrap|break-spaces)\s*(?:!important\s*)?(?:;|$)/i.test(node.attrs.style ?? '') ||
+      (node.tag === 'code' && /\n/.test(homeworkText(node,entityDecoder,omit))))) {
+    return '\n'+preserve(homeworkText(node,entityDecoder,omit))+'\n';
+  }
   const lines = ['p','div','li','tr','section'].includes(node.tag);
-  const result = node.children.map(child => homeworkText(child,entityDecoder,omit)).join('');
+  const result = node.children.map(child => homeworkText(child,entityDecoder,omit,preserve)).join('');
   return lines ? '\n'+result+'\n' : result;
 }
 const cleanHomeworkText = value => value.replace(/[^\S\n]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+// Normalize prose, but never collapse leading spaces or tabs in an explicitly
+// preformatted block. Do not infer a code layout from flat upstream text.
+function homeworkDisplayText(node,decode,omit) {
+  const blocks=[];
+  const rendered=homeworkText(node,decode,omit,value=>{
+    const block=value.replace(/\r\n?/g,'\n').replaceAll('\u00a0',' ')
+      .replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g,'');
+    return '\u0000'+(blocks.push(block)-1)+'\u0000';
+  });
+  return cleanHomeworkText(rendered).replace(/\u0000(\d+)\u0000/g,(match,index)=>blocks[index]??match);
+}
 const homeworkImageOrigins = new Set(['https://p.ananas.chaoxing.com','https://img1.chaoxing.com','https://mooc1.chaoxing.com','https://mooc2-ans.chaoxing.com']);
 function homeworkMedia(node, entityDecoder, omit) {
   const images = [];
@@ -130,7 +146,9 @@ export function homeworkQuestions(html, entityDecoder, status, metadata) {
   if (!markTable) return null;
   const text = node => cleanHomeworkText(homeworkText(node,entityDecoder));
   const questions = [];
-  const visibleRows = [...homeworkNodes(markTable)].filter(n => hasClass(n,'questionLi'));
+  const visibleRows = [...homeworkNodes(markTable)].filter(n => hasClass(n,'questionLi')&&!isHomeworkHidden(n));
+  const rowPosition=new Map(visibleRows.map((row,i)=>[row,i+1]));
+  const emitted=new Set();
   const singleQuestionGrade = gradedStatus(status) && visibleRows.length === 1 && metadata?.question_count === 1 ?
     {full_score:metadata.full_score,score:metadata.score == null ? null : Number(metadata.score)} : null;
   for (const group of [...homeworkNodes(markTable)].filter(n => hasClass(n,'mark_item'))) {
@@ -138,7 +156,8 @@ export function homeworkQuestions(html, entityDecoder, status, metadata) {
     const type = groupText.match(/单选题|多选题|不定项选择题|判断题|填空题|简答题|论述题|计算题|编程题|程序题|名词解释|匹配题|阅读理解|复合题|其他题/)?.[0] ?? null;
     for (const row of [...homeworkNodes(group)].filter(n => hasClass(n,'questionLi'))) {
       const stem = classNode(row,'qtContent');
-      if (!stem) continue;
+      if (!stem||!rowPosition.has(row)||emitted.has(row)) continue;
+      emitted.add(row);
       const name = classNode(row,'mark_name');
       const score = classNode(row,'mark_score');
       const optionsNode = classNode(row,'qtDetail');
@@ -159,7 +178,7 @@ export function homeworkQuestions(html, entityDecoder, status, metadata) {
       const released = published ? {text:text(publicAnswer),...homeworkMedia(publicAnswer,entityDecoder)} : null;
       const feedback = [...homeworkNodes(row)].filter(n => hasClass(n,'pcon')).map(text).filter(Boolean);
       questions.push({
-        number:questions.length+1,type,stem:text(stem),
+        number:rowPosition.get(row),type,stem:text(stem),
         points:marks.points,
         options,...homeworkMedia(stem,entityDecoder),
         student_answer:studentAnswer ? {text:text(studentAnswer),...homeworkMedia(studentAnswer,entityDecoder)} : null,
@@ -210,7 +229,7 @@ export function pendingHomeworkContent(html,entityDecoder,record) {
     }
   }
   const rows = [...homeworkNodes(table,omit)].filter(node=>hasClass(node,'questionLi'));
-  for (const row of rows) {
+  for (const [position,row] of rows.entries()) {
     const matched = [...homeworkNodes(row,omitReferences)].filter(node=>answers.has(node));
     const answer = matched.length===1 ? answers.get(matched[0]) : null;
     const heading = row.children.map(renderedHomeworkHeading).find(Boolean) ??
@@ -220,7 +239,7 @@ export function pendingHomeworkContent(html,entityDecoder,record) {
     const media = homeworkMedia(heading,entityDecoder,omit);
     if (!stem && !media.images.length && !media.formulas.length) continue;
     const student_answer = answer ? {text:cleanHomeworkText(homeworkText(answer,entityDecoder)),...homeworkMedia(answer,entityDecoder)} : null;
-    questions.push({number:questions.length+1,type:null,stem,points:null,options:[],...media,student_answer,published_answer:null,
+    questions.push({number:position+1,type:null,stem,points:null,options:[],...media,student_answer,published_answer:null,
       grading:{verdict:null,score:null,feedback:[]}});
   }
   return {questions,submissions};
@@ -269,8 +288,8 @@ export function teacherHomeworkQuestions(html, decode) {
       'rightAnswer','correctAnswer','mark_score'].some(name=>hasClass(node,name)) ||
     (node.tag==='a' && /(?:javascript:|\/(?:start|save|submit)\b)/i.test(decode(node.attrs.href ?? '')));
   const omit = node=>blocked(node) || hasClass(node,'stem_answer');
-  const text = node=>cleanHomeworkText(homeworkText(node,decode,omit));
-  const optionText = node=>cleanHomeworkText(homeworkText(node,decode,blocked));
+  const text = node=>homeworkDisplayText(node,decode,omit);
+  const optionText = node=>homeworkDisplayText(node,decode,blocked);
   const find = (node,name)=>[...homeworkNodes(node,omit)].find(n=>hasClass(n,name));
   const rows = [...homeworkNodes(table,omit)].filter(n=>hasClass(n,'questionLi'));
   const groups = [...homeworkNodes(table,omit)].filter(n=>hasClass(n,'mark_item'));
@@ -311,7 +330,7 @@ export function teacherHomeworkQuestions(html, decode) {
           const visibleLabel = labelNode && optionText(labelNode);
           if (visibleLabel && displayed.startsWith(visibleLabel)) {
             label=visibleLabel[0];
-            body=cleanHomeworkText(homeworkText(option,decode,n=>n===labelNode||blocked(n)));
+            body=homeworkDisplayText(option,decode,n=>n===labelNode||blocked(n));
           }
         }
         const optMedia = homeworkMedia(option,decode,blocked);

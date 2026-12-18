@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { parseAttachment } from '../attachments.mjs';
 
@@ -19,10 +19,22 @@ if (!Number.isSafeInteger(offset) || offset < 0 ||
 
 try {
   const path = resolve(inputPath);
-  const bytes = new Uint8Array(await readFile(path));
-  if (bytes.byteLength > 8 * 1024 * 1024) {
-    throw new Error('测试文件超过生产附件的 8 MiB 上限。');
-  }
+  const file=await open(path,'r');
+  const max=8*1024*1024;
+  let bytes;
+  try {
+    const info=await file.stat();
+    if(!info.isFile()||info.size>max)throw new Error('测试文件不是普通文件或超过 8 MiB 上限。');
+    const buffer=new Uint8Array(max+1);
+    let length=0;
+    while(length<buffer.length){
+      const {bytesRead}=await file.read(buffer,length,buffer.length-length,length);
+      if(bytesRead===0)break;
+      length+=bytesRead;
+    }
+    if(length>max)throw new Error('测试文件超过生产附件的 8 MiB 上限。');
+    bytes=buffer.slice(0,length);
+  }finally{await file.close();}
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') {
     throw new Error('输入文件不是有效的 PDF 文件头。');
   }

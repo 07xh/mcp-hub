@@ -197,7 +197,7 @@ export async function parseXlsx(data, offset, limit) {
   for (const match of workbook.matchAll(/<sheet\b([^>]*)\/?\s*>/g)) {
     const attrs = xmlAttributes(match[1]);
     const target = rels.get(attrs['r:id']);
-    if (attrs.name && target && /^xl\/worksheets\/[^/]+\.xml$/i.test(target)) sheets.push({name: attrs.name, path: target});
+    if (attrs.name && target && /^xl\/worksheets\/[^/]+\.xml$/i.test(target)) sheets.push({name:attrs.name,path:target,hidden:['hidden','veryHidden'].includes(attrs.state)});
   }
   if (!sheets.length) {
     for (const name of zip.names.filter(name => /^xl\/worksheets\/sheet\d+\.xml$/i.test(name)).sort((a,b) =>
@@ -207,39 +207,53 @@ export async function parseXlsx(data, offset, limit) {
   const shared = [];
   if (zip.has('xl/sharedStrings.xml')) {
     const xml = decodeOfficeXml(await zip.read('xl/sharedStrings.xml'));
-    for (const match of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) shared.push(extractTextRuns(match[1], 't'));
+    for (const match of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)){
+      if(shared.length>=100000)throw new Error('XLSX 共享字符串超过解析上限。');
+      shared.push(extractTextRuns(match[1],'t'));
+    }
   }
   const rows = [];
-  for (const sheet of sheets.slice(0, 40)) {
+  const visibleSheets=sheets.filter(sheet=>!sheet.hidden);
+  for (const sheet of visibleSheets.slice(0,40)) {
     const bytes = await zip.read(sheet.path);
     if (!bytes) continue;
     const xml = decodeOfficeXml(bytes);
     for (const rowMatch of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
       const rowAttrs = xmlAttributes(rowMatch[1]);
       const cells = [];
+      let clipped=false,remaining=8000,count=0;
       for (const cellMatch of rowMatch[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        if(++count>200){clipped=true;break;}
         const attrs = xmlAttributes(cellMatch[1]);
         const body = cellMatch[2] ?? '';
         const value = xmlTagText(body, 'v') || (attrs.t === 'inlineStr' ? extractTextRuns(body,'t') : '');
         const formula = xmlTagText(body, 'f');
         let display = value;
-        if (attrs.t === 's' && value !== '') display = shared[Number(value)] ?? value;
+        if (attrs.t === 's' && value !== '') {
+          const idx=Number(value);
+          if(!/^\d+$/.test(value)||!Number.isSafeInteger(idx)||idx<0||idx>=shared.length)throw new Error('XLSX 共享字符串索引无效。');
+          display=shared[idx];
+        }
         else if (attrs.t === 'b') display = value === '1' ? 'TRUE' : value === '0' ? 'FALSE' : value;
         else if (attrs.t === 'e') display = `错误:${value}`;
         if (display !== '' || formula) {
-          const cell = {ref: attrs.r ?? '', value: String(display).slice(0, 3000)};
-          if (formula) cell.formula = `=${formula}`.slice(0, 3000);
-          cells.push(cell);
+          const raw=String(display);
+          const displayValue=raw.slice(0,Math.min(3000,remaining));remaining-=displayValue.length;
+          const formulaValue=formula?('='+formula).slice(0,Math.min(3000,remaining)):null;
+          remaining-=formulaValue?.length??0;
+          if(displayValue.length<raw.length||formula&&(formulaValue?.length??0)<formula.length+1)clipped=true;
+          cells.push({ref:(attrs.r??'').slice(0,32),value:displayValue,...(formulaValue?{formula:formulaValue}:{})});
+          if(remaining<=0){clipped=true;break;}
         }
       }
       if (!cells.length) continue;
       const rowNumber = Number(rowAttrs.r) || Number(cells[0].ref.match(/\d+$/)?.[0]) || rows.length + 1;
       const text = cells.map(cell => `${cell.ref ? `${cell.ref}=` : ''}${cell.value}${cell.formula ? ` (${cell.formula})` : ''}`).join(' | ');
-      rows.push({sheet:sheet.name,row:rowNumber,cells,text:text.slice(0,12000),truncated:text.length>12000});
+      rows.push({sheet:sheet.name,row:rowNumber,cells,text:text.slice(0,12000),truncated:clipped||text.length>12000});
       if (rows.length > 20000) throw new Error('XLSX 工作表行数超过 20000 行解析上限。');
     }
   }
-  return {format:'xlsx',unit:'row',total:rows.length,offset,
+  return {format:'xlsx',unit:'row',total:rows.length,offset,sheet_total:visibleSheets.length,sheets_truncated:visibleSheets.length>40,
     items:rows.slice(offset,offset+limit).map((item,index)=>({number:offset+index+1,...item})),
     next_offset:offset+limit<rows.length?offset+limit:null,status:rows.length?'ok':'no_text'};
 }
@@ -248,10 +262,10 @@ export async function parsePptx(data, offset, limit) {
   const zip = createOfficeZip(data);
   if (!zip.has('[Content_Types].xml')) throw new Error('PPTX 文件结构无效。');
   const slides = zip.names.map(name => ({name,match:name.match(/^ppt\/slides\/slide(\d+)\.xml$/i)}))
-    .filter(item => item.match).sort((a,b)=>Number(a.match[1])-Number(b.match[1])).slice(0,500);
+    .filter(item => item.match).sort((a,b)=>Number(a.match[1])-Number(b.match[1]));
   if (!slides.length) throw new Error('PPTX 中没有可读取的幻灯片。');
   const items = [];
-  for (const slide of slides) {
+  for (const slide of slides.slice(0,500)) {
     const xml = decodeOfficeXml(await zip.read(slide.name));
     const tableRanges = [...xml.matchAll(/<a:tbl\b[^>]*>[\s\S]*?<\/a:tbl>/g)]
       .map(match => [match.index,match.index+match[0].length]);
@@ -270,11 +284,12 @@ export async function parsePptx(data, offset, limit) {
     }
     const body = [...paragraphs];
     if (tables.length) body.push(...tables.map(table => `表格:\n${table}`));
-    const text = body.join('\n').slice(0,12000);
-    items.push({number:Number(slide.match[1]),text,truncated:body.join('\n').length>12000,
+    const joined=body.join('\n');
+    const text=joined.slice(0,12000);
+    items.push({number:Number(slide.match[1]),text,truncated:joined.length>12000,
       ...(tables.length?{table_count:tables.length}:{}),image_count:(xml.match(/<p:pic\b/g)||[]).length});
   }
-  return {format:'pptx',unit:'slide',total:items.length,offset,
+  return {format:'pptx',unit:'slide',total:slides.length,offset,slides_truncated:slides.length>500,
     items:items.slice(offset,offset+limit).map((item,index)=>({...item,number:offset+index+1})),
     next_offset:offset+limit<items.length?offset+limit:null,status:items.some(item=>item.text)?'ok':'no_text'};
 }

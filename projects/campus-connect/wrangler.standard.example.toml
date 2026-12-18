@@ -1,0 +1,17 @@
+name = "campus-connect-gemini-dev"
+main = "dist/standard-worker.mjs"
+compatibility_date = "2026-12-17"
+workers_dev = true
+preview_urls = false
+
+[vars]
+CAMPUS_MCP_ORIGIN = "https://campus-connect-gemini-dev.example.workers.dev"
+CAMPUS_ALLOW_PRIVATE = "false"
+
+# Gemini OAuth only: provision a dedicated namespace and uncomment this block.
+# [[kv_namespaces]]
+# binding = "OAUTH_KV"
+# id = "REPLACE_WITH_DEDICATED_KV_ID"
+#
+# Set CAMPUS_MCP_PAIR_SHA256 via Wrangler secret, and CAMPUS_MCP_PAIR_UNTIL as a
+# deployment-specific Unix timestamp; or set CAMPUS_MCP_TOKEN via secret for CLI.

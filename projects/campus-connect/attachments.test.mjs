@@ -469,7 +469,7 @@ test('legacy clients paginate issued DOCX image handles without new arguments or
     return new Response('unhandled',{status:404});
   });
   const call=async(name,args,user='mock-owner')=>{
-    const res=await worker.fetch(new Request(origin+'/mcp',{method:'POST',headers:{'oai-authenticated-user-id':user},
+    const res=await worker.fetch(new Request(origin+'/mcp',{method:'POST',headers:{'oai-authenticated-user-id':user,'content-type':'application/json'},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{course:'1-2-3',...args}}})}),env);
     return res.json();
   };

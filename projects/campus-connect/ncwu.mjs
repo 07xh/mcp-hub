@@ -1,5 +1,5 @@
 import {homeworkTree, homeworkNodes, homeworkText} from './homework.mjs';
-import {CampusError, decode} from './shared.mjs';
+import {CampusError, decode, readBoundedText} from './shared.mjs';
 
 export const noticeSources = {
   school: ['学校官网','https://www.ncwu.edu.cn/xxtz.htm'],
@@ -101,8 +101,8 @@ async function readNcwuHtml(url,fetcher,allowed) {
         continue;
       }
       if (!response.ok) noticeFail('官网返回 HTTP '+response.status+'。');
-      const html = await response.text();
-      if (html.length>2000000 || !/<(?:html|body)\b/i.test(html)) noticeFail('官网未返回可解析的 HTML 页面。');
+      const html = await readBoundedText(response,2*1024*1024);
+      if (!/<(?:html|body)\b/i.test(html)) noticeFail('官网未返回可解析的 HTML 页面。');
       const entry = {html,timestamp:Date.now(),url:target};
       noticeCache.delete(url);
       noticeCache.set(url,entry);
@@ -150,23 +150,24 @@ export async function ncwuList(source,page,keyword,depth,fetcher) {
   const names = source ? [source] : Object.keys(noticeSources);
   const query = keyword?.normalize('NFKC').toLocaleLowerCase();
   const results = await Promise.all(names.map(async key => {
+    const root = new URL(noticeSources[key][1]);
+    const allowed = url => matchingListPage(url,root);
+    let next = root;
+    const items = [],seenPages=new Set();
+    const maxPage=Math.min(page+depth-1,10);
     try {
-      const root = new URL(noticeSources[key][1]);
-      const allowed = url => matchingListPage(url,root);
-      let next = root;
-      const items = [];
-      const seenPages = new Set();
-      for (let n=1;n<page+depth && next && allowed(next) && !seenPages.has(next.href);n++) {
+      for(let n=1;n<=maxPage&&next&&allowed(next)&&!seenPages.has(next.href);n++){
         seenPages.add(next.href);
-        const entry = await readNcwuHtml(next.href,fetcher,allowed);
-        const parsed = noticeListHtml(entry.html,entry.url,key);
-        if (!parsed.items.length) noticeFail('官网栏目结构已变化，未识别到公告。');
-        if (n>=page) items.push(...parsed.items);
-        next = parsed.next;
+        const entry=await readNcwuHtml(next.href,fetcher,allowed);
+        const parsed=noticeListHtml(entry.html,entry.url,key);
+        if(!parsed.items.length)noticeFail('官网栏目结构已变化，未识别到公告。');
+        if(n>=page)items.push(...parsed.items);
+        next=parsed.next;
       }
-      return {source:key,items,has_more:Boolean(next && allowed(next) && !seenPages.has(next.href))};
-    } catch (error) {
-      return {source:key,items:[],has_more:false,error:error instanceof CampusError ? error.message : '官网读取失败。'};
+      const more=Boolean(next&&allowed(next)&&!seenPages.has(next.href));
+      return {source:key,items,has_more:more&&maxPage<10,capped:more&&maxPage===10,coverage:'complete'};
+    }catch(error){
+      return {source:key,items,has_more:null,capped:false,coverage:'partial',error:error instanceof CampusError?error.message:'官网读取失败。'};
     }
   }));
   const foundUrls = new Set();
@@ -179,7 +180,7 @@ export async function ncwuList(source,page,keyword,depth,fetcher) {
   }
   return {page,requested_pages_per_source:depth,next_page:page+depth<=10 && results.some(r=>r.has_more) ? page+depth : null,
     cache_ttl_seconds:1800,
-    sources:results.map(({source,has_more,error}) => ({source,name:noticeSources[source][0],has_more,error})),items};
+    sources:results.map(({source,has_more,capped,coverage,error}) => ({source,name:noticeSources[source][0],has_more,capped,coverage,error})),items};
 }
 export async function ncwuArticle(input,fetcher) {
   const url = articleUrl(input);
@@ -203,7 +204,7 @@ export async function ncwuArticle(input,fetcher) {
   }
   const content = homeworkText(body,decode).replace(/[^\S\n]+/g,' ').replace(/\n[ \n]+/g,'\n').trim();
   return {url,title:articleTitle(title),date,body:content.slice(0,18000),truncated:content.length>18000,
-    attachments:[...attachments.values()].slice(0,60),fetched_at:new Date(entry.timestamp).toISOString(),cache_ttl_seconds:1800};
+    attachments:[...attachments.values()].slice(0,60),attachment_total:attachments.size,attachments_truncated:attachments.size>60,fetched_at:new Date(entry.timestamp).toISOString(),cache_ttl_seconds:1800};
 }
 export async function ncwuCalendar(fetcher) {
   const calendar = await ncwuArticle(calendarUrl,fetcher);

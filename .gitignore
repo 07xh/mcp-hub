@@ -31,3 +31,7 @@ projects/**/node_modules/
 projects/**/dist/
 projects/**/.env
 projects/**/.env.*
+
+# Local credentials for legacy/reference clients
+projects/campus-connect/**/config.json
+projects/campus-connect/**/session_cookies.json

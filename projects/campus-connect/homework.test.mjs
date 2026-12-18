@@ -84,16 +84,16 @@ test('retains media-only released answers and infers a correct verdict from full
   assert.equal(homeworkQuestions(html,decode,'待批阅')[0].published_answer,null);
 });
 
-test('numbers pending questions consecutively after dropping empty items',()=>{
+test('preserves pending question numbers when an unreadable row is skipped',()=>{
   const html = '<div class="mark_table ans-cc">'+
     '<div class="questionLi"><h3 class="mark_name">第一题</h3></div>'+
     '<div class="questionLi"><h3 class="mark_name"><span hidden>隐藏</span></h3></div>'+
     '<div class="questionLi"><h3 class="mark_name"><img src="https://p.ananas.chaoxing.com/star3/fixture.png"></h3></div></div>';
   const items = pendingHomeworkQuestions(html,decode);
-  assert.deepEqual(items.map(q=>q.number),[1,2]);
+  assert.deepEqual(items.map(q=>q.number),[1,3]);
   assert.equal(items[1].stem,'');
   assert.equal(items[1].images.length,1);
-  assert.equal(homeworkPage(items,1,1).items[0].number,2);
+  assert.equal(homeworkPage(items,1,1).items[0].number,3);
 });
 test('reads the prefilled answer editor only for a matching submitted record',()=>{
   const html = '<form id="submitForm"><input name="workId" value="46"><input name="workAnswerId" value="123">'+
@@ -150,4 +150,23 @@ test('does not extract official choice bodies additionally hidden with CSS',()=>
     '<div class="answerBg workTextWrap"><span aria-hidden="true">B</span><div aria-hidden="true"><p>visible</p></div></div></div></div></div>';
   const [result]=teacherHomeworkQuestions(html,decode);
   assert.deepEqual(result.options,[]);
+});
+
+test('teacher code retains original line breaks and indentation without exposing answer fields',()=>{
+  const source='<div class="mark_table"><div class="questionLi"><h3 class="mark_name">（单选题，7分）输出？'+
+    '<pre><code>for i in range(3):<br>    print("Before continue")<br>&#x20;&#x20;&#x20;&#x20;continue<br>'+
+    '<span hidden>SECRET</span>print("Loop finished")</code></pre></h3>'+
+    '<textarea>private answer</textarea></div></div>';
+  const [q]=teacherHomeworkQuestions(source,s=>s.replaceAll('&#x20;',' '));
+  assert.match(q.stem,/for i in range\(3\):\n    print\("Before continue"\)\n    continue\nprint\("Loop finished"\)$/);
+  assert.equal(q.option_access,'not_exposed');
+  assert.doesNotMatch(JSON.stringify(q),/SECRET|private answer/);
+});
+test('explicit white-space and numbered code options retain indentation',()=>{
+  const source='<div class="mark_table"><div class="questionLi"><h3 class="mark_name">选择代码</h3>'+
+    '<div style="white-space: pre-wrap" class="qtContent">if True:\n  print(1)\nprint(2)</div>'+
+    '<ol class="qtDetail"><li>A. <pre>x = 0\n  x += 1</pre></li><li>B. ordinary   text</li></ol></div></div>';
+  const [q]=teacherHomeworkQuestions(source,decode);
+  assert.equal(q.stem,'if True:\n  print(1)\nprint(2)');
+  assert.deepEqual(q.options.map(x=>x.text),['x = 0\n  x += 1','ordinary text']);
 });

@@ -9,12 +9,15 @@
     "package:plugin": "node scripts/package-plugin.mjs",
     "test:mcp": "node --test *.test.mjs && node --check scripts/pdf-smoke.mjs",
     "test:skills": "node --test tests/skills/*.test.mjs",
-    "test:package": "node --test tests/skills/package-plugin.test.mjs"
+    "test:package": "node --test tests/skills/package-plugin.test.mjs",
+    "build:standard": "node build-standard.mjs"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.2",
     "unpdf": "3.0.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "pdfjs-dist": "6.5.438"
   }
 }
