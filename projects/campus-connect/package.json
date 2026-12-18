@@ -11,7 +11,7 @@
     "test:skills": "node --test tests/skills/*.test.mjs",
     "test:package": "node --test tests/skills/package-plugin.test.mjs",
     "build:standard": "node build-standard.mjs",
-    "build:muse": "node build-muse.mjs"
+    "build:muse": "node build-standard.mjs muse"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.2",

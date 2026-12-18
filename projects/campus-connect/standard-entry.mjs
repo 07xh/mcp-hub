@@ -1,6 +1,6 @@
 import {permissions,museCallback} from './muse-policy.mjs';
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
-import {attachmentPath,authOrigin,bearerAccepted,createStandardWorker,originHeaders,path,preflight,readLimited,secureEqual} from './standard-mcp.mjs';
+import {attachmentPath,authOrigin,bearerPrincipal,createStandardWorker,originHeaders,path,preflight,readLimited,secureEqual} from './standard-mcp.mjs';
 
 const scope='campus:read';
 const secure={'cache-control':'no-store','content-security-policy':"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff','x-frame-options':'DENY'};
@@ -47,7 +47,7 @@ async function consent(request,env){
     const {redirectTo}=await env.OAUTH_PROVIDER.completeAuthorization({request:auth,userId:'campus-owner',
       scope:auth.scope.includes('offline_access')?[scope,'offline_access']:[scope],metadata:{},props:{owner:true,private:privateAccess,...(muse?{client:'muse',grants}:{})}});
     if(!callback(redirectTo,env,true))return plain('回跳地址不正确。',400);
-    return html('<h1>配对码已验证</h1><p>请在当前窗口点击链接完成关联。<a referrerpolicy="no-referrer" id="return-to-'+client.toLowerCase()+'"  href="'+escape(redirectTo)+'">返回 '+client+'</a></p>');
+    return html('<h1>配对码已验证</h1><p>请在当前窗口点击链接完成关联。<a referrerpolicy="no-referrer" id="return-to-'+client.toLowerCase()+'" href="'+escape(redirectTo)+'">返回 '+client+'</a></p>');
   }catch{return plain('无法验证校园通授权请求。',400)}
 }
 export function createCampusEntry({worker=createStandardWorker()}={}) {
@@ -74,10 +74,12 @@ export function createCampusEntry({worker=createStandardWorker()}={}) {
     if(!origin||url.origin!==origin)return plain('Unknown deployment origin',404);
     if(url.pathname==='/healthz')return worker.fetch(request,env);
     if(url.pathname===path||url.pathname===attachmentPath){
+      if(!env.OAUTH_KV)return worker.fetch(request,env);
       const allowed=originHeaders(request,env);
       if(!allowed)return plain('Forbidden origin',403);
       if(request.method==='OPTIONS')return preflight(allowed);
-      if(!env.OAUTH_KV||await bearerAccepted(request,env))return worker.fetch(request,env);
+      const principal=await bearerPrincipal(request,env);
+      if(principal)return worker.fetch(request,env,principal);
     }
     if(!env.OAUTH_KV)return plain('Not found',404);
     if(url.pathname==='/register'&&!isPairingOpen(env))return plain('Registration closed',403);

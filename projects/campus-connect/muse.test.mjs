@@ -97,3 +97,15 @@ test('real provider with in-memory KV: register, pair, exchange PKCE and discove
   assert.ok(token.access_token,token.error_description);
   assert.equal((await list(token.access_token,{...bindings,MUSE_PERMISSIONS:env.MUSE_PERMISSIONS})).length,8);
 });
+
+test('public guidance stays unchanged with private tools enabled',async()=>{
+  const hello=async options=>(await (await call(rpc('initialize',{protocolVersion:'2025-11-25'}),options)).json()).result.instructions;
+  assert.equal(await hello(env),await hello({...env,CAMPUS_ALLOW_PRIVATE:'false'}));
+});
+test('JSON and MCP expose identical sets for each static credential',async()=>{
+  for(const token of [pub,priv]){
+    const headers={authorization:'Bearer '+token};
+    const r=await call(new Request(base+'/api/tools',{headers}),{...env,MUSE_OAUTH_KV:{}});
+    assert.deepEqual((await r.json()).tools,await list(token));
+  }
+});
