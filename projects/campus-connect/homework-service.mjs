@@ -10,6 +10,14 @@ export async function readHomework(client,args) {
   const {item} = await selectedHomework(client,args);
   return client.homeworkRead(item);
 }
+const pendingHomeworkStatus = /^(?:未交|未提交|待提交|逾期未交|逾期未提交)$/;
+const finalizedHomeworkStatus = /^(?:已完成|已批阅|已批改)$/;
+const knownNonPendingStatus = /^(?:已完成|已批阅|已批改|待批阅|已提交|待互评|已互评)$/;
+
+function readonlyUnknownDeadline(item) {
+  return {...item,deadline:null,deadline_status:'not_checked_readonly'};
+}
+
 // Keep at most three independent detail reads in flight. Refill a freed
 // slot rather than letting one slow item hold up the next batch.
 async function homeworkDeadlines(client,course,selected) {
@@ -19,28 +27,40 @@ async function homeworkDeadlines(client,course,selected) {
     while (!expired && !throttled && cursor<selected.length) {
       const i = cursor++;
       const {url,...item} = selected[i];
+      // Other statuses can route through the upstream answer editor. Bulk
+      // date enrichment must not open that page without a proven read path.
+      if(item.deadline_status==='known'&&typeof item.deadline==='string'&&item.deadline){results[i]=item;continue;}
+      if (!finalizedHomeworkStatus.test(item.status)) {
+        results[i] = readonlyUnknownDeadline(item);
+        continue;
+      }
       try {
         const detail = await client.deadlineClient().detail({url,...item},typeof course==='function' ? course(item) : course);
         results[i] = {...item,deadline:detail.deadline,deadline_status:detail.deadline ? 'known' : 'not_exposed'};
       } catch (error) {
         if (error instanceof CampusError) {
           if (error.code==='session_expired') expired ??= error;
-          if (error.code==='upstream_rate_limited') throttled ??= error;
+          if (['upstream_rate_limited','upstream_captcha'].includes(error.code)) throttled ??= error;
         }
         results[i] = {...item,deadline:null,deadline_status:error instanceof CampusError && error.code==='upstream_rate_limited' ? 'rate_limited' : 'read_failed',deadline_error:message(error)};
       }
     }
   }
   await Promise.all(Array.from({length:Math.min(3,selected.length)},()=>readNext()));
-  // Do not immediately replay a whole page if upstream explicitly rate-limited it.
-  if (expired && !throttled) throw expired;
+  // Invalidate an expired session, but do not immediately replay on upstream 429.
+  if (expired && throttled) {
+    throttled.sessionExpired = true;
+    throw throttled;
+  }
+  if (expired) throw expired;
   for (let i=cursor;i<selected.length;i++) {
     const {url,...item} = selected[i];
-    results[i] = {...item,deadline:null,deadline_status:'rate_limited',deadline_error:message(throttled)};
+    results[i] = finalizedHomeworkStatus.test(item.status)
+      ? {...item,deadline:null,deadline_status:'rate_limited',deadline_error:message(throttled)}
+      : readonlyUnknownDeadline(item);
   }
   return results;
 }
-const pendingHomeworkStatus = /^(?:未交|未提交|待提交)$/;
 export async function pendingAcrossCourses(client,args) {
   const all = await client.courses();
   const offset = args.course_offset ?? 0;
@@ -55,13 +75,16 @@ export async function pendingAcrossCourses(client,args) {
       continue;
     }
     try {
-      const rows = (await client.homework(course)).filter(item=>pendingHomeworkStatus.test(item.status));
+      const fetched = await client.homework(course);
+      const rows = fetched.filter(item=>pendingHomeworkStatus.test(item.status));
+      const unknownStatusCount = fetched.filter(item=>!pendingHomeworkStatus.test(item.status)&&!knownNonPendingStatus.test(item.status)).length;
       const view = rows.slice(0,12);
-      courses.push({...summary,status:'checked',pending_count:rows.length,returned_count:view.length,truncated:view.length<rows.length});
-      items.push(...view.map(({title,...item})=>({...item,title:title.slice(0,300),course:course.name,course_id:course.id,deadline:null,deadline_status:'not_checked'})));
+      courses.push({...summary,status:'checked',pending_count:rows.length,returned_count:view.length,
+        truncated:view.length<rows.length,unknown_status_count:unknownStatusCount});
+      items.push(...view.map(({title,...item})=>({...item,title:title.slice(0,300),course:course.name,course_id:course.id,deadline:item.deadline_status==='known'?item.deadline:null,deadline_status:item.deadline_status==='known'?'known':'not_checked'})));
     } catch(error) {
       if (error instanceof CampusError && error.code==='session_expired') throw error;
-      if (error instanceof CampusError && error.code==='upstream_rate_limited') throttle=error;
+      if (error instanceof CampusError && ['upstream_rate_limited','upstream_captcha'].includes(error.code)) throttle=error;
       courses.push({...summary,status:'read_failed',error:message(error)});
     }
   }
@@ -73,10 +96,11 @@ export async function pendingAcrossCourses(client,args) {
     for (const [i,row] of dated.entries()) items[i]=row;
   }
   const next=offset+selected.length;
-  const coverage=courses.some(c=>c.status!=='checked'||c.truncated) ? 'partial' : 'complete';
+  const pageCoverage=courses.some(c=>c.status!=='checked'||c.truncated||c.unknown_status_count>0) ? 'partial' : 'complete';
+  const coverage=offset>0||next<all.length ? 'partial' : pageCoverage;
   const deadlineCoverage=!args.include_deadlines ? 'not_requested' :
-    items.some(i=>['not_checked','read_failed','rate_limited'].includes(i.deadline_status)) || throttle ? 'partial' : 'checked';
-  return {coverage,deadline_coverage:deadlineCoverage,timezone:'Asia/Shanghai',total_courses:all.length,course_offset:offset,
+    coverage==='partial' || items.some(i=>!['known','not_exposed'].includes(i.deadline_status)) ? 'partial' : 'checked';
+  return {coverage,page_coverage:pageCoverage,...(throttle?{upstream_rate_limited:true}:{}),deadline_coverage:deadlineCoverage,timezone:'Asia/Shanghai',total_courses:all.length,course_offset:offset,
     next_course_offset:next<all.length ? next : null,courses,
     items:items.map(({url,...item})=>item)};
 }

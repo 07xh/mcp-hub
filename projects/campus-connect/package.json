@@ -17,6 +17,7 @@
     "unpdf": "3.0.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "pdfjs-dist": "6.5.438"
   }
 }

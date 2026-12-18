@@ -84,16 +84,16 @@ test('retains media-only released answers and infers a correct verdict from full
   assert.equal(homeworkQuestions(html,decode,'待批阅')[0].published_answer,null);
 });
 
-test('numbers pending questions consecutively after dropping empty items',()=>{
+test('preserves pending question numbers when an unreadable row is skipped',()=>{
   const html = '<div class="mark_table ans-cc">'+
     '<div class="questionLi"><h3 class="mark_name">第一题</h3></div>'+
     '<div class="questionLi"><h3 class="mark_name"><span hidden>隐藏</span></h3></div>'+
     '<div class="questionLi"><h3 class="mark_name"><img src="https://p.ananas.chaoxing.com/star3/fixture.png"></h3></div></div>';
   const items = pendingHomeworkQuestions(html,decode);
-  assert.deepEqual(items.map(q=>q.number),[1,2]);
+  assert.deepEqual(items.map(q=>q.number),[1,3]);
   assert.equal(items[1].stem,'');
   assert.equal(items[1].images.length,1);
-  assert.equal(homeworkPage(items,1,1).items[0].number,2);
+  assert.equal(homeworkPage(items,1,1).items[0].number,3);
 });
 test('reads the prefilled answer editor only for a matching submitted record',()=>{
   const html = '<form id="submitForm"><input name="workId" value="46"><input name="workAnswerId" value="123">'+

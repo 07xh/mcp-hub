@@ -1,3 +1,4 @@
+import {pdfAssetsPlugin} from './build-pdf-assets.mjs';
 import {mkdir,readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {gzipSync} from 'node:zlib';
@@ -10,7 +11,7 @@ await build({
   format:'esm',
   platform:'browser',
   target:'es2022',
-  bundle:true,
+  plugins:[pdfAssetsPlugin],bundle:true,
   minify:true,
   legalComments:'inline',
 });

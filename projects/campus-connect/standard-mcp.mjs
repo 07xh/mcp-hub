@@ -69,7 +69,7 @@ export function createStandardWorker({service=createCampusService()}={}) {
     if(!usingBearer&&principal?.owner!==true)return Response.json({error:'Authorization required'},{status:401,headers:{...responseHeaders,'www-authenticate':'Bearer realm="campus-mcp"'}});
     const privateAccess=env.CAMPUS_ALLOW_PRIVATE==='true'&&(usingBearer||principal.private===true);
     // The deployment is single-owner. No client-supplied header controls this identity.
-    const context={origin:url.origin,userId:'campus-standard-owner'};
+    const context={origin:url.origin,userId:'campus-standard-owner',signal:request.signal};
     if(url.pathname===attachmentPath){
       if(!privateAccess)return json({error:'Not found'},404);
       if(request.method!=='GET')return new Response(null,{status:405,headers:{...responseHeaders,allow:'GET, OPTIONS'}});
@@ -109,7 +109,7 @@ export function createStandardWorker({service=createCampusService()}={}) {
     if(method==='tools/list')return result({tools:[...operations.values()].filter(op=>op.public||privateAccess).map(op=>op.schema)});
     if(method!=='tools/call')return err(id,-32601,'Method not found');
     const op=operations.get(params?.name);
-    const args=params?.arguments??{};
+    const args=params?.arguments===undefined?{}:params.arguments;
     if(!op||(!op.public&&!privateAccess)||!args||typeof args!=='object'||Array.isArray(args)||
        Object.keys(args).some(k=>!Object.hasOwn(op.schema.inputSchema.properties,k))||!valid(args,op.schema.inputSchema))return err(id,-32602,'Tool or arguments invalid');
     try{
@@ -121,6 +121,6 @@ export function createStandardWorker({service=createCampusService()}={}) {
           download_hint:'下载需在 HTTP 请求头提供当前授权，链接不含凭据；Gemini 中请用 parse_homework_attachment 读取正文。'};
       }
       return result({content:toMcpContent(data)});
-    }catch(error){return result({isError:true,content:[{type:'text',text:error instanceof CampusError?message(error):'查询失败，请稍后重试。'}]})}
+    }catch(error){return result({isError:true,content:[{type:'text',text:error instanceof CampusError?message(error):'查询失败，请稍后重试。'}],_meta:{'campus/errorCode':error instanceof CampusError?error.code??'upstream_failure':'upstream_failure'}})}
   }};
 }

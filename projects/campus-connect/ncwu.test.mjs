@@ -85,3 +85,25 @@ test('preserves the calendar page date and separates explicit attachment years',
   assert.equal(result.page_date,result.date);
   assert.deepEqual(result.attachments.map(a=>a.academic_year),['2026-2027',null]);
 });
+test('keeps earlier announcements when a subsequent page is unavailable',async()=>{
+ const next='https://www.ncwu.edu.cn/xxtz/2.htm';
+ const fetcher=async url=>url===schoolPage
+   ?new Response(list(row('/info/12/34.htm')+`<a href="${next}">下一页</a>`))
+   :new Response('维护',{status:503});
+ const result=await ncwuList('school',1,undefined,2,fetcher);
+ assert.equal(result.items.length,1);
+ assert.equal(result.sources[0].coverage,'partial');
+ assert.equal(result.sources[0].has_more,null);
+});
+test('list page cap gives an explicit stop and cannot request page 11',async()=>{
+ const seen=[];
+ const fetcher=async url=>{
+   const n=Number(new URL(url).pathname.match(/\/(\d+)\.htm$/)?.[1]??1);
+   seen.push(n);
+   return new Response(list(row('/info/12/'+n+'.htm')+`<a href="https://www.ncwu.edu.cn/xxtz/${n+1}.htm">下一页</a>`));
+ };
+ const result=await ncwuList('school',9,undefined,3,fetcher);
+ assert.equal(Math.max(...seen),10);
+ assert.equal(result.next_page,null);
+ assert.equal(result.sources[0].capped,true);
+});
