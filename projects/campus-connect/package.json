@@ -10,7 +10,8 @@
     "test:mcp": "node --test *.test.mjs && node --check scripts/pdf-smoke.mjs",
     "test:skills": "node --test tests/skills/*.test.mjs",
     "test:package": "node --test tests/skills/package-plugin.test.mjs",
-    "build:standard": "node build-standard.mjs"
+    "build:standard": "node build-standard.mjs",
+    "build:muse": "node build-muse.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.2",

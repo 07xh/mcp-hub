@@ -1,0 +1,13 @@
+name = "campus-connect-muse-dev"
+main = "dist/muse-worker.mjs"
+compatibility_date = "2026-05-01"
+[vars]
+CAMPUS_MCP_ORIGIN = "https://campus-muse.example.invalid"
+CAMPUS_ALLOW_PRIVATE = "false"
+MUSE_PERMISSIONS = ""
+# MUSE_ORIGIN = "https://confirmed-client.example.invalid"
+# MUSE_CALLBACK = "https://confirmed-client.example.invalid/callback"
+# MUSE_PAIR_UNTIL = "0"
+# [[kv_namespaces]]
+# binding = "MUSE_OAUTH_KV"
+# id = "REPLACE_WITH_DEDICATED_ID"

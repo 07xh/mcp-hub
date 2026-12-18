@@ -1,3 +1,4 @@
+import {permissions,museCallback} from './muse-policy.mjs';
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import {attachmentPath,authOrigin,bearerAccepted,createStandardWorker,originHeaders,path,preflight,readLimited,secureEqual} from './standard-mcp.mjs';
 
@@ -10,6 +11,9 @@ const callbackHosts=new Set(['oauth-redirect.googleusercontent.com','oauth-redir
 export function googleCallback(value){
   if(typeof value!=='string')return false;
   try{const u=new URL(value);return u.protocol==='https:'&&callbackHosts.has(u.hostname)&&!u.port&&!u.username&&!u.password&&!u.hash&&/^\/(?:r|a)\/.+/.test(u.pathname)}catch{return false}
+}
+function callback(value,env,returning=false){
+  return env.CAMPUS_CLIENT==='muse'?museCallback(value,env,returning):googleCallback(value);
 }
 function isPairingOpen(env){
   const end=Number(env.CAMPUS_MCP_PAIR_UNTIL);
@@ -24,27 +28,30 @@ async function consent(request,env){
   if(!isPairingOpen(env))return plain('校园通配对窗口未开启或已过期。',403);
   if(!['GET','POST'].includes(request.method))return plain('不支持此方法。',405);
   const url=new URL(request.url);
-  if(!googleCallback(url.searchParams.get('redirect_uri')))return plain('回调地址不在允许范围。',400);
+  if(!callback(url.searchParams.get('redirect_uri'),env))return plain('回调地址不在允许范围。',400);
   try {
     const auth=await env.OAUTH_PROVIDER.parseAuthRequest(request);
-    if(!googleCallback(auth.redirectUri)||auth.responseType!=='code'||auth.codeChallengeMethod!=='S256'||
+    if(!callback(auth.redirectUri,env)||auth.responseType!=='code'||auth.codeChallengeMethod!=='S256'||
        !/^[A-Za-z0-9_-]{43}$/.test(auth.codeChallenge??'')||!auth.state||
        auth.scope.some(s=>s!==scope&&s!=='offline_access'))return plain('授权请求无效。',400);
-    const privateAccess=env.CAMPUS_ALLOW_PRIVATE==='true';
-    if(request.method==='GET')return html('<h1>授权 Gemini 使用校园通</h1><p>'+(
-      privateAccess?'此授权允许 Gemini 查询本人获准访问的学习通、作业及附件。只读，不提交、不修改。':'此授权只能查询公开公告与校历，不读取个人学习通数据。'
-    )+'</p><form method="post"><label>限时配对码 <input type="password" name="code" required minlength="32" maxlength="128" autocomplete="off"></label> <button type="submit">同意并关联</button></form>',true);
+    const muse=env.CAMPUS_CLIENT==='muse';
+    const client=muse?'Muse':'Gemini';
+    const grants=muse?permissions(env):[];
+    const privateAccess=muse?grants.length>0:env.CAMPUS_ALLOW_PRIVATE==='true';
+    if(request.method==='GET')return html('<h1>授权 '+client+' 使用校园通</h1><p>'+(
+      privateAccess?'此授权允许 '+client+' 查询本人获准访问的学习通、作业及附件。只读，不提交、不修改。':'此授权只能查询公开公告与校历，不读取个人学习通数据。'
+    )+(muse&&privateAccess?' 权限：'+grants.join(', '):'')+'</p><form method="post"><label>限时配对码 <input type="password" name="code" required minlength="32" maxlength="128" autocomplete="off"></label> <button type="submit">同意并关联</button></form>',true);
     if(request.headers.get('origin')!==url.origin||!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))return plain('授权来源不正确。',403);
     const form=new URLSearchParams(await readLimited(request.body,1024));
     if(form.getAll('code').length!==1||!await pairingMatches(form.get('code'),env))return plain('配对码无效。',403);
     const {redirectTo}=await env.OAUTH_PROVIDER.completeAuthorization({request:auth,userId:'campus-owner',
-      scope:auth.scope.includes('offline_access')?[scope,'offline_access']:[scope],metadata:{},props:{owner:true,private:privateAccess}});
-    if(!googleCallback(redirectTo))return plain('回跳地址不正确。',400);
-    return html('<h1>配对码已验证</h1><p>请在当前窗口点击链接完成关联。<a referrerpolicy="no-referrer" id="return-to-gemini" href="'+escape(redirectTo)+'">返回 Gemini</a></p>');
+      scope:auth.scope.includes('offline_access')?[scope,'offline_access']:[scope],metadata:{},props:{owner:true,private:privateAccess,...(muse?{client:'muse',grants}:{})}});
+    if(!callback(redirectTo,env,true))return plain('回跳地址不正确。',400);
+    return html('<h1>配对码已验证</h1><p>请在当前窗口点击链接完成关联。<a referrerpolicy="no-referrer" id="return-to-'+client.toLowerCase()+'"  href="'+escape(redirectTo)+'">返回 '+client+'</a></p>');
   }catch{return plain('无法验证校园通授权请求。',400)}
 }
 export function createCampusEntry({worker=createStandardWorker()}={}) {
-  const provider=origin=>new OAuthProvider({
+  const provider=(origin,env)=>new OAuthProvider({
     resourceMetadata:{resource:origin+path,authorization_servers:[origin]},requiredScopes:[scope],
     apiRoute:path,
     apiHandler:{fetch(request,env,ctx){
@@ -58,7 +65,7 @@ export function createCampusEntry({worker=createStandardWorker()}={}) {
     scopesSupported:[scope,'offline_access'],accessTokenTTL:3600,refreshTokenTTL:86400,clientRegistrationTTL:172800,
     clientRegistrationCallback({clientMetadata}){
       const uris=clientMetadata.redirect_uris;
-      if(!Array.isArray(uris)||uris.length<1||uris.length>6||uris.some(u=>!googleCallback(u)))return {description:'Only Gemini callbacks are allowed.'};
+      if(!Array.isArray(uris)||uris.length<1||uris.length>6||uris.some(u=>!callback(u,env)))return {description:'Unapproved redirect URI.'};
     },
   });
   return {async fetch(request,env,ctx) {
@@ -74,7 +81,7 @@ export function createCampusEntry({worker=createStandardWorker()}={}) {
     }
     if(!env.OAUTH_KV)return plain('Not found',404);
     if(url.pathname==='/register'&&!isPairingOpen(env))return plain('Registration closed',403);
-    return provider(origin).fetch(request,env,ctx);
+    return provider(origin,env).fetch(request,env,ctx);
   }};
 }
 export default createCampusEntry();
