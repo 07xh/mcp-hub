@@ -1,404 +1,188 @@
+<div align="center">
+
 # MCP Hub｜个人 MCP 接入与能力目录
 
-> 一个公开、以实际接入证据为基础的 MCP 集成目录与精选可复用源码模块，记录已连接服务的能力与验证范围，并托管经过来源和安全审查、可独立构建的组件。
+**以真实接入证据为基础的 MCP 服务目录、能力边界清单与精选可复用源码归档**
 
-本仓库维护 MCP 接入目录、文档、独立源码模块和维护者批准公开的源码归档。源码集中在 `projects/`，线上部署由各自的 Site 管理。
+<p>
+  <a href="https://github.com/07xh/mcp-hub/actions/workflows/registry-validation.yml">
+    <img src="https://github.com/07xh/mcp-hub/actions/workflows/registry-validation.yml/badge.svg" alt="MCP Hub Registry Validation" />
+  </a>
+  <a href="https://github.com/07xh/mcp-hub/actions/workflows/campus-connect.yml">
+    <img src="https://github.com/07xh/mcp-hub/actions/workflows/campus-connect.yml/badge.svg" alt="Campus Connect Worker Tests" />
+  </a>
+  <a href="https://github.com/07xh/mcp-hub/actions/workflows/12306-rail-engine.yml">
+    <img src="https://github.com/07xh/mcp-hub/actions/workflows/12306-rail-engine.yml/badge.svg" alt="12306 Rail Engine" />
+  </a>
+</p>
 
-- **维护者：** [07xh](https://github.com/07xh)
-- **仓库：** [07xh/mcp-hub](https://github.com/07xh/mcp-hub)
-- **最近整理：** 2026-12-10
-- **密钥与隐私数据：** 不存放在本仓库
+<p>
+  <a href="#项目简介">项目简介</a> ·
+  <a href="#收录总览与服务分工">收录总览</a> ·
+  <a href="#已接入服务详解">服务详解</a> ·
+  <a href="#精选可复用源码模块">源码模块</a> ·
+  <a href="#技术架构与目录结构">目录结构</a> ·
+  <a href="#本地校验与维护流程">本地校验</a> ·
+  <a href="#安全边界与未接入原则">安全边界</a>
+</p>
 
-## 一、收录范围与状态
+</div>
 
-本仓库坚持一个原则：**实际连接或部署后，才进入正式目录。** 仅讨论过、搜索过、准备接入或尚未验证的候选项目，不会被写成已经可用的服务。
+---
+
+## 项目简介
+
+**MCP Hub** 是由 [07xh](https://github.com/07xh) 维护的公开 MCP 集成目录与源码模块仓库（最近整理：`2026-12-10`）。仓库以机器可读的 YAML Registry 配合人工核验文档，记录实际已部署或已连接的 MCP Site、第三方 MCP 服务及应用连接器的能力范围与验证状态，并托管经过来源与安全审查、可独立构建的开源模块（位于 `projects/`）。
+
+本仓库严格遵循**证据优先**原则：**仅在完成实际连接或部署后才写入正式目录**；仅讨论、调研或尚未验证的候选服务不会提前标记为可用。本仓库**不存放任何密钥、私有 Site 地址、Cookie 或个人隐私数据**。
+
+---
+
+## 收录总览与服务分工
+
+### 当前收录状态
 
 | 名称 | 类型 | 当前状态 | 验证情况 |
-|---|---|---|---|
+| :--- | :--- | :---: | :--- |
 | [12306助手](#1-12306助手) | 自建 MCP Site | 已部署 | 部分验证 |
 | [校园通](#2-校园通) | 自建 MCP Site | 已部署 | 私有生产 Site v47；47 项回归与构建通过 |
-| [B站学习助手](#7-b站学习助手) | 自建 MCP Site | 已部署 | Worker v8；BCC 导入通过，样本在线读取遇到 HTTP 412 |
-| [万有引擎（EveryInfra）](#3-万有引擎everyinfra) | 第三方 MCP 服务 | 已连接 | 已实际使用 |
-| [GitHub](#4-github连接器) | 应用连接器 | 已连接 | 已验证 |
-| [滴答清单（TickTick）](#5-滴答清单ticktick连接器) | 应用连接器 | 已连接 | 已实际使用 |
-| [Firecrawl](#6-firecrawl工具连接) | 工具连接 | 已连接 | 工具可用；本仓库初始化时未单独完成实时冒烟测试 |
+| [B站学习助手](#3-b站学习助手) | 自建 MCP Site | 已部署 | Worker v8；BCC 导入通过，样本在线读取遇 HTTP 412 |
+| [万有引擎（EveryInfra）](#4-万有引擎everyinfra) | 第三方 MCP 服务 | 已连接 | 已实际使用 |
+| [GitHub](#5-github连接器) | 应用连接器 | 已连接 | 已验证 |
+| [滴答清单（TickTick）](#6-滴答清单ticktick连接器) | 应用连接器 | 已连接 | 已实际使用 |
+| [Firecrawl](#7-firecrawl工具连接) | 工具连接 | 已连接 | 工具可用；初始化时未逐项完成实时冒烟测试 |
 
-> **注意：** GitHub、滴答清单和 Firecrawl 在这里归类为应用/工具连接器，不把它们误称为独立部署的 MCP Site。它们仍然是当前 ChatGPT 工作流中已经连接的能力。
+> **分类说明**：GitHub、滴答清单（TickTick）与 Firecrawl 属于应用/工具连接器，而非自建部署的 MCP Site，但同属当前工作流中已实际接入的能力。
 
-## 二、已接入服务详解
+### 场景分工速查
+
+| 典型需求 | 优先选用 | 说明 |
+| :--- | :--- | :--- |
+| 查火车票、经停站、中转与接驳路线 | 12306助手 | 铁路查询与高德地图能力整合 |
+| 查学校公告、校历、学习通课程与作业附件 | 校园通 | 面向华水公开信息与学习通平台 |
+| 查 B 站公开视频字幕、分 P 与学习笔记 | B站学习助手 | 专注视频与字幕读取（含离线导入） |
+| 搜索开源项目、B 站内容与公开技术资料 | 万有引擎（EveryInfra） | 第三方多来源信息检索入口 |
+| 审查代码、维护仓库文档与 PR | GitHub连接器 | 直接访问授权 GitHub 仓库 |
+| 管理待办、项目清单、习惯与番茄专注 | 滴答清单（TickTick） | 直接读写任务与计划数据 |
+| 抓取网页正文、批量爬取或解析公开文档 | Firecrawl | 网页提取与结构化资料研究 |
+
+---
+
+## 已接入服务详解
 
 ### 1. 12306助手
 
-**定位：铁路出行查询与地图出行辅助。**
+**定位**：铁路出行查询与高德地图接驳辅助（自建 MCP Site）。
 
-12306助手把铁路查询和高德地图能力整合在同一个 MCP Site 中，主要用于出行前查车次、比较路线、确认车站和规划接驳路线。
-
-**铁路查询能力**
-- 日期辅助：获取当前日期，帮助正确理解“明天”“下周”等相对日期。
-- 车站查询：按城市或车站名称查找车站代码，也可查询城市下的车站列表。
-- 车票查询：查询指定日期、出发站和到达站之间的车次与余票信息。
-- 中转查询：查询经其他车站换乘的候选车次；返回范围受接口限制。
-- 经停信息：查询指定车次途经的车站、到站时间、发车时间和停留时间。
-
-**高德地图能力**
-- 关键词 POI 搜索、周边地点搜索和地点详情查询。
-- 地址转经纬度、经纬度转地址。
-- 驾车、公共交通和步行路线规划。
-- 生成地图行程展示或导航跳转链接。
-- 查询城市天气。
-
-**适合的场景**
-- 查询返乡车票，比较直达与中转方案。
-- 核对列车经停站，避免只凭城市名判断实际乘车车站。
-- 查询学校、火车站或目的地附近的地点。
-- 规划车站之间或车站到目的地的接驳路线。
-
-**验证与限制**
-- 已有代表性高德调用验证，包括 POI 搜索、地理编码和天气查询；铁路与地图能力已用于联合行程查询。
-- 当前工具范围以查询和路线规划为主，不提供购票提交能力。
-- 中转结果数量、余票和票价以接口实时返回为准；地图的具体能力也受上游服务状态影响。
-- 总体验证等级仍标记为“部分验证”，不能把工具列表中出现的每一项都理解为已逐项验收。
+- **铁路查询**：相对日期辅助、城市/车站代码查询、余票与车次查询、中转换乘查询、列车经停时刻查询。
+- **高德地图**：关键词/周边 POI 搜索、地点详情、正逆地理编码、驾车/公交/步行路线规划、导航链接生成与城市天气查询。
+- **验证与限制**：已完成高德 POI、地理编码、天气及铁路-地图联合行程验证；**不提供购票提交能力**，余票/票价/中转以实时上游返回为准，整体仍标记为「部分验证」。
 
 ### 2. 校园通
 
-**定位：学校公开信息与学习通资料读取助手。当前私有生产 Site 已部署版本 47；对应私有源码提交为 `d3af070`，47 项自动化测试与构建均通过。**
+**定位**：华水公开信息与学习通只读资料助手（自建私有 MCP Site，当前生产版本 **v47**，对应私有提交 `d3af070`，公开源码见 [projects/campus-connect/README.md](projects/campus-connect/README.md)）。
 
-**最新生产状态（2026-12-10）**
-- `d3af070` 已提交到校园通私有源码仓库 `main`，并部署到原私有 MCP Site，部署版本为 47。[查看 v47 公开源码](projects/campus-connect/README.md)。
-- 47 项自动化测试和 Worker 构建通过。
-- 生产 MCP 复测：学习通授权与连接正常；公告详情样本返回日期 `2026-11-17`，标题已去掉站名后缀。
-- 校历首次调用仍返回旧结构；复测已返回 `page_date`，并为全部 8 个附件返回 `academic_year`。
-- 本轮是针对公告、校历和连接状态的生产回归，不等于对所有工具重新完成全量验收。
+- **学习通基础查询（11 项工具）**：连接状态、课程列表、教学周课表、考试安排、任务点进度、章节状态、通知、作业与截止日期、课程资料及搜索。
+- **作业内容与成绩读取（6 项工具）**：互评入口验证、已交作业题目/选项/公式分页读取、本人作答/公开答案/得分/评语读取与错题筛选（只读，不修改答案或成绩）。
+- **作业附件（3 项工具）**：教师题目附件与本人提交附件分离列举、授权下载及分页解析（支持 DOCX、PDF、TXT、CSV、PY，单文件上限 8 MiB，PY 仅按文本读取不执行）。
+- **华水公开信息（4 项工具）**：学校官网、教务处、学生工作处、江淮校区公告检索与正文读取（30 分钟缓存）以及教务处校历与学年附件。
+- **生产验证与边界**：
+  - v47 通过 47 项自动化测试与 Worker 构建；生产复测确认学习通授权正常，公告详情日期 `2026-11-17` 且标题后缀已规范化，校历复测返回 `page_date` 及全部 8 个附件的 `academic_year`（首次调用曾返回旧结构，复测通过）。
+  - 本轮为公告、校历和连接状态专项复测，不替代全量验收；历史 v39.1 基线（24 项工具 / 43 项测试）与 v47 源码核对详见 [docs/campus-connect-v47.md](docs/campus-connect-v47.md) 及 [docs/campus-connect-v39.1-rc.1.md](docs/campus-connect-v39.1-rc.1.md)。
+  - **文档解析升级候选（RC1）**：[Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 新增 DOCX 表格及正文图片提取、XLSX/PPTX/CSV 解析与扫描件 `ocr_required` 标记（Node 24 CI 59 项测试通过，真实 PDF Worker 差分待完成，尚未部署生产，MCP 不调用 AI 模型）。
 
-**文档解析升级候选（RC1）**：分支 `feat/campus-v47-doc-parsing-rc1` 的 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7) 基于同一 v47 源码增加 DOCX 表格及正文内嵌图片提取、XLSX、PPTX、CSV 解析和扫描件 `ocr_required` 标记；MCP 不调用 AI 模型。Node 24 真实依赖 CI 的 59 项测试与构建通过；真实 PDF 文件的 Worker 差分仍待完成；扫描件由外部 OCR 处理，MCP 不依赖 AI binding。生产能力仍以当前 v47 Site 为准。
+### 3. B站学习助手
 
-**历史能力基线（v39/v39.1）**
+**定位**：B 站公开视频与课程视频字幕学习助手（线上私有 Site Worker v8 与独立 Python MCP 仓库分开维护）。
 
-校园通是自建的私有 ChatGPT MCP Site。v39 采用 Cloudflare Worker 原生 JavaScript 运行时，将学习通只读查询、作业内容读取、附件处理和华水公开信息整合在一个 Site 中。
+- **线上私有 Site（Worker v8）**：提交 `c9dba0f`，保留 10 项工具，支持字幕轨道 ID 选择、分页与显式匿名 `dm-view`；支持离线导入 SRT / WebVTT / BCC JSON（上限 120,000 字符），线上 BCC 导入已验证。本机运行 v8 可从 `BV1Y2DGYoEEw` P1 免登录读取 1,296 段原生 AI 字幕，但线上 Site 请求同一视频元数据遇 HTTP 412。公开源码见 [projects/bilibili-study-site/README.md](projects/bilibili-study-site/README.md)。
+- **独立 Python MCP（[`07xh/bilibili-study-mcp`](https://github.com/07xh/bilibili-study-mcp)）**：`main` 为 v0.6.0（14 项工具，Python 3.11–3.13 各 83 项测试通过）；未合并 PR 包括 [PR #1](https://github.com/07xh/bilibili-study-mcp/pull/1)（轨道选择）、[PR #2](https://github.com/07xh/bilibili-study-mcp/pull/2)（匿名 `dm-view` 原生字幕，Draft）与 [PR #3](https://github.com/07xh/bilibili-study-mcp/pull/3)（只读收藏夹/点赞，Draft）。
+- **边界说明**：线上 Worker、Python 主分支与未合并 PR 为独立交付状态，不混写为同一版本；遇 HTTP 401/403/412/429 时如实停止，不规避平台限制。详见 [docs/bilibili-study-mcp-status.md](docs/bilibili-study-mcp-status.md)。
 
-**学习通基础查询（11 项工具）**
-- 查询连接状态、课程列表、教学周课表和考试安排。
-- 查询课程任务点进度、章节状态和学习通通知。
-- 查询课程作业、作业详情及截止日期。
-- 浏览课程资料和文件夹，并按名称搜索资料。
+### 4. 万有引擎（EveryInfra）
 
-**作业内容与成绩读取（6 项工具）**
-- 验证本人作业互评入口和状态。
-- 分页读取已交作业题目、题型、选项、图片、公式和分值。
-- 读取学习通成绩页显示的本人作答、已公开答案、得分、判分和教师评语。
-- 搜索本人错题和部分得分题。
-- 只读取学习通当前向本人展示的内容，不修改答案或成绩。
+**定位**：第三方多来源公开信息检索 MCP 服务。用于搜索公开网页、GitHub 开源项目、B 站教程与其他受支持站点。搜索结果仅作待核实线索，具体可用范围与额度以服务商当前规则为准。
 
-**作业附件（3 项工具）**
-- 列出本人有权访问的教师题目附件和本人提交附件。
-- 验证附件权限并提供站点内下载。
-- 分页解析 DOCX、PDF、TXT、CSV、PY。
-- 单文件上限 8 MiB；DOCX 按段、PDF 按页、文本/CSV/PY 按行读取；Python 文件按文本读取，不执行代码。
+### 5. GitHub连接器
 
-**华水公开信息（4 项工具）**
-- 查询学校官网、教务处、学生工作处和江淮校区公告。
-- 按关键词搜索公告，读取正文和公开附件链接。
-- 查询教务处校历和学年附件。
-- 公告读取具有 30 分钟缓存，并限制来源域名和分页范围。
+**定位**：GitHub 仓库、代码与项目文档管理连接器。支持读取目录/代码、搜索仓库、在授权范围内更新文件及管理分支/Issue/PR。实际权限受绑定账号约束，写入前须确认目标仓库与变更范围。
 
-**源码结构**
-- `worker.mjs`：MCP 工具注册、参数验证和 Sites Worker 入口。
-- `upstream.mjs`：学习通登录、会话与只读请求。
-- `homework.mjs`：作业题目、答案和评分解析。
-- `attachments.mjs`：附件发现、下载和文件解析。
-- `ncwu.mjs`：华水公告与校历。
-- `shared.mjs`：统一错误类型、HTML/URI 解码和上游 JSON 解析。
-- `vendor/client.py`：上游 MIT Python 客户端参考文件；Worker 实际运行 JavaScript，不启动 Python 服务。
-- `ncwu.test.mjs`：华水公告列表、缓存、正文附件和 HTTP 状态回归测试。
+### 6. 滴答清单（TickTick）连接器
 
-**版本对照**
-- 早期个人 FastAPI 网关有 11 个白名单工具；v39 已扩展为 24 项 MCP 工具。
-- 9 个工具保持同名；进度查询由 `get_progress_overview` 调整为 `get_progress`；截止日期查询并入 `list_homework` 的 `include_deadlines` 参数。
-- 早期网关的 Bearer Token、外部 Python 后端和进程级锁，不应误认为在 v39 中原样保留。
-- 详细工具表、源码职责、版本差异和测试结果见[校园通 v39 源码核对报告](docs/campus-connect-v39.md)。
-- 原始 16 项风险与修复门禁见[校园通 v39 代码审查与修复清单](docs/campus-connect-v39-audit.md)。
-- 修复版的 16 项代码落点、24 项工具兼容性、测试结果及部署前置条件见[校园通 v39 修复版核对报告](docs/campus-connect-v39-fixed.md)。
+**定位**：个人任务、清单、习惯、专注记录与第三方日历管理连接器。支持查询/创建/修改/完成/批量整理任务、管理项目分组与看板、习惯打卡、番茄专注与已授权日历查询。写操作会真实修改用户数据，部分附件下载依赖会员权限。
 
-**最新生产验证与限制**
-- 当前生产版本为 v47，私有源码提交 `d3af070` 已部署到原 Site；47 项自动化测试与 Worker 构建通过。
-- 本次生产复测确认学习通授权和连接正常；公告详情样本日期为 `2026-11-17`，标题后缀已规范化；校历复测返回 `page_date` 和全部 8 个附件的 `academic_year`。
-- 校历首次调用仍返回旧结构，后续复测才取得新结构；因此记录为复测通过，不隐去首次响应差异。
-- 此前附件读取修复已在生产环境验证：从待批阅作答编辑器发现教师附件，5 个教师附件与本人提交文件分开标记，DOCX 解析出 26 段正文；修复提交 `d773e36`，45 项自动化测试和构建通过。该记录属于此前里程碑，不替代 v47 的专项复测。
-- v39.1 的历史验收记录覆盖 24 项只读工具、43 项自动化测试及 24 项生产 MCP 调用；这些数字属于 v39.1，不应冒充 v47 的全量验收结果。详见 [v39.1 发布核验](docs/campus-connect-v39.1-rc.1.md)。
-- 此前验收中第二账号托管隔离测试获豁免，学习通侧主动撤销会话的真实场景未完成；没有新的证据证明这两项已在 v47 重新验收。
-- v47 公开源码包含 Worker、页面和测试。生产 Site 地址、Hosting 项目标识、密钥、Cookie 和账号数据由原站点管理。
+### 7. Firecrawl工具连接
 
-### 3. 万有引擎（EveryInfra）
+**定位**：网页搜索、正文提取、站点爬取与公开文档解析工具连接。支持单页/批量抓取、URL 枚举、结构化提取、学术论文检索与网页变更监测。具体效果受目标站点访问策略与服务额度影响。
 
-**定位：第三方 MCP 搜索与信息检索服务。**
+---
 
-万有引擎是已经连接的外部 MCP 服务，主要用于把不同来源的公开信息检索能力提供给 ChatGPT。它更像一个搜索入口，而不是某一个固定网站的专用客户端。
+## 精选可复用源码模块
 
-**主要用途**
-- 搜索公开网页和技术资料。
-- 搜索 GitHub 开源项目、仓库和相关实现。
-- 搜索 B 站视频、课程和技术内容。
-- 在当前已开放的工具范围内检索其他站点或内容来源。
-- 为后续分析提供候选链接和资料线索。
+`projects/` 目录存放经过来源与安全审查、可独立构建测试的源码模块与公开归档（索引见 [projects/README.md](projects/README.md)）：
 
-**适合的场景**
-- 寻找某个功能是否已有成熟开源实现。
-- 搜索大学课程、网课和技术教程。
-- 查找 Android、Root、MCP、Python 等方向的项目资料。
-- 对某个主题先做资料搜集，再进一步核对原始仓库或官方文档。
+- **12306 Rail Engine Adapter v0.1.7**（[projects/12306-rail-engine/README.md](projects/12306-rail-engine/README.md)）：Clean-room 独立实现的只读 TypeScript 行程算法模块，包含 44 项离线自动化测试。当前仅完成源码归档与离线测试，**尚未合并或部署到生产 12306 MCP Site**。
+- **校园通 MCP v47 源码归档**（[projects/campus-connect/README.md](projects/campus-connect/README.md)）：对应私有生产 v47（`d3af070`），包含 Cloudflare Worker、前端页面、技能定义与测试，不含生产站点地址与凭据。
+- **B站学习助手 Site Worker v8**（[projects/bilibili-study-site/README.md](projects/bilibili-study-site/README.md)）：对应已部署 Worker v8（`c9dba0f`）公开源码归档与 v13 目录。
 
-**使用注意**
-- 搜索到的结果是线索，不等于已经核实；重要信息应继续检查原始页面、仓库或官方来源。
-- 具体支持哪些网站、是否能读取正文、字幕或其他内容，以当前实际开放的工具为准，不能默认所有站点都能抓取。
-- 部分搜索或数据服务可能消耗第三方额度。调用前应留意服务商的余额、计费方式和使用限制。
-- 本仓库不保存万有引擎的 API Key、账号信息或私有连接地址。
+---
 
-### 4. GitHub连接器
+## 技术架构与目录结构
 
-**定位：GitHub 仓库、代码和项目文档管理。**
+```mermaid
+flowchart LR
+    subgraph Registry["机器可读目录 (registry/)"]
+        R1["mcp-sites.yaml"]
+        R2["third-party-mcp.yaml"]
+        R3["connectors.yaml"]
+        R4["projects.yaml"]
+    end
 
-GitHub 是已连接的应用连接器，不是本仓库自行部署的 MCP Site。它让 ChatGPT 能在授权范围内直接检查和维护 GitHub 项目。
+    subgraph Source["可复用模块与技能"]
+        P["projects/\n(12306-rail-engine · campus-connect · bilibili-study-site)"]
+        SK["skills/\n(document-reading 等)"]
+    end
 
-**主要用途**
-- 查看仓库信息、目录和文件。
-- 搜索代码、文件及项目资料。
-- 读取 README、配置文件和源代码。
-- 创建新文件，或更新已有文件。
-- 在授权和工具支持范围内管理分支、提交、Issue 和 Pull Request。
+    subgraph CI["自动校验 (scripts/ + GitHub Actions)"]
+        V["validate_registry.py\n(YAML 结构 · 凭据扫描 · README 索引 · 本地链接 · GitHub API 状态)"]
+    end
 
-**适合的场景**
-- 审查某个开源仓库的结构和实现。
-- 对比项目代码与文档。
-- 维护 MCP Hub 的 Registry 和 README。
-- 为现有项目整理变更说明或检查提交内容。
-
-**权限与限制**
-- 能执行的操作取决于 GitHub 账号对目标仓库的权限。
-- 读取仓库不代表可以修改仓库；写入前应确认目标仓库、文件路径和变更范围。
-- 不在公开仓库中提交 Token、Cookie、密码、私有 Site 地址或个人数据。
-
-### 5. 滴答清单（TickTick）连接器
-
-**定位：个人任务、项目清单、习惯和专注记录管理。**
-
-滴答清单是已连接的任务管理工具，适合把 ChatGPT 中整理出的计划转化为实际任务，并读取已有任务进度。它承担任务管理工作，不是单纯的提醒查询工具。
-
-**任务与清单**
-- 查看项目、清单和未完成任务。
-- 按日期、关键词、项目、优先级、标签等条件搜索和筛选任务。
-- 创建、修改、完成、移动任务。
-- 批量创建或更新任务。
-- 查看已完成任务、任务详情和评论。
-- 在工具权限允许时读取任务附件信息。
-
-**项目组织**
-- 查看和管理项目、项目分组和看板列。
-- 查看、创建和维护标签。
-- 在共享项目中查看成员，并按权限分配任务。
-
-**习惯与专注**
-- 查询和管理习惯。
-- 记录习惯打卡。
-- 查询、创建和维护番茄钟或计时专注记录。
-- 查询倒数日。
-
-**日历**
-- 查看已连接的第三方日历账号和日历列表。
-- 查询明确选择的第三方日历事件。
-
-**适合的场景**
-- “读取今天的待办，按截止时间整理。”
-- “把这份学习计划拆成滴答清单任务。”
-- “检查本周未完成任务和已完成任务。”
-- “把任务移动到对应项目，并整理标签。”
-
-**权限与限制**
-- 创建、修改、完成或删除任务会真实改变滴答清单数据，应以用户明确要求为准。
-- 第三方日历只能查询已经连接并授权的日历。
-- 部分附件下载能力可能要求滴答清单高级会员。
-
-### 6. Firecrawl工具连接
-
-**定位：网页搜索、网页内容提取和资料研究。**
-
-Firecrawl 是已连接的网页与资料处理工具集。与只返回搜索结果的搜索引擎不同，它还可以进一步读取页面、整理站点内容，并解析部分文档。
-
-**网页检索与读取**
-- 搜索网页，返回相关结果和摘要。
-- 读取指定网页，提取正文、链接等内容。
-- 枚举网站中的页面 URL。
-- 按范围抓取网站的多个页面。
-- 在支持的页面上进行浏览器交互。
-
-**文档与研究**
-- 解析 PDF、Word、表格等受支持文档。
-- 按指定字段提取网页或文档中的结构化信息。
-- 搜索开发者资料、公开 GitHub 仓库、Issue、PR 和 README。
-- 搜索学术论文、查看论文摘要及相关内容。
-- 对指定网页或搜索主题建立定期监测，并查看变化记录。
-
-**适合的场景**
-- “读取这个网页并总结主要内容。”
-- “搜索某个开源项目的官方文档和相关 Issue。”
-- “从一批公开页面中整理指定字段。”
-- “检索某个学术主题的论文。”
-- “监测指定网页是否发生变化。”
-
-**验证与限制**
-- Firecrawl 工具已在连接环境中开放；本仓库初始化时没有单独完成全部功能的实时冒烟测试，因此不把所有工具标为逐项验证通过。
-- 抓取是否成功取决于目标网站的访问策略、页面结构和网络状态。
-- 搜索、抓取、研究或数据提供方调用可能消耗额度；执行前应确认任务范围和费用上限。
-
-### 7. B站学习助手
-
-**定位：B站公开视频与课程视频的字幕学习助手。当前 ChatGPT 私有 Site 已部署 Worker v8；另有独立 Python MCP 项目维护在公开 GitHub 仓库。**
-
-**线上私有 Site（Worker v8）**
-- Worker 提交 `c9dba0f`，保留 10 项工具，支持显式选择匿名 `dm-view`、选择字幕轨道和分页。17 项本地测试和 Worker 构建通过。[查看 v8 Site 源码](projects/bilibili-study-site/README.md)。
-- 离线字幕导入支持 SRT、WebVTT 和 BCC JSON，输入上限为 120,000 字符。线上已验证 BCC 导入。
-- 本机运行 v8 Worker，从公开视频 `BV1Y2DGYoEEw` P1 免登录读取 1,296 段字幕。线上 Site 对同一视频的元数据请求返回 HTTP 412，尚未到达字幕接口。
-
-**独立 Python MCP 项目**
-- 源码仓库：[07xh/bilibili-study-mcp](https://github.com/07xh/bilibili-study-mcp)，与私有 Site 分开维护，不把本机 HTTP 原型误认为已部署的远程 Site。
-- `main` 当前为 v0.6.0，注册 14 项工具；Python 3.11、3.12、3.13 各 83 项测试通过，stdio 和本机 Streamable HTTP 集成通过。
-- [PR #1](https://github.com/07xh/bilibili-study-mcp/pull/1) 增加字幕轨道 ID 选择，84 项测试通过，尚未合并。
-
-**独立 Python 项目的原生 AI 字幕实测**
-- [PR #2](https://github.com/07xh/bilibili-study-mcp/pull/2) 为独立 Python MCP 接入匿名 `dm-view` 原生字幕读取，当前为 Draft，93 项测试通过。
-- 对公开视频 `BV1Y2DGYoEEw` 的 P1 分 P 完成匿名读取，取得 1296 段原生 AI 字幕；与万有引擎字幕结果逐段对照，1296/1296 段文字及起止时间一致。
-- 这证明两种读取结果在该样本上完全一致，不代表字幕相对音频没有识别错误，也不证明第三方服务内部具体使用了哪条接口。
-- PR #2 仍待合并及 Python 客户端端到端、多 P 验收。
-
-**账号收藏与点赞只读能力**
-- [PR #3](https://github.com/07xh/bilibili-study-mcp/pull/3) 为 Python MCP 增加扫码登录、本人收藏夹/收藏视频和最近点赞视频的只读读取，106 项自动化测试通过。
-- PR #3 仍为 Draft，依赖 PR #2，尚未完成真实账号扫码端到端验收，也未部署到私有 Site。
-- 仅读取当前账号自己的收藏夹；点赞列表受上游返回范围限制。没有点赞、投币、收藏修改、评论、关注或私信等写操作。
-
-**使用边界**
-- 线上 Worker、Python 主分支和未合并 PR 是三个不同交付状态，不能混写成同一版本。
-- 遇到 HTTP 401/403/412/429 或平台拒绝时应如实停止，不自动切换端点规避限制。
-- 不在 MCP Hub 保存 SESSDATA、Cookie、API Key、私有 Site 地址或个人账号数据。
-
-详见[B站学习助手状态与验收记录](docs/bilibili-study-mcp-status.md)。
-## 三、如何理解这些服务之间的分工
-
-| 需求 | 优先使用 | 主要原因 |
-|---|---|---|
-| 查火车票、经停站、中转和接驳路线 | 12306助手 | 铁路数据与高德地图能力集中 |
-| 查学校公告、校历、学习通课程和附件 | 校园通 | 面向学校信息和学习平台 |
-| 查 B 站公开视频字幕、分 P 与学习笔记 | B站学习助手 | 视频与字幕学习专用工具；原生字幕接入状态见下文 |
-| 搜索开源项目、B站内容和公开技术资料 | 万有引擎 | 第三方多来源搜索入口 |
-| 阅读或维护 GitHub 项目 | GitHub连接器 | 直接访问授权仓库 |
-| 管理待办、项目、习惯和专注记录 | 滴答清单 | 直接读写任务管理数据 |
-| 搜索网页、提取正文、批量读取页面或解析文档 | Firecrawl | 网页抓取和内容处理能力 |
-
-这些工具可以组合使用，但不是互相替代的关系。例如，先用万有引擎寻找开源项目，再通过 GitHub 连接器检查真实代码；先用校园通找到课程附件，再读取附件内容并整理成学习笔记。
-
-## 四、仓库目录
+    Registry --> V
+    Source --> V
+    Docs["README.md & docs/"] --> V
+```
 
 ```text
 mcp-hub/
-├── README.md
-├── CHANGELOG.md
-├── .gitignore
-├── .github/
-│   └── workflows/
-│       ├── 12306-rail-engine.yml
-│       └── registry-validation.yml
-├── scripts/
-│   ├── validate_registry.py
-│   └── test_validate_registry.py
-├── registry/
-│   ├── README.md
-│   ├── mcp-sites.yaml
-│   ├── third-party-mcp.yaml
-│   ├── connectors.yaml
-│   └── projects.yaml
-├── docs/
-│   ├── architecture.md
-│   ├── security.md
-│   ├── integration-guide.md
-│   ├── automation.md
-│   ├── campus-connect-v39.md
-│   ├── campus-connect-v39-audit.md
-│   ├── campus-connect-v39-fixed.md
-│   ├── campus-connect-v39.1-rc.1.md
-│   ├── campus-connect-v47.md
-│   └── bilibili-study-mcp-status.md
-├── projects/
-│   ├── README.md
+├── .github/workflows/
+│   ├── registry-validation.yml      # Registry、文档链接与外部 GitHub PR 状态每日校验
+│   ├── campus-connect.yml           # 校园通 Worker 自动化测试
+│   └── 12306-rail-engine.yml        # 12306 行程算法模块测试
+├── registry/                        # 机器可读服务与项目注册表
+│   ├── mcp-sites.yaml               # 自建 MCP Site 目录
+│   ├── third-party-mcp.yaml         # 第三方 MCP 服务目录
+│   ├── connectors.yaml              # 应用与工具连接器目录
+│   ├── projects.yaml                # 本地归档模块与外部 GitHub 项目跟踪
+│   └── README.md                    # Registry 字段与状态规范
+├── projects/                        # 经审查的独立源码模块与公开源码归档
 │   ├── 12306-rail-engine/
 │   ├── campus-connect/
 │   └── bilibili-study-site/
-└── templates/
-    └── mcp-template.yaml
+├── skills/                          # 配套 Agent Skills（见 skills/README.md）
+├── scripts/
+│   ├── validate_registry.py         # 校验脚本（支持 --check-live 检查 GitHub 元数据）
+│   └── test_validate_registry.py    # 校验脚本单元测试
+├── docs/                            # 架构、安全、维护指南与各版本审计报告
+├── templates/mcp-template.yaml      # 新增集成条目模板
+├── CHANGELOG.md                     # 仓库变更记录
+└── README.md
 ```
 
-- `registry/mcp-sites.yaml`：自建 MCP Site 目录。
-- `registry/third-party-mcp.yaml`：第三方 MCP 服务目录。
-- `registry/connectors.yaml`：应用和工具连接器目录。
-- `registry/projects.yaml`：Hub 内精选源码模块及需要跟踪的外部 GitHub 项目状态。
-- `docs/`：架构、安全、接入维护说明，以及各集成的审查报告。
-- `projects/`：经过来源与安全审查的独立源码模块和经维护者批准的公开源码归档。
-- `templates/`：新增集成时使用的模板。
+---
 
-机器可读 Registry 负责记录当前状态和核验信息；本 README 负责用中文解释每项服务的作用、使用场景和边界。
+## 本地校验与维护流程
 
-### 精选可复用源码模块
-
-- **12306 Rail Engine Adapter v0.1.7**：位于 `projects/12306-rail-engine/`，是独立、只读的 TypeScript 行程算法模块，包含源码、44 项自动化测试和集成说明。
-- 当前只完成源码归档与离线测试，**尚未合并或部署到生产 12306 MCP Site**；生产工具接口和站点状态不因本次提交而改变。
-- 该模块为 clean-room 独立实现，不包含 AstroRail 原始 APK、`libapp.so`、专有资源、登录凭据或证书绕过代码。尚未证明的字段映射和全局最优性仍明确标记为未完成。
-
-## 五、未接入项目的处理原则
-
-以下类型的项目即使已经调研或讨论，也不会提前放进“已接入”清单：
-
-- 尚未部署或完成授权的 MCP Site。
-- 仅找到 GitHub 仓库、但还没有实际连接的服务。
-- 只完成工具发现、尚未完成真实调用验证的候选能力。
-- 尚未接入的 U校园、Reqable MCP、Actual Budget、钉钉助手等候选方向。
-
-只有在真实连接或部署完成后，才新增正式条目；如果只验证了部分能力，必须明确标记为“部分验证”。
-
-## 六、安全边界
-
-这是一个**公开仓库**。仓库中的所有内容都可能被任何人查看、复制和长期保存。严禁提交：
-
-- API Key、Bearer Token、OAuth Token、密码、Cookie、会话信息和私钥；
-- 私有 MCP Site 地址、内部主机名、租户标识、账号标识和授权配置；
-- HAR 文件、浏览器导出数据、原始请求/响应、个人消息或学生信息；
-- 含有个人信息的截图、任务内容、课程个人记录；
-- 从其他私有项目复制来的源代码或部署配置。
-
-只记录公开安全的能力说明和验证结论。真实密钥应保存在对应服务的密钥管理功能或本地环境变量中。
-
-详细规则见[安全策略](docs/security.md)。
-
-## 七、如何更新目录
-
-1. 确认服务已经真实连接或部署。
-2. 尽可能执行一次无破坏性的真实调用。
-3. 更新对应 YAML 文件，记录能力范围、状态和核验日期。
-4. 对未授权、未测试或暂不可用的模块明确说明。
-5. 检查提交差异，确保没有密钥、私有地址或个人数据。
-6. 如涉及精选源码模块或外部 GitHub 项目，同步更新 `registry/projects.yaml` 和对应状态文档。
-7. 提交后等待 Registry Validation 工作流完成；若外部 PR 状态已变化，先核对并更新记录。
-
-详细流程见[接入维护指南](docs/integration-guide.md)，状态定义见[Registry 维护规范](registry/README.md)。
-
-## 八、自动校验与项目状态检查
-
-仓库已配置 GitHub Actions：`.github/workflows/registry-validation.yml`。
-
-- Push / Pull Request 修改 Registry、脚本、README 或文档时自动运行。
-- 每天北京时间 **09:00** 定时核对一次外部 GitHub 项目状态，也支持手动触发。
-- 校验 YAML 格式、必填字段、状态枚举、重复 ID、验证证据和明显凭据模式。
-- 检查 README 中已登记集成是否有索引，并验证 Markdown 本地链接、项目目录和状态文档。
-- 通过只读 GitHub API 检查登记项目的默认分支，以及被跟踪 PR 的 Open/Closed、Draft、目标分支和来源分支；发现状态漂移时让 Actions 失败并给出差异。
-- 不自动改写 Registry、不合并 PR、不部署 MCP，也不探测私有 Site。GitHub 元数据检查不等于生产服务健康检查。
-
-本地也可运行：
+### 本地运行校验脚本
 
 ```bash
 python -m pip install PyYAML==6.0.2
@@ -406,8 +190,55 @@ python -m unittest discover -s scripts -p 'test_*.py' -v
 python scripts/validate_registry.py
 ```
 
-需要同时检查外部 GitHub 项目时，运行 `python scripts/validate_registry.py --check-live`（CI 会自动提供只读 `GITHUB_TOKEN`）。详细说明见[自动校验文档](docs/automation.md)。
+如需同时核对 `registry/projects.yaml` 中外部 GitHub 项目的默认分支与被跟踪 PR 状态：
 
-## 许可证
+```bash
+python scripts/validate_registry.py --check-live
+```
 
-当前未声明统一许可证。各集成服务、上游项目和第三方工具仍分别适用其各自的许可证与服务条款。
+- GitHub Actions（`.github/workflows/registry-validation.yml`）在每次 Push / PR 修改 Registry、脚本、README 或文档时自动触发，并于**每天北京时间 09:00** 定时巡检外部项目状态。
+- 校验覆盖：YAML 语法与必填字段、状态枚举、唯一 ID、凭据泄露模式扫描、README 已登记服务索引检查、全部 Markdown 本地链接有效性以及本地项目路径存在性。
+- 校验脚本为**只读**，不会自动修改 Registry、合并 PR、部署服务或探测私有 Site。
+
+### 目录更新步骤
+
+1. 确认目标服务已真实连接或部署，并尽量完成一次无破坏性实测调用。
+2. 更新 `registry/` 下对应 YAML 文件，如实记录能力范围、限制与核验日期。
+3. 如涉及源码模块或外部仓库，同步更新 `registry/projects.yaml` 及对应状态文档。
+4. 检查变更差异，确保不含任何密钥、私有地址或个人数据，并等待 `registry-validation.yml` 通过。
+
+---
+
+## 安全边界与未接入原则
+
+### 未接入项目原则
+
+尚未部署/授权的 MCP Site、仅收藏仓库尚未实际连接的服务、仅发现工具列表未做实测的候选能力（例如尚未接入的 U校园、Reqable MCP、Actual Budget、钉钉助手等）均**不提前写入已接入清单**；仅验证部分能力的服务必须显式标为「部分验证」。
+
+### 公开仓库安全红线
+
+本仓库为公开仓库，严禁提交以下内容（详见 [docs/security.md](docs/security.md)）：
+
+- API Key、Bearer Token、OAuth Token、密码、Cookie、SESSDATA、会话信息与私钥；
+- 私有 MCP Site 地址、内部主机名、租户标识、账号标识与部署密钥配置；
+- HAR 文件、原始请求/响应、学生个人信息、聊天记录或含敏感信息的截图；
+- 未经审查或未经授权的私有项目源码。
+
+---
+
+## 相关文档
+
+- [架构说明](docs/architecture.md)
+- [安全策略](docs/security.md)
+- [接入维护指南](docs/integration-guide.md)
+- [自动校验说明](docs/automation.md)
+- [Registry 维护规范](registry/README.md)
+- [校园通 v47 回归记录](docs/campus-connect-v47.md) · [v39 源码核对](docs/campus-connect-v39.md) · [v39 代码审计](docs/campus-connect-v39-audit.md) · [v39 修复核对](docs/campus-connect-v39-fixed.md) · [v39.1 核验](docs/campus-connect-v39.1-rc.1.md)
+- [B站学习助手状态与验收记录](docs/bilibili-study-mcp-status.md)
+- [变更记录](CHANGELOG.md)
+
+---
+
+## 许可证说明
+
+本仓库当前未声明统一许可证。各已接入服务、上游开源项目、独立源码模块与第三方工具分别适用其各自的许可证与服务条款。
