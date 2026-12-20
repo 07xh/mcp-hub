@@ -10,7 +10,9 @@
     "test:mcp": "node --test *.test.mjs && node --check scripts/pdf-smoke.mjs",
     "test:skills": "node --test tests/skills/*.test.mjs",
     "test:package": "node --test tests/skills/package-plugin.test.mjs",
-    "build:standard": "node build-standard.mjs"
+    "build:standard": "node build-standard.mjs",
+    "build:production": "node build-production.mjs",
+    "test:oauth": "node shared-oauth/integration.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.2",
@@ -18,6 +20,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "miniflare": "5.20261216.0",
     "pdfjs-dist": "6.5.438"
   }
 }

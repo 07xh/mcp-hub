@@ -55,7 +55,7 @@ export function createCampusEntry({worker=createStandardWorker()}={}) {
       return new URL(request.url).pathname==='/authorize'?consent(request,env):plain('Not found',404);
     }},
     authorizeEndpoint:'/authorize',tokenEndpoint:'/token',clientRegistrationEndpoint:'/register',
-    scopesSupported:[scope,'offline_access'],accessTokenTTL:3600,refreshTokenTTL:86400,clientRegistrationTTL:172800,
+    scopesSupported:[scope,'offline_access'],accessTokenTTL:3600,refreshTokenTTL:2592000,clientRegistrationTTL:7776000,
     clientRegistrationCallback({clientMetadata}){
       const uris=clientMetadata.redirect_uris;
       if(!Array.isArray(uris)||uris.length<1||uris.length>6||uris.some(u=>!googleCallback(u)))return {description:'Only Gemini callbacks are allowed.'};

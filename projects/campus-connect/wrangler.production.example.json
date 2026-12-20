@@ -1,0 +1,27 @@
+{
+  "name": "campus-mcp",
+  "main": "dist/production-worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "routes": [
+    {
+      "pattern": "campus.0701000.xyz",
+      "custom_domain": true
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "DOMAIN_OAUTH",
+      "id": "REPLACE_WITH_EXISTING_DOMAIN_OAUTH_ID"
+    },
+    {
+      "binding": "OAUTH_KV",
+      "id": "REPLACE_WITH_EXISTING_OAUTH_KV_ID"
+    }
+  ]
+}

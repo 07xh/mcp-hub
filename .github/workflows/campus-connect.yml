@@ -5,10 +5,12 @@ on:
     branches: [main, feat/campus-v47-doc-parsing-rc1]
     paths:
       - "projects/campus-connect/**"
+      - "projects/everyinfra-connect/**"
       - ".github/workflows/campus-connect.yml"
   pull_request:
     paths:
       - "projects/campus-connect/**"
+      - "projects/everyinfra-connect/**"
       - ".github/workflows/campus-connect.yml"
   workflow_dispatch:
 
@@ -37,6 +39,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:standard
+      - run: npm run test:oauth
+      - run: npm run build:production
+      - run: node ../everyinfra-connect/build-production.mjs
+      - run: node shared-oauth/production-smoke.mjs
       - name: Build and locate Skill archive
         id: skill-package
         run: |
