@@ -32,7 +32,7 @@ export async function weeklyBriefing(client,args={},now=new Date()){
       sources[name]={status:throttle?'rate_limited':'failed',error:message(e)};
     }
   }
-  await read('schedule',()=>client.schedule(),d=>({rows:d.lessons.map(x=>({
+  await read('schedule',()=>client.schedule(),d=>({...(d.schedule_status?{status:'partial',reason:d.schedule_status}:{}),rows:d.lessons.map(x=>({
     kind:'class',title:x.name,date:dated(x.date),location:x.location,first_section:x.first_section,sections:x.sections,
   }))}));
   await read('exams',()=>client.exams(),d=>({rows:d.map(x=>({
@@ -42,7 +42,7 @@ export async function weeklyBriefing(client,args={},now=new Date()){
     status:d.coverage==='partial'||d.deadline_coverage==='partial'||(d.course_offset??0)>0||d.next_course_offset!==null?'partial':'checked',
     course_coverage:d.coverage,deadline_coverage:d.deadline_coverage,total_courses:d.total_courses,
     course_offset:d.course_offset,next_course_offset:d.next_course_offset,courses:d.courses,
-    rows:d.items.map(x=>({kind:'homework',title:x.title,course:x.course,course_id:x.course_id,index:x.index,
+    rows:d.items.map(x=>({kind:'homework',title:x.title,course:x.course,course_id:x.course_id,index:x.index,...(x.homework_id?{homework_id:x.homework_id}:{}),
       date:dated(x.deadline),time:x.deadline,deadline_status:x.deadline_status})),
   }));
   const items=all.filter(x=>x.date&&x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||

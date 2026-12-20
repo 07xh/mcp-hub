@@ -1,3 +1,4 @@
+import {define} from './build-info.mjs';
 import {pdfAssetsPlugin} from './build-pdf-assets.mjs';
 import {mkdir,readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
@@ -5,7 +6,7 @@ import {gzipSync} from 'node:zlib';
 
 const outfile = 'dist/server/index.js';
 await mkdir('dist/server',{recursive:true});
-await build({
+await build({define,
   entryPoints:['worker.mjs'],
   outfile,
   format:'esm',

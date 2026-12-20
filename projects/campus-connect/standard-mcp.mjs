@@ -1,4 +1,4 @@
-import {createCampusService,toMcpContent} from './worker.mjs';
+import {buildInfo,serverInfo,createCampusService,toMcpContent} from './worker.mjs';
 import {operations,valid,attachmentArgs,attachmentKey} from './tools.mjs';
 import {CampusError,message} from './shared.mjs';
 
@@ -84,8 +84,8 @@ export function createStandardWorker({service=createCampusService()}={}) {
       if(!privateAccess)return json({error:'Not found'},404);
       if(request.method!=='GET')return new Response(null,{status:405,headers:{...responseHeaders,allow:'GET, OPTIONS'}});
       const q=url.searchParams;
-      if([...q.keys()].some(k=>!attachmentArgs.includes(k)||q.getAll(k).length!==1)||!/^[0-9]{1,5}$/.test(q.get('index')??''))return json({error:'Invalid attachment parameters'},400);
-      const args={course:q.get('course'),index:Number(q.get('index')),attachment_id:q.get('attachment_id')};
+      if([...q.keys()].some(k=>!Object.hasOwn(attachmentKey,k)||q.getAll(k).length!==1)||!/^[0-9]{1,5}$/.test(q.get('index')??''))return json({error:'Invalid attachment parameters'},400);
+      const args={...(q.has('homework_id')?{homework_id:q.get('homework_id')}:{}),course:q.get('course'),index:Number(q.get('index')),attachment_id:q.get('attachment_id')};
       if(!valid(args,{properties:attachmentKey,required:attachmentArgs}))return json({error:'Invalid attachment parameters'},400);
       try{
         const file=await service.attachment(args,env,context);
@@ -112,7 +112,7 @@ export function createStandardWorker({service=createCampusService()}={}) {
     const result=x=>rpc(id,{result:x});
     if(method==='initialize')return typeof params?.protocolVersion!=='string'?err(id,-32602,'Missing protocolVersion'):result({
       protocolVersion:accepted.has(params.protocolVersion)?params.protocolVersion:protocol,
-      capabilities:{tools:{listChanged:false}},serverInfo:{name:'campus-connect',title:'校园通',version:'0.1.0'},
+      capabilities:{tools:{listChanged:false}},serverInfo,_meta:{'campus/build':buildInfo},
       instructions:privateAccess?publicGuidance+privateGuidance:publicGuidance
     });
     if(method==='ping')return result({});

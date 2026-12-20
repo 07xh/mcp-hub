@@ -1,3 +1,4 @@
+import {verifyQuestionSet} from './homework-identity.mjs';
 import {weeklyBriefing} from './weekly-briefing.mjs';
 import {listReadableMaterials,parseCourseMaterial} from './course-material-service.mjs';
 import {parseAttachment} from './attachments.mjs';
@@ -9,7 +10,8 @@ import {listHomework, pendingAcrossCourses, readHomework, selectedHomework} from
 const string = (maxLength = 150) => ({type:'string',minLength:1,maxLength});
 const integer = (minimum, maximum) => ({type:'integer',minimum,maximum});
 const course = {...string(),description:'优先使用课程 ID，也可用全名或唯一名称片段。'};
-const homeworkKey = {course,index:integer(1,10000)};
+const digest = {...string(64),minLength:64,pattern:'^[0-9a-f]{64}$'};
+const homeworkKey = {course,index:integer(1,10000),homework_id:{...digest,description:'有 homework_id 时与列表序号一起回传，防止列表变化导致错读。'}};
 const homeworkPaging = {...homeworkKey,offset:integer(0,10000),limit:integer(1,20)};
 const noticeSource = {type:'string',enum:Object.keys(noticeSources)};
 const publicOperations = {
@@ -67,6 +69,7 @@ const definitions = [
   ['list_homework_attachments','列出学习通向本人显示的教师题目附件和本人提交附件。未提交作业只查询教师题目附件。',{...homeworkKey},['course','index'],
     async (c,a) => {
       const {item} = await selectedHomework(c,a);
+      if (/互评/.test(item.status)) return {title:item.title,items:[],attachment_status:'unsupported_peer_review',note:'互评条目不提供本人附件，请从作业列表选择本人提交条目。'};
       const {files,evidence,submissionScope,attachmentTotal,attachmentsTruncated} = await c.homeworkAttachmentList(item,true);
       return {title:item.title,attachment_total:attachmentTotal,attachments_truncated:attachmentsTruncated,...evidence,...(submissionScope ? {submission_status:submissionScope} : {}),items:files.map(f=>({attachment_id:f.id,name:f.name,format:f.format,source:f.source,
         downloadable:!f.unavailable,download_status:f.download_status,
@@ -76,7 +79,7 @@ const definitions = [
     async (c,a,{origin}) => {
       const {target,item} = await selectedHomework(c,a);
       const file = await c.homeworkAttachmentEntry(item,a.attachment_id);
-      const query = new URLSearchParams({course:target.id,index:a.index,attachment_id:a.attachment_id});
+      const query = new URLSearchParams({course:target.id,index:a.index,attachment_id:a.attachment_id,...(a.homework_id?{homework_id:a.homework_id}:{})});
       return {name:file.name,size_bytes:null,download_url:new URL('/api/homework-attachment?'+query,origin).href};
     }],
   ['parse_homework_attachment','分页读取本人可访问的作业附件。DOCX 按段/表格块并报告内嵌图片；设置 include_images=true 可额外返回最多 3 张原生 MCP 图片内容，用 image_offset/image_limit 翻页。若当前客户端缺少图片参数，明确要看原图时可使用返回的 image_attachment_id 作为 attachment_id，按 next_image_attachment_id 翻图片页。默认只返回图片元数据。PDF 按页、XLSX 按行、PPTX 按幻灯片、TXT/PY 按行、CSV 按记录。扫描 PDF 或独立图片文本层不足时标记 ocr_required；MCP 不调用 AI 模型。offset 从 0 开始，最多读取 5 项。',{...parseAttachmentKey,offset:integer(0,20000),limit:integer(1,5),include_images:{type:'boolean'},image_offset:integer(0,10000),image_limit:integer(1,3)},attachmentArgs,
@@ -96,12 +99,14 @@ const definitions = [
       const {target,item} = await selectedHomework(c,a);
       return c.homeworkReview(target,item);
     }],
-  ['list_homework_questions','只读分页查看本人作业可见题干、题型、选项、图片、公式及分值。未交作业只返回经核验的教师可见题面；缺失或部分可读时明确标明，不开始答题、不提交。',homeworkPaging,['course','index'],
+  ['list_homework_questions','只读分页查看本人作业可见题干、题型、选项、图片、公式及分值。未交作业只返回经核验的教师可见题面；缺失或部分可读时明确标明，不开始答题、不提交。翻页回传首页 question_set。',{...homeworkPaging,question_set:digest},['course','index'],
     async (c,a) => {
       const {target,item} = await selectedHomework(c,a);
       const {metadata,questions,question_scope,question_access,question_access_note} = await c.homeworkQuestionList(target,item);
-      return {homework:metadata,question_scope,question_access,...(question_access_note ? {question_access_note} : {}),
-        ...homeworkPage(questions.map(({student_answer,published_answer,grading,...question}) => question),a.offset,a.limit)};
+      const visible=questions.map(({student_answer,published_answer,grading,...question})=>question);
+      const question_set=await verifyQuestionSet(target.id,item,visible,a.question_set);
+      return {homework:metadata,question_set,question_scope,question_access,...(question_access_note ? {question_access_note} : {}),
+        ...homeworkPage(visible,a.offset,a.limit)};
     }],
   ['list_homework_answers','分页查看学习通显示的本人作答记录。',homeworkPaging,['course','index'],
     async (c,a) => {
@@ -139,11 +144,10 @@ const definitions = [
   ['list_homework', '列出指定课程的作业和状态，可查询已完结作业的截止时间。未验证的作答入口不打开。用 offset 分页，普通查询每页最多 20 份，含截止时间时最多 8 份。', {course,offset:integer(0,9999),limit:integer(1,20),include_deadlines:{type:'boolean'}}, ['course'],
     listHomework],
   ['list_pending_homework','跨课程按页查看本人待交作业（最多 4 门课程、每门最多 12 项）；include_deadlines=true 时仅返回可确认的日期，不打开未经验证的作答入口。可能部分可用，请检查 coverage、deadline_status 和 next_course_offset。只读。',{course_offset:integer(0,10000),course_limit:integer(1,4),include_deadlines:{type:'boolean'}},[],pendingAcrossCourses],
-  ['get_homework_detail','查看单份作业的题量、满分、时间及得分。index 为作业列表中的序号。', {course,index:integer(1,10000)}, ['course','index'],
+  ['get_homework_detail','查看单份作业的题量、满分、时间及得分。index 为作业列表中的序号。', homeworkKey, ['course','index'],
     async (c,a) => {
-      const target = await c.course(a.course);
-      const items = await c.homework(target);
-      return c.detail(items[a.index-1],target,true);
+      const {target,item}=await selectedHomework(c,a);
+      return c.detail(item,target,true);
     }],
   ['list_exams','查询本人考试安排及状态。', {}, [], c => c.exams()],
   ['get_progress','查询指定课程的学习任务点进度。', {course}, ['course'],

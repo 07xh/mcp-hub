@@ -1,8 +1,12 @@
+import {identify} from './homework-identity.mjs';
 import {CampusError, message} from './shared.mjs';
 
 export async function selectedHomework(client,args) {
   const target = await client.course(args.course);
-  const item = (await client.homework(target))[args.index-1];
+  const rows = await client.homework(target);
+  const item = rows[args.index-1];
+  if (args.homework_id && (!item || (await identify(target.id,rows)(item)).homework_id!==args.homework_id))
+    throw new CampusError('作业列表已变化或条目不唯一，请重新列出作业后核对。','homework_changed');
   if (!item) throw new CampusError('作业序号超出范围。');
   return {target,item};
 }
@@ -78,7 +82,7 @@ export async function pendingAcrossCourses(client,args) {
       const fetched = await client.homework(course);
       const rows = fetched.filter(item=>pendingHomeworkStatus.test(item.status));
       const unknownStatusCount = fetched.filter(item=>!pendingHomeworkStatus.test(item.status)&&!knownNonPendingStatus.test(item.status)).length;
-      const view = rows.slice(0,12);
+      const view = await Promise.all(rows.slice(0,12).map(identify(course.id,fetched)));
       courses.push({...summary,status:'checked',pending_count:rows.length,returned_count:view.length,
         truncated:view.length<rows.length,unknown_status_count:unknownStatusCount});
       items.push(...view.map(({title,...item})=>({...item,title:title.slice(0,300),course:course.name,course_id:course.id,deadline:item.deadline_status==='known'?item.deadline:null,deadline_status:item.deadline_status==='known'?'known':'not_checked'})));
@@ -110,7 +114,7 @@ export async function listHomework(client,a) {
   const all = await client.homework(target);
   const start = a.offset ?? 0;
   const pageLimit = a.include_deadlines ? Math.min(a.limit ?? 8,8) : a.limit ?? 10;
-  const selected = all.slice(start,start+pageLimit);
+  const selected = await Promise.all(all.slice(start,start+pageLimit).map(identify(target.id,all)));
   const items = a.include_deadlines ? await homeworkDeadlines(client,target,selected) : selected.map(({url,...item})=>item);
   return {course:target.name,items,total:all.length,next_offset:start+items.length<all.length ? start+items.length:null, timezone:'Asia/Shanghai'};
 }
