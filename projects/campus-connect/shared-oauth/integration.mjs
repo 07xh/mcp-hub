@@ -27,6 +27,7 @@ try {
   const auth=await req("/authorize?"+q);
   assert.equal(auth.status,200,await auth.clone().text());
   const html=await auth.text();
+  assert.equal(auth.headers.get("referrer-policy"),"strict-origin");
   assert.ok(html.includes(callback));assert.ok(html.includes("Synthetic non-Gemini"));
   const handle=html.match(/name="handle" value="([^"]+)"/)[1];
   const cookie=(auth.headers.get("set-cookie")||"").split(";")[0];
