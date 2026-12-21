@@ -9,9 +9,10 @@ const security = {
 };
 const escape = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const plain = (text, status, extra = {}) => new Response(text, {status, headers:{...security,...extra,"content-type":"text/plain; charset=utf-8"}});
-function html(body, extra) {
+function html(body, extra, callback) {
   const headers = new Headers(extra);
   for (const [k,v] of Object.entries(security)) headers.set(k,v);
+  const target=new URL(callback);if(target.protocol==="https:"&&/^[a-z0-9.-]+$/i.test(target.hostname))headers.set("content-security-policy",headers.get("content-security-policy").replace("form-action 'self'","form-action 'self' "+target.origin));
   headers.set("content-type","text/html; charset=utf-8");
   return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MCP 授权</title>'+body+'</html>',{headers});
 }
@@ -93,7 +94,7 @@ export function createUnifiedEntry({cfg,legacy,api,Provider=OAuthProvider}) {
           if(!validRequest(a,scope))return plain("Invalid authorization request",400);
           const client=await helpers.describeConsent(a);
           const txn=await helpers.beginConsent(a);
-          return html('<h1>授权 '+escape(cfg.title)+'</h1><p>客户端：'+escape(client.clientName||a.clientId)+(client.clientDomain?'（已验证域名：'+escape(client.clientDomain)+'）':'（注册名称由客户端自报）')+'</p>'+(client.redirectIsLoopback?'<p>本地回调可能由设备上的其他进程监听，请确认应用身份。</p>':'')+'<p>回调地址：'+escape(a.redirectUri)+'</p><p>'+escape(cfg.description)+'</p><p>确认应用与回调后，在此官方服务页面输入限时配对码。不要向客户端聊天发送配对码。</p><form method="post" action="/authorize"><input type="hidden" name="handle" value="'+escape(txn.handle)+'"><label>配对码 <input name="code" type="password" required minlength="32" maxlength="128" autocomplete="off"></label> <button type="submit">同意授权</button></form>',txn.headers);
+          return html('<h1>授权 '+escape(cfg.title)+'</h1><p>客户端：'+escape(client.clientName||a.clientId)+(client.clientDomain?'（已验证域名：'+escape(client.clientDomain)+'）':'（注册名称由客户端自报）')+'</p>'+(client.redirectIsLoopback?'<p>本地回调可能由设备上的其他进程监听，请确认应用身份。</p>':'')+'<p>回调地址：'+escape(a.redirectUri)+'</p><p>'+escape(cfg.description)+'</p><p>确认应用与回调后，在此官方服务页面输入限时配对码。不要向客户端聊天发送配对码。</p><form method="post" action="/authorize"><input type="hidden" name="handle" value="'+escape(txn.handle)+'"><label>配对码 <input name="code" type="password" required minlength="32" maxlength="128" autocomplete="off"></label> <button type="submit">同意授权</button></form>',txn.headers,a.redirectUri);
         }
         if(request.method!=="POST")return plain("Method not allowed",405);
         if(request.headers.get("origin")!==origin||!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded"))return plain("Forbidden origin",403);
