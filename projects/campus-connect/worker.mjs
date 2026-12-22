@@ -1,3 +1,5 @@
+import {verifyQuestionSet} from './homework-identity.mjs';
+export {verifyQuestionSet};
 import {Campus, configured} from './upstream.mjs';
 import {CampusError, message, readBoundedText} from './shared.mjs';
 import {selectedHomework} from './homework-service.mjs';
@@ -7,7 +9,11 @@ import {page} from './page.mjs';
 export {makeImageAttachmentId, parseCompatibleAttachment} from './tools.mjs';
 
 const serverVersion='2026-07-28';
-const serverInfo={name:'campus-connect',title:'校园通',version:'1.0.7'};
+export const serverInfo={name:'campus-connect',title:'校园通',version:'1.1.0'};
+export const buildInfo={
+  ...(typeof __CAMPUS_BUILD__==='undefined'?{revision:'unknown',built_at:null}:__CAMPUS_BUILD__),
+  shared_tools:operations.size
+};
 const metaPrefix='io.modelcontextprotocol/';
 const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
@@ -181,7 +187,8 @@ export function createWorker(fetcher = fetch) {
     if (path === '/api/homework-attachment' && request.method === 'GET') {
       if (!signedIn) return json({error:'仅允许已配置的校园通所有者访问。'},401);
       const query = url.searchParams;
-      const args = {course:query.get('course'),index:Number(query.get('index')),attachment_id:query.get('attachment_id')};
+      if(query.getAll('homework_id').length>1)return json({error:'附件参数无效。'},400);
+      const args = {...(query.has('homework_id')?{homework_id:query.get('homework_id')}:{}),course:query.get('course'),index:Number(query.get('index')),attachment_id:query.get('attachment_id')};
       if (!valid(args,{properties:attachmentKey,required:attachmentArgs})) return json({error:'附件参数无效。'},400);
       try {
         const file = await attachment(args,env,context);
@@ -272,7 +279,7 @@ export function createWorker(fetcher = fetch) {
     if(id===undefined)return new Response(null,{status:202,headers});
     const result=(value,cache=false)=>json({jsonrpc:'2.0',id,result:{
       resultType:'complete',...value,...(cache?{ttlMs:0,cacheScope:'private'}:{}),
-      _meta:{...value._meta,[metaPrefix+'serverInfo']:serverInfo},
+      _meta:{...value._meta,[metaPrefix+'serverInfo']:serverInfo,'campus/build':buildInfo},
     }});
     if(method==='server/discover')return result({supportedVersions:[serverVersion],capabilities:{tools:{}}},true);
     if(method==='tools/list')return result({tools:[...operations.values()].map(op=>op.schema)},true);
@@ -291,13 +298,3 @@ export function createWorker(fetcher = fetch) {
   }};
 }
 export default createWorker();
-
-export async function verifyQuestionSet(course,item,questions,expected) {
-  const work=[...new URL(item.url).searchParams].find(([k])=>k.toLowerCase()==='workid')?.[1];
-  const data=JSON.stringify([course,work,item.title,questions]);
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
-  const key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
-  if(expected!==undefined && expected!==key)
-    throw new CampusError('作业、题面或选项顺序已变化，请停止拼接并从首页重新核对。','question_set_changed');
-  return key;
-}

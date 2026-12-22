@@ -324,7 +324,7 @@ export class Campus {
     const selectedWeek=Number.isSafeInteger(inputWeek)&&inputWeek>=1&&inputWeek<=30?inputWeek:null;
     const start=Number(cur.firstWeekDate);
     const validStart=Number.isSafeInteger(start)&&start>=Date.UTC(2000,0,1)&&start<Date.UTC(2100,0,1);
-    return {week: selectedWeek, timezone: 'Asia/Shanghai', lessons: reply.data.lessonArray.map(l => {
+    return {...(!reply.data.lessonArray.length?{schedule_status:'empty_unverified',source:'chaoxing'}:{}),week: selectedWeek, timezone: 'Asia/Shanghai', lessons: reply.data.lessonArray.map(l => {
       const day=Number(l?.dayOfWeek);
       l=l&&typeof l==='object'?l:{};
       const date=selectedWeek!==null&&validStart&&Number.isSafeInteger(day)&&day>=1&&day<=7
@@ -371,7 +371,18 @@ export class Campus {
     if (!enc) fail('课程未返回作业访问参数。');
     return {enc,openc:hidden(part,'openc'),stuenc:hidden(part,'enc')};
   }
+  // Coalesce only concurrent reads in this request. Never cache list positions across calls.
+  #homeworkReads = new Map();
   async homework(c) {
+    if (!c.id) return this.#loadHomework(c);
+    const existing=this.#homeworkReads.get(c.id);
+    if (existing) return existing;
+    const read=this.#loadHomework(c);
+    this.#homeworkReads.set(c.id,read);
+    try { return await read; }
+    finally { this.#homeworkReads.delete(c.id); }
+  }
+  async #loadHomework(c) {
     const routes=this.#navigation?.workRoutes;
     const cached=routes?.get(c.id);
     const fromCache=cached?.expires>Date.now();
@@ -437,7 +448,7 @@ export class Campus {
     if (!item) fail('作业序号超出范围。');
     const teacherOnly = unsubmittedStatus(item.status);
     if (!teacherOnly && !/^(?:已完成|已批阅|已批改|待批阅|已提交)$/.test(item.status)) {
-      fail('此条目没有可查询的本人作业附件入口。');
+      fail('此条目没有可查询的本人作业附件入口。','unsupported_homework_status');
     }
     const {html,pageUrl,submissionPage,submittedRecord} = await this.homeworkPageForRead(item,true);
     const onAssignedPage = assignedWorkPath.test(new URL(pageUrl).pathname);
@@ -650,7 +661,7 @@ export class Campus {
     const page = await this.request('chapters',{...this.ids(c),enc,openc:hidden(part,'openc'),fromMiddle:1,ut:'s',t:Date.now()});
     const totals = page.match(/已完成任务点[:：]\s*<span[^>]*>(\d+)<\/span>\s*\/\s*(\d+)/);
     const progress = totals ? {completed:Number(totals[1]),total:Number(totals[2])} : null;
-    if (!includeNodes) {if(!progress)fail('章节页未返回可确认的学习进度。','upstream_unrecognized');return {course:c.name,progress};}
+    if (!includeNodes) {if(!progress)fail('章节页未返回可确认的学习进度。','upstream_unrecognized');return {course:c.name,progress,...(progress.total===0?{progress_status:'no_task_points_reported',source:'chaoxing'}:{})};}
     const nodes = [...page.matchAll(/<div class="catalog_num fl"><span><i><em[^>]*>(\d+)<\/em><\/i><\/span><\/div>\s*<div class="catalog_name newCatalog_name"[^>]*>\s*<a class="clicktitle">\s*<span title="([^"]*)"/g)]
       .map(m => [m.index,{level:0,number:m[1],name:decode(m[2])}]);
     for (const m of page.matchAll(/<div class="chapter_item"[^>]*title="([^"]*)"/g)) {
@@ -662,8 +673,11 @@ export class Campus {
         part.includes('暂未开放') ? '未开放' : '无任务点';
       nodes.push([m.index,{level:1,number,name:decode(m[1]),status}]);
     }
+    // An explicit zero total is evidence about tasks only, never proof of an empty syllabus.
+    if (!nodes.length && progress?.completed===0 && progress.total===0)
+      return {course:c.name,progress,nodes:[],source:'chaoxing',chapters_status:'empty_unverified',progress_status:'no_task_points_reported'};
     nonemptyOrUnknown(nodes,'章节页');
-    return {course:c.name,progress,nodes:nodes.sort((a,b) => a[0]-b[0]).map(n => n[1])};
+    return {course:c.name,progress,...(progress?.total===0?{progress_status:'no_task_points_reported'}:{}),nodes:nodes.sort((a,b) => a[0]-b[0]).map(n => n[1])};
   }
   async notices(limit, unread, keyword, includeCoverage=false) {
     const items = [];
