@@ -70,14 +70,14 @@ test('duplicate attachment selectors and spoofed deployment host fail closed',as
  assert.equal((await worker.fetch(new Request('https://other.test/mcp',{headers,method:'POST',body:JSON.stringify(rpc('ping'))}),active)).status,403);
 });
 
-test('all 34 Gemini tool schemas equal Sites without widening a public grant',async()=>{
+test('all 36 Gemini tool schemas equal Sites without widening a public grant',async()=>{
  const sites=createWorker(()=>{throw new Error('catalog must not make upstream requests')});
  const sitesResponse=await sites.fetch(new Request(base+'/mcp',{
    method:'POST',headers:{'content-type':'application/json'},
    body:JSON.stringify(rpc('tools/list',{})),
  }),{});
  const published=(await sitesResponse.json()).result.tools;
- assert.equal(published.length,34);
+ assert.equal(published.length,36);
  const {worker}=build();
  const active={...env,CAMPUS_ALLOW_PRIVATE:'true'};
  const paired={owner:true,private:true};
@@ -105,7 +105,7 @@ test('all Sites tools dispatch on the Gemini entry with their unchanged required
    assert.equal(JSON.parse(res.result.content[0].text).source,'synthetic',name);
    assert.deepEqual(calls.at(-1).slice(0,2),[name,args],name);
  }
- assert.equal(calls.length,34);
+ assert.equal(calls.length,36);
 });
 
 test('Gemini handshake routes to the five read-only workflows only for a private grant',async()=>{

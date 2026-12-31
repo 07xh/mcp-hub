@@ -22,7 +22,7 @@ test('a self-contained app covers exactly the nine read-only lists',async()=>{
   assert.ok(info.capabilities.resources);
   assert.deepEqual(info.capabilities.extensions['io.modelcontextprotocol/ui'].mimeTypes,['text/html;profile=mcp-app']);
   const list=(await rpc(worker,'tools/list')).result.tools;
-  assert.equal(list.length,34);
+  assert.equal(list.length,36);
   const cards=list.filter(t=>t._meta?.ui.resourceUri);
   assert.equal(cards.length,9);
   const [resource]=(await rpc(worker,'resources/list')).result.resources;

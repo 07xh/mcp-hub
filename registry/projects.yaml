@@ -19,7 +19,7 @@ items:
     status: "active"
     production_status: "deployed"
     status_document: "projects/campus-connect/README.md"
-    summary: "公开源码归档已同步至 v74，共 34 项只读工具：24 项通用学习通工具（所有高校可用）+ 10 项华水专用工具（官网公告/校历 4 项、青果教务直连 4 项、移动一卡通 2 项），含 MCP Apps 聊天卡片、标准 OAuth 入口与完整回归测试。"
+    summary: "公开源码归档已同步至 v74+，共 36 项只读工具：24 项通用学习通工具（所有高校可用）+ 12 项华水专用工具（官网公告/校历 4 项、青果教务直连 4 项、移动一卡通 4 项），含 MCP Apps 聊天卡片、标准 OAuth 入口与完整回归测试。"
 
   - id: "bilibili-study-site-worker"
     name: "B站学习助手 Site Worker"

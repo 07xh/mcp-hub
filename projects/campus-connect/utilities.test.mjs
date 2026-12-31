@@ -67,3 +67,31 @@ test('empty and incomplete pages are distinct',async()=>{
   assert.deepEqual((await run(0)).records,[]);
   await assert.rejects(run(1));
 });
+test('get_card_balance returns numeric balance and excludes personal identity fields',async()=>{
+  const result=await utilities('get_card_balance',{},env,'owner',async(url)=>{
+    assert.ok(url.endsWith('/server/recharge/config'));
+    return Response.json({success:true,resultData:{balance:'16.95',idSerial:'private-id',username:'private-name'}});
+  });
+  assert.deepEqual(result,{balance_yuan:16.95});
+});
+test('list_card_trades parses merchant/amount, maps tradeType, and paginates by 30',async()=>{
+  const seen=[];
+  const fetcher=async(url,init)=>{
+    assert.ok(url.endsWith('/server/user/tradeList'));
+    const body=JSON.parse(init.body);
+    seen.push(body);
+    const list=body.pageNo===0
+      ? Array(30).fill({date:'2026-12-31 11:38:52',merchantName:'江淮一餐厅一楼',summary:'POS扫码微信消费',amt:'-11.50',isRefund:'0',journo:'private'})
+      : [{date:'2026-12-30 18:13:17',merchantName:'江淮一餐厅二楼',summary:'POS扫码微信消费',amt:'-13.00',isRefund:'0',journo:'private'}];
+    return Response.json({success:true,resultData:list});
+  };
+  const p0=await utilities('list_card_trades',{...dates,tradeType:'consume',pageNo:0},env,'owner',fetcher);
+  assert.equal(p0.records.length,30);
+  assert.equal(p0.next_page,1);
+  assert.deepEqual(p0.records[0],{date:'2026-12-31 11:38:52',merchant:'江淮一餐厅一楼',summary:'POS扫码微信消费',amt:-11.5,is_refund:false});
+  const p1=await utilities('list_card_trades',{...dates,tradeType:'consume',pageNo:1},env,'owner',fetcher);
+  assert.equal(p1.records.length,1);
+  assert.equal(p1.next_page,null);
+  assert.equal(seen[0].tradeType,'1');
+  assert.equal(seen[0].pageSize,'30');
+});

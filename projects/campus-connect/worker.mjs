@@ -1,4 +1,4 @@
-import {utilities} from './utilities.mjs';
+import {utilities, utilityToolNames} from './utilities.mjs';
 import {Campus, configured} from './upstream.mjs';
 import {CampusError, message, readBoundedText} from './shared.mjs';
 import {selectedHomework} from './homework-service.mjs';
@@ -133,7 +133,7 @@ export function createCampusService(fetcher = fetch) {
       jwmis:context.userId && context.userId===env.NCWU_OWNER_ID?.trim() && env.NCWU_STUDENT_ID ? 'bound' : 'unbound'
     };
     const normalized = Object.fromEntries(Object.entries(args).map(([k,v]) => [k,typeof v === 'string' ? v.trim() : v]));
-    if (name==='get_dorm_electricity' || name==='list_water_trades')
+    if (utilityToolNames.includes(name))
       return utilities(name,normalized,env,context.userId,fetcher);
     if (op.jwmis) {
       if (!context.userId || context.userId !== env.NCWU_OWNER_ID?.trim())

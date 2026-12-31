@@ -148,6 +148,8 @@ const definitions = [
     }],
   ['get_dorm_electricity','查询本人已绑定宿舍的剩余电量和电价。折算金额仅为估算，不是账户余额。',{},[]],
   ['list_water_trades','按日期查询本人一卡通用水消费明细。日期 YYYY-MM-DD，pageNo 从 0 开始，每页 20 条，按 next_page 翻页至 null 后汇总。amt 为元，金额不代表水费余额。',{fromDate:string(10),toDate:string(10),pageNo:integer(0,9999)},['fromDate','toDate']],
+  ['get_card_balance','查询本人华水校园卡实时余额（只读，单位为元）。',{},[]],
+  ['list_card_trades','按日期查询本人华水一卡通全量消费、充值与补助流水（含食堂窗口与商户名）。日期 YYYY-MM-DD，tradeType 可选 all/consume/recharge/subsidy，pageNo 从 0 开始每页 30 条，按 next_page 翻页至 null 后汇总。',{fromDate:string(10),toDate:string(10),tradeType:{type:'string',enum:['all','consume','recharge','subsidy']},pageNo:integer(0,9999)},['fromDate','toDate']],
   ['connection_status', '检查校园通授权配置。verify 为 true 时实际验证学习通账号会话。', {verify:{type:'boolean'}}, [],
     async () => ({authorization:'verified', connection:'connected'})],
   ['list_courses', '列出本人学习通课程，含课程 ID 和老师。', {}, [],

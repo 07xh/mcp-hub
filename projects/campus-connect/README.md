@@ -2,9 +2,9 @@
 
 面向站点所有者的只读校园 MCP 服务。MCP 服务入口为 `worker.mjs`（ChatGPT Sites 原生 Cloudflare Worker）与 `standard-entry.mjs` / `production-entry.mjs`（标准 OAuth MCP 入口），HTTP 路由为 `POST /mcp`。源码、回归测试和匿名验收资料公开可查；生产站点、密钥与个人数据保持私有。
 
-仓库当前共注册 **34 项只读 MCP 工具**，按适用范围明确划分为两大类：
+仓库当前共注册 **36 项只读 MCP 工具**，按适用范围明确划分为两大类：
 - **通用模块（24 项）**：基于超星学习通，**所有使用学习通的高校均可直接部署使用**；
-- **华北水利水电大学（华水）专用模块（10 项）**：对接华水官网公告/校历、华水青果移动教务与华水移动一卡通，**未配置对应环境变量时自动停用，不影响通用学习通功能**。
+- **华北水利水电大学（华水）专用模块（12 项）**：对接华水官网公告/校历、华水青果移动教务与华水移动一卡通，**未配置对应环境变量时自动停用，不影响通用学习通功能**。
 
 参见 [审查修复与部署边界](docs/AUDIT_HARDENING.md)。
 
@@ -17,7 +17,7 @@
 | **通用（所有高校）** | **学习通只读查询**（课表、待交作业、题面/判分/错题、附件解析、课程资料、考试、通知、本周简报） | **24** | 所有学习通用户 | 超星学习通 | 必配 `ALLOWED_USER_IDS`、`CHAOXING_PHONE`、`CHAOXING_PASSWORD` |
 | **华水专用** | **华水官网公告与校历** | **4** | 仅华北水利水电大学 | `www.ncwu.edu.cn` / `www2.ncwu.edu.cn` | 无需额外账号（受所有者白名单保护） |
 | **华水专用** | **华水青果教务直连**（教学楼、空教室、教务课表、考场座位号） | **4** | 仅华北水利水电大学 | `jwmis.ncwu.edu.cn` | 可选，需独立绑定 `NCWU_OWNER_ID`、`NCWU_STUDENT_ID` |
-| **华水专用** | **华水移动一卡通**（宿舍剩余电量、用水消费明细） | **2** | 仅华北水利水电大学 | `mobile-ykt.ncwu.edu.cn` | 可选，需独立绑定 `YKT_USER_ID`、`YKT_TOKEN`、`YKT_ROOM_JSON` |
+| **华水专用** | **华水移动一卡通**（宿舍剩余电量、用水明细、校园卡余额、食堂/全量消费流水） | **4** | 仅华北水利水电大学 | `mobile-ykt.ncwu.edu.cn` | 可选，需独立绑定 `YKT_USER_ID`、`YKT_TOKEN`（查电费另需 `YKT_ROOM_JSON`） |
 
 > **其他高校部署提示**：非华北水利水电大学用户只需配置**通用学习通**的 3 个环境变量即可使用全部 24 项通用学习通工具；华水青果教务与一卡通模块未配置对应环境变量时不会启用，华水官网公告模块可按需忽略或替换为本校官网解析。
 
@@ -38,7 +38,7 @@
 
 ---
 
-## 二、华北水利水电大学（华水）专用模块（10 项）
+## 二、华北水利水电大学（华水）专用模块（12 项）
 
 以下三个子模块专用于**华北水利水电大学**，非华水用户无需配置：
 
@@ -54,9 +54,14 @@
 - **工具**：`list_ncwu_buildings`（三校区教学楼清单）、`list_ncwu_empty_classrooms`（按校区/教学楼/日期/节次查实时空教室）、`get_jwmis_schedule`（青果教务实时周课表，寒暑假建议指定 5 位学期码）、`list_jwmis_exams`（考试时间、考场教室与座位号）。
 - **边界**：工具不接受外部传入学号，严格仅查询绑定本人；不要在聊天或源码中填写凭据；移除绑定即可停用；上游异常时不得解释为空课表或无考试。
 
-### 2.3 华水移动一卡通只读查询（2 项 · 华水专用）
+### 2.3 华水移动一卡通只读查询（4 项 · 华水专用）
 仅对通过 `ALLOWED_USER_IDS` 且与 `YKT_USER_ID` 匹配的账号开放：
-- **工具**：`get_dorm_electricity`（查询已绑定宿舍剩余电量与电价，折算值仅为估算而非余额）、`list_water_trades`（按日期分页查询用水消费明细，`amt` 单位为元，`pageNo` 从 `0` 开始每页 20 条，按 `next_page` 翻页至 `null` 后汇总；不提供充值、支付或设备控制）。
+- **工具**：
+  - `get_dorm_electricity`：查询已绑定宿舍剩余电量与电价（折算值仅为估算而非余额）。
+  - `list_water_trades`：按日期分页查询用水消费明细（`amt` 单位为元，`pageNo` 从 `0` 开始每页 20 条，按 `next_page` 翻页至 `null` 后汇总）。
+  - `get_card_balance`：查询本人华水校园卡实时余额（`balance_yuan`，不返回姓名与学号）。
+  - `list_card_trades`：按日期查询本人一卡通全量消费、充值与补助流水（含食堂窗口与商户名，`tradeType` 可选 `all` / `consume` / `recharge` / `subsidy`，每页 30 条，按 `next_page` 翻页至 `null` 后汇总）。
+  - 以上工具均为纯只读，不提供充值、支付或设备控制。
 - **基础绑定**：配置 `YKT_USER_ID`、`YKT_TOKEN`、`YKT_ROOM_JSON`（仅学校要求时配 `YKT_TICKET`），不要上传完整 HAR；`connection_status` 中的 `utilities` 仅表示是否已配置，不证明会话仍有效。
 - **自动续期（可选）**：另设 `YKT_REFRESH` 与随机 32 字节 Base64 密钥 `YKT_KEY`，遇 HTTP `401` 自动续期一次并将轮换后的令牌经 **AES-GCM** 加密存入当前 Site 的 `BUCKET`（按绑定隔离），无需定时任务；解绑时移除全部 `YKT_*` 密钥，重绑时更换新密钥。
 
@@ -90,7 +95,7 @@
 ## 五、运行时分层与 Skill 双线交付
 
 - `worker.mjs`：站点身份、会话隔离、HTTP 与 MCP 协议（含 MCP Apps 聊天卡片资源）。
-- `tools.mjs`：34 项只读工具定义、参数校验与分发。
+- `tools.mjs`：36 项只读工具定义、参数校验与分发。
 - `upstream.mjs` / `homework-service.mjs` / `homework.mjs` / `attachments.mjs` / `course-material-service.mjs`：通用学习通上游、作业与附件解析。
 - `ncwu.mjs` / `jwmis-wap.mjs` / `utilities.mjs` / `ykt-session.mjs`：**华水专用**官网公告、青果移动教务直连与移动一卡通模块。
 - `standard-entry.mjs` / `production-entry.mjs` / `shared-oauth/`：标准 OAuth MCP 入口与生产统一适配。

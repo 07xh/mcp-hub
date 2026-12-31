@@ -18,7 +18,7 @@
 
 Compound requests and primary/secondary Skill selection are defined in [SKILL_ROUTING.md](SKILL_ROUTING.md). No separate router Skill is used.
 
-## 2. Candidate tool mapping (34 tools: 24 generic + 10 NCWU-only)
+## 2. Candidate tool mapping (36 tools: 24 generic + 12 NCWU-only)
 
 “Primary Skill” is the normal owner. “Supporting Skill” means a workflow may reuse the tool in a compound task; it does not mean every request should call it.
 
@@ -55,6 +55,8 @@ Compound requests and primary/secondary Skill selection are defined in [SKILL_RO
 | **list_jwmis_exams** | **campus-briefing** | — | Optional `term` 5-digit code (NCWU-only; requires `NCWU_OWNER_ID` + `NCWU_STUDENT_ID`) | Owner’s exam schedule, room, and seat number from NCWU Kingo WAP. |
 | **get_dorm_electricity** | **campus-briefing** | — | No arguments (NCWU-only; requires `YKT_USER_ID` + `YKT_TOKEN` + `YKT_ROOM_JSON`) | Bound dorm remaining electricity (kWh) and unit price; estimated amount is not an account balance. |
 | **list_water_trades** | **campus-briefing** | — | Required `fromDate`, `toDate` (`YYYY-MM-DD`); optional `pageNo` 0–9999 (NCWU-only) | Paginated water usage records (`amt` in CNY); follow `next_page` to `null` before summing; read-only. |
+| **get_card_balance** | **campus-briefing** | — | No arguments (NCWU-only; requires `YKT_USER_ID` + `YKT_TOKEN`) | Owner’s real-time NCWU campus card balance (`balance_yuan`); excludes personal IDs and names. |
+| **list_card_trades** | **campus-briefing** | — | Required `fromDate`, `toDate` (`YYYY-MM-DD`); optional `tradeType` (`all`/`consume`/`recharge`/`subsidy`), `pageNo` 0–9999 (NCWU-only) | Paginated campus card consumption/recharge/subsidy records (30/page, including dining hall merchant names); follow `next_page` to `null` before summing. |
 | **get_weekly_briefing** | **campus-briefing** | — | Candidate. Optional course_offset 0–10000 | Beijing current week; chronological items, undated rows, per-source coverage and bounded course pagination. |
 | **list_readable_course_materials** | **course-materials-tutor** | — | Candidate. Required course; optional folder, offset and limit | Only visible explicit download links in the authorized current folder, for PDF/DOCX/TXT. Returns scoped IDs, never download URLs. |
 | **parse_course_material** | **course-materials-tutor** | — | Candidate. Required course and returned material_id, same folder; optional offset and limit 1–5 | Paginated PDF/DOCX/TXT text only, with no OCR or visibility escalation. An empty readable list does not imply an empty directory. |
