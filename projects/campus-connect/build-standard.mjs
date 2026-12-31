@@ -1,4 +1,7 @@
+import {fileURLToPath} from 'node:url';
 import {pdfAssetsPlugin} from './build-pdf-assets.mjs';
+import {html} from './chat/compile.mjs';
 import {build} from 'esbuild';
-await build({entryPoints:[new URL('./standard-entry.mjs', import.meta.url).pathname],outfile:'dist/standard-worker.mjs',
-  plugins:[pdfAssetsPlugin],bundle:true,platform:'browser',format:'esm',external:['cloudflare:*'],minify:true,legalComments:'inline',target:'es2022'});
+const inlineCardPlugin = {name:'inline-static-card',setup(b){b.onLoad({filter:/[\\/]chat[\\/]compile\.mjs$/},()=>({contents:'export const html = '+JSON.stringify(html),loader:'js'}));}};
+await build({entryPoints:[fileURLToPath(new URL('./standard-entry.mjs', import.meta.url))],outfile:'dist/standard-worker.mjs',
+  plugins:[pdfAssetsPlugin,inlineCardPlugin],bundle:true,platform:'browser',format:'esm',external:['cloudflare:*'],minify:true,legalComments:'inline',target:'es2022'});

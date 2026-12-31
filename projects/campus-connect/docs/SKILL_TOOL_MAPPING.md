@@ -18,7 +18,7 @@
 
 Compound requests and primary/secondary Skill selection are defined in [SKILL_ROUTING.md](SKILL_ROUTING.md). No separate router Skill is used.
 
-## 2. Candidate tool mapping (28 tools)
+## 2. Candidate tool mapping (34 tools: 24 generic + 10 NCWU-only)
 
 “Primary Skill” is the normal owner. “Supporting Skill” means a workflow may reuse the tool in a compound task; it does not mean every request should call it.
 
@@ -48,7 +48,13 @@ Compound requests and primary/secondary Skill selection are defined in [SKILL_RO
 | **list_ncwu_notices** | **campus-notices** | — | Optional `source`: `school`, `academic`, `student`, `jianghuai`; `page` 1–10; optional `keyword` | Official NCWU notice list for the selected source/page. Preserve source and page scope. |
 | **search_ncwu_notices** | **campus-notices** | — | Required `keyword`; optional `source` as above, `page` 1–10, `pages` 1–3 | Search in titles/list summaries over the requested bounded pages; not a complete historical archive search. |
 | **get_ncwu_notice** | **campus-notices** | — | Required `url`, max 350 characters | Reads notice body and official attachment links. Use only the exact URL returned by the notice list/search; never construct one. |
-| **get_ncwu_calendar** | **campus-notices** | — | No arguments | Calendar page and returned attachment links. A link is not a downloaded/parsed calendar file. |
+| **get_ncwu_calendar** | **campus-notices** | — | No arguments (NCWU-only) | Calendar page and returned attachment links. A link is not a downloaded/parsed calendar file. |
+| **list_ncwu_buildings** | **campus-briefing** | — | Optional `campus`: `huayuan`, `longzihu`, `jianghuai` (NCWU-only; requires `NCWU_OWNER_ID` + `NCWU_STUDENT_ID`) | NCWU Kingo building codes and names for the selected campus or all campuses. |
+| **list_ncwu_empty_classrooms** | **campus-briefing** | — | Required `building`; optional `campus`, `date` (`YYYY-MM-DD`), `periods` (e.g. `6-7`), `only_available:boolean` (NCWU-only) | Real-time classroom availability slots from NCWU Kingo WAP; upstream failure is never empty availability. |
+| **get_jwmis_schedule** | **campus-briefing** | — | Optional `week` 1–30, `term` 5-digit code (NCWU-only; requires `NCWU_OWNER_ID` + `NCWU_STUDENT_ID`) | Owner’s weekly timetable directly from NCWU Kingo WAP; never accepts external student IDs. |
+| **list_jwmis_exams** | **campus-briefing** | — | Optional `term` 5-digit code (NCWU-only; requires `NCWU_OWNER_ID` + `NCWU_STUDENT_ID`) | Owner’s exam schedule, room, and seat number from NCWU Kingo WAP. |
+| **get_dorm_electricity** | **campus-briefing** | — | No arguments (NCWU-only; requires `YKT_USER_ID` + `YKT_TOKEN` + `YKT_ROOM_JSON`) | Bound dorm remaining electricity (kWh) and unit price; estimated amount is not an account balance. |
+| **list_water_trades** | **campus-briefing** | — | Required `fromDate`, `toDate` (`YYYY-MM-DD`); optional `pageNo` 0–9999 (NCWU-only) | Paginated water usage records (`amt` in CNY); follow `next_page` to `null` before summing; read-only. |
 | **get_weekly_briefing** | **campus-briefing** | — | Candidate. Optional course_offset 0–10000 | Beijing current week; chronological items, undated rows, per-source coverage and bounded course pagination. |
 | **list_readable_course_materials** | **course-materials-tutor** | — | Candidate. Required course; optional folder, offset and limit | Only visible explicit download links in the authorized current folder, for PDF/DOCX/TXT. Returns scoped IDs, never download URLs. |
 | **parse_course_material** | **course-materials-tutor** | — | Candidate. Required course and returned material_id, same folder; optional offset and limit 1–5 | Paginated PDF/DOCX/TXT text only, with no OCR or visibility escalation. An empty readable list does not imply an empty directory. |

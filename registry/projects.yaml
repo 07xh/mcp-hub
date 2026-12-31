@@ -13,13 +13,13 @@ items:
     summary: "v0.1.7 独立只读 TypeScript 行程算法模块；源码归档与离线测试通过，尚未接入生产 12306 MCP Site。"
 
   - id: "campus-connect-source"
-    name: "校园通 MCP v47 源码归档"
+    name: "校园通 MCP v74 源码归档"
     source: "local"
     path: "projects/campus-connect"
     status: "active"
     production_status: "deployed"
     status_document: "projects/campus-connect/README.md"
-    summary: "公开源码归档对应私有生产 v47（d3af070）；文档解析 RC1 在 PR #7，Node 24 下 59 项测试和构建通过；DOCX 正文图片提取已通过合成夹具，真实样本 13 个 PNG 关系完成本地 OOXML 核对；真实 PDF Worker 文件差分与部署待完成；扫描件仅标记 `ocr_required`，外部 OCR 不属于 MCP 运行范围。"
+    summary: "公开源码归档已同步至 v74，共 34 项只读工具：24 项通用学习通工具（所有高校可用）+ 10 项华水专用工具（官网公告/校历 4 项、青果教务直连 4 项、移动一卡通 2 项），含 MCP Apps 聊天卡片、标准 OAuth 入口与完整回归测试。"
 
   - id: "bilibili-study-site-worker"
     name: "B站学习助手 Site Worker"

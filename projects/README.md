@@ -9,7 +9,7 @@
 
 ## 项目索引
 
-- **校园通 MCP v47**：[查看源码归档](campus-connect/README.md)。生产部署保留在原私有 Site；文档解析升级 RC1 见 [Draft PR #7](https://github.com/07xh/mcp-hub/pull/7)，Node 24 CI 56/56 通过，真实 PDF/OCR 验收仍待完成。
+- **校园通 MCP v74**：[查看源码归档](campus-connect/README.md)。共 34 项只读工具，明确区分 **24 项通用学习通工具**与 **10 项华水专用工具**（官网公告/校历、青果教务直连、移动一卡通）；含 MCP Apps 聊天卡片、标准 OAuth 入口与完整回归测试，生产部署与密钥保留在原私有 Site。
 
 - **B站学习助手 Site MCP v8**：[查看 Worker 源码归档](bilibili-study-site/README.md)。生产部署与独立的 [Python MCP 仓库](https://github.com/07xh/bilibili-study-mcp) 见[状态与验收记录](../docs/bilibili-study-mcp-status.md)。
 

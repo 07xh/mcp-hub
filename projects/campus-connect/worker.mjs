@@ -1,13 +1,22 @@
+import {utilities} from './utilities.mjs';
 import {Campus, configured} from './upstream.mjs';
 import {CampusError, message, readBoundedText} from './shared.mjs';
 import {selectedHomework} from './homework-service.mjs';
 import {attachmentArgs, attachmentKey, operations, valid, parseCompatibleAttachment} from './tools.mjs';
 import {page} from './page.mjs';
+import {icons} from './chat/icon.mjs';
+import {template,legacyUris,toolDescriptor,toolResult,widgetResource} from './chat/server.mjs';
 
 export {makeImageAttachmentId, parseCompatibleAttachment} from './tools.mjs';
 
 const serverVersion='2026-07-28';
-const serverInfo={name:'campus-connect',title:'校园通',version:'1.0.7'};
+const capabilities = {
+  tools:{},
+  resources:{},
+  extensions:{'io.modelcontextprotocol/ui':{mimeTypes:[template.mimeType]}}
+};
+const serverInfo={name:'campus-connect',title:'校园通',version:'1.2.0',icons};
+const descriptors = [...operations.values()].map(({schema}) => toolDescriptor(schema));
 const metaPrefix='io.modelcontextprotocol/';
 const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
@@ -119,9 +128,18 @@ export function createCampusService(fetcher = fetch) {
     const op = operations.get(name);
     if (!op || !valid(args,op.schema.inputSchema)) throw new CampusError('工具名称或参数无效。','invalid_argument');
     if (name === 'connection_status' && !args.verify) return {
-      authorization:configured(env) ? 'configured' : 'missing',connection:'untested'
+      authorization:configured(env) ? 'configured' : 'missing',connection:'untested',
+      utilities:context.userId && context.userId===env.YKT_USER_ID && env.YKT_TOKEN ? (env.YKT_REFRESH && env.YKT_KEY && env.BUCKET ? 'auto_refresh_configured' : 'configured') : 'unbound',
+      jwmis:context.userId && context.userId===env.NCWU_OWNER_ID?.trim() && env.NCWU_STUDENT_ID ? 'bound' : 'unbound'
     };
     const normalized = Object.fromEntries(Object.entries(args).map(([k,v]) => [k,typeof v === 'string' ? v.trim() : v]));
+    if (name==='get_dorm_electricity' || name==='list_water_trades')
+      return utilities(name,normalized,env,context.userId,fetcher);
+    if (op.jwmis) {
+      if (!context.userId || context.userId !== env.NCWU_OWNER_ID?.trim())
+        throw new CampusError('青果教务尚未为当前账号绑定，请联系站点所有者。');
+      return op.run(normalized,fetcher,{NCWU_STUDENT_ID:env.NCWU_STUDENT_ID,NCWU_SCHOOL_CODE:env.NCWU_SCHOOL_CODE});
+    }
     if (op.public) {
       const data = await op.run(normalized,fetcher);
       if (!data.items?.length && data.sources?.length && data.sources.every(source=>source.error)) throw new CampusError(data.sources[0].error);
@@ -269,21 +287,36 @@ export function createWorker(fetcher = fetch) {
       if(clientInfo!==undefined&&(!isRecord(clientInfo)||typeof clientInfo.name!=='string'||typeof clientInfo.version!=='string'))
         return rpcError(id??null,-32020,'Invalid client metadata',400);
     }
+    if(method==='notifications/initialized')return new Response(null,{status:202,headers});
     if(id===undefined)return new Response(null,{status:202,headers});
     const result=(value,cache=false)=>json({jsonrpc:'2.0',id,result:{
       resultType:'complete',...value,...(cache?{ttlMs:0,cacheScope:'private'}:{}),
       _meta:{...value._meta,[metaPrefix+'serverInfo']:serverInfo},
     }});
-    if(method==='server/discover')return result({supportedVersions:[serverVersion],capabilities:{tools:{}}},true);
-    if(method==='tools/list')return result({tools:[...operations.values()].map(op=>op.schema)},true);
+    if(method==='server/discover')return result({supportedVersions:[serverVersion],capabilities,serverInfo},true);
+    if(method==='initialize') {
+      const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
+      return result({protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
+        capabilities,serverInfo});
+    }
+    if(method==='ping')return result({});
+    if(method==='tools/list')return result({tools:descriptors},true);
+    if(method==='resources/list')return result({resources:[template]});
+    if(method==='resources/templates/list')return result({resourceTemplates:[]});
+    if(method==='resources/read') {
+      if(params?.uri!==template.uri && !legacyUris.has(params?.uri))return rpcError(id,-32002,'未找到该资源。');
+      console.info('Campus inline UI resource served');
+      return result({contents:[{...widgetResource(),uri:params.uri}],ttlMs:300000,cacheScope:'public'});
+    }
     if(method!=='tools/call')return rpcError(id,-32601,'Method not found');
     if(!signedIn)return rpcError(id,-32001,'Sign-in required',strict?401:200);
     if(!isRecord(params)||typeof params.name!=='string'||(Object.hasOwn(params,'arguments')&&!isRecord(params.arguments)))
       return rpcError(id,-32602,'Invalid tool parameters',strict?400:200);
     if(strict&&!operations.has(params.name))return rpcError(id,-32602,'Unknown tool',400);
     try {
-      const data = await invoke(params.name,params.arguments ?? {},env,context);
-      return result({content:toMcpContent(data)});
+      const args = params.arguments ?? {};
+      const data = await invoke(params.name,args,env,context);
+      return result(toolResult(params.name,args,data,toMcpContent(data)));
     } catch(error) {
       const code=error instanceof CampusError?error.code??'upstream_failure':'upstream_failure';
       return result({isError:true,content:[{type:'text',text:message(error)}],_meta:{'campus/errorCode':code}});
